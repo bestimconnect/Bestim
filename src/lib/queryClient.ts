@@ -73,14 +73,20 @@ async function wipeLocalUserData() {
     useSettings.getState().set({ expensesAll: false });
   } catch {} // best effort: a failure here must never break sign-in
 }
+// Waiting saves are kept through a sign-out or an expired session (NEW-06): they belong to the last account,
+// so they are dropped only when a different account signs in. That owner is remembered across restarts.
 let cacheOwner: string | null | undefined;
 supabase.auth.onAuthStateChange((_e, s) => {
   const id = s?.user.id ?? null;
   if (cacheOwner !== undefined && cacheOwner !== id) {
-    queryClient.clear();
+    queryClient.getQueryCache().clear();
     wipeLocalUserData(); // the same goes for what the app keeps outside the cache
   }
   cacheOwner = id;
+  if (id) AsyncStorage.getItem('queueOwner').then((owner) => {
+    if (owner && owner !== id) queryClient.getMutationCache().clear();
+    if (owner !== id) AsyncStorage.setItem('queueOwner', id);
+  }).catch(() => {});
 });
 onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((s) => setOnline(s.isConnected !== false)));
 // Reminders follow the data: reschedule after any successful write and whenever the app comes back.
