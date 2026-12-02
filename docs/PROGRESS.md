@@ -127,6 +127,7 @@ A full pass for Google Play and Huawei AppGallery. Store texts and form answers:
 - The email-link flow end to end (needs the live settings above).
 
 ## Environment & gotchas (learned the hard way)
+- **Dev vs production (2026-12-02):** local runs and EAS development/preview builds are the "Bestim Dev" app on the dev database (`btfjrrimrqksylznkglc`); production/huawei builds use the live one. The CLI here is linked to **dev**. Details: `../docs/BACKEND.md`.
 - **Simulator build (2026-10-22):** `pod install` fails with a Unicode error unless the shell has `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`. The dev build installs as `com.bestim.app.dev` (an old `com.bestim.app` may also be on the simulator: launching that one gives "Cannot find native module" errors). After a code change that touches navigation, relaunch the app: a hot reload keeps the old navigation state.
 - **Car page is a root route** (`/vehicle/[id]`, Q108), not inside the Vehicles tab stack.
 - `.env` is **git-ignored** and holds EXPO_PUBLIC_SUPABASE_URL/ANON_KEY, EXPO_PUBLIC_GOOGLE_WEB/IOS_CLIENT_ID and SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET. A new machine or cloud session must recreate it.
