@@ -27,7 +27,7 @@ import { useFirstRun } from '@/lib/firstRun';
 import { hasReading } from '@/lib/reading';
 import { lifeFraction } from '@/lib/parts';
 import { needsAttention, useCurrentVehicle, useVehicleParts, useVehicles, type Part, type Vehicle } from '@/lib/queries';
-import { EASE_OUT, POP, SWAP } from '@/lib/motion';
+import { EASE_OUT, POP } from '@/lib/motion';
 import { useOnline, useShowSaved } from '@/lib/online';
 import { useColors } from '@/lib/theme';
 import { useSettings } from '@/stores/settingsStore';
@@ -153,18 +153,18 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                   <Num value={nextKm != null ? fmt(nextKm) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
                 </Card>
               ) : null}
-              <View ref={odometerTarget} collapsable={false} className={parts.length ? '' : 'flex-1'}>
-                <Animated.View key={vehicle.id} entering={SWAP}>
-                  <PressableScale
-                    accessibilityRole="button"
-                    accessibilityLabel={t(hasReading(vehicle) ? 'home.updateOdometer' : 'reading.card.cta')}
-                    onPress={() => router.push({ pathname: '/update-odometer', params: { vehicleId: vehicle.id } })}>
-                    <Card className="gap-3 px-4 py-4">
-                      <TileHead icon={Gauge} label={hasReading(vehicle) ? (days > 0 ? t('home.lastReading', { count: days }) : t('home.lastReadingToday')) : t('home.odometer')} />
-                      {hasReading(vehicle) ? <Num value={vehicle.current_odometer.toLocaleString('en-US')} unit={unit} size={34} /> : <Text variant="label">{t('reading.card.cta')}</Text>}
-                    </Card>
-                  </PressableScale>
-                </Animated.View>
+              {/* No flex-1 wrapper or per-car remount here: on Android the re-keyed entering animation left this tile at 0 height
+                  under the "no records" card after the current car changed (BUG-005). */}
+              <View ref={odometerTarget} collapsable={false}>
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={t(hasReading(vehicle) ? 'home.updateOdometer' : 'reading.card.cta')}
+                  onPress={() => router.push({ pathname: '/update-odometer', params: { vehicleId: vehicle.id } })}>
+                  <Card className="gap-3 px-4 py-4">
+                    <TileHead icon={Gauge} label={hasReading(vehicle) ? (days > 0 ? t('home.lastReading', { count: days }) : t('home.lastReadingToday')) : t('home.odometer')} />
+                    {hasReading(vehicle) ? <Num value={vehicle.current_odometer.toLocaleString('en-US')} unit={unit} size={34} /> : <Text variant="label">{t('reading.card.cta')}</Text>}
+                  </Card>
+                </PressableScale>
               </View>
             </View>
             {parts.length ? (
