@@ -1185,7 +1185,8 @@
     "add": "Add the car to my garage",
     "viewOnly": "Just view it",
     "copyNote": "We'll copy the history to your account; the original stays as it is.",
-    "fromOwner": "From {{name}}"
+    "fromOwner": "From {{name}}",
+    "addFailed": "Couldn't add the car right now. Try again."
   },
   "feedback": {
     "error": {

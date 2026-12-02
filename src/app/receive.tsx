@@ -43,23 +43,26 @@ export default function ReceiveScreen() {
   });
   const home = () => router.replace('/');
   const s = share.data;
-  // Invalid / expired / used (no row), or own share, or accept failed: the 48-style state.
-  const bad = !token || (share.isSuccess && (!s || s.own)) || accept.isError;
-  if (bad || share.isError)
+  // Invalid / expired / used (no row), own share, or accept said so: the 48-style state.
+  // Any other accept error (network, server) is worth another try, not "invalid link" (BUG-026).
+  const gone = accept.isError && /share not found|own share/.test(accept.error.message);
+  const retry = share.isError || (accept.isError && !gone);
+  const bad = !token || (share.isSuccess && (!s || s.own)) || gone;
+  if (bad || retry)
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
           <PageHeader title={t('receive.header')} />
         <View className="flex-1 justify-center px-6">
           <EmptyState
             icon={CloudOff}
-            tone={share.isError ? 'amber' : 'blush'}
-            title={share.isError ? t('receive.retryTitle') : t('receive.invalidTitle')}
-            body={share.isError ? t('receive.retryBody') : s?.own ? t('receive.own') : t('receive.invalidBody')}
+            tone={retry ? 'amber' : 'blush'}
+            title={retry ? t('receive.retryTitle') : t('receive.invalidTitle')}
+            body={share.isError ? t('receive.retryBody') : retry ? t('receive.addFailed') : s?.own ? t('receive.own') : t('receive.invalidBody')}
           />
         </View>
         <FooterBar inset={false}>
-          {share.isError ? <Button title={t('receive.retry')} onPress={() => share.refetch()} loading={share.isFetching} /> : null}
-          <Button title={t('receive.home')} variant={share.isError ? 'secondary' : 'primary'} onPress={home} />
+          {retry ? <Button title={t('receive.retry')} onPress={() => (share.isError ? share.refetch() : accept.mutate())} loading={share.isFetching || accept.isPending} /> : null}
+          <Button title={t('receive.home')} variant={retry ? 'secondary' : 'primary'} onPress={home} />
         </FooterBar>
       </SafeAreaView>
     );
