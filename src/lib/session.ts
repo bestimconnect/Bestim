@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
 
-const storageKey = `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]}-auth-token`;
+export const storageKey = `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]}-auth-token`;
 
 /**
  * Offline, an expired access token can't be refreshed, so getSession() says null even though the login is still

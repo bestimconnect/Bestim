@@ -77,7 +77,13 @@ function App() {
   const endSplash = useCallback(() => setSplashDone(true), []);
   const online = useOnline();
   // Offline the profile query is paused, not failed: don't make the splash wait for it (Home shows its offline state).
-  const ready = fontsLoaded && hydrated && session !== undefined && (!userId || !profile.isPending || !online);
+  // A slow or stuck server never keeps the splash up for good either: after 8 s the app opens and routes once the profile arrives (BUG-021).
+  const [waitedLong, setWaitedLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaitedLong(true), 8000);
+    return () => clearTimeout(timer);
+  }, []);
+  const ready = fontsLoaded && hydrated && session !== undefined && (!userId || !profile.isPending || !online || waitedLong);
 
   useEffect(() => useSettings.persist.onFinishHydration(() => setHydrated(true)), []);
 
