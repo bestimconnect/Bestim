@@ -76,7 +76,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#EBEBE8"
+          "backgroundColor": "#EBEBE8",
+          "image": "./assets/images/splash-blank.png",
+          "imageWidth": 140
         }
       ],
       "expo-localization",
