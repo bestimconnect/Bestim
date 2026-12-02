@@ -43,13 +43,14 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
     return () => subs.forEach((x) => x.remove());
   }, []);
   // A stack inside a tab (none today) shows its sub-pages without the bar.
-  if (typing || (state.routes[state.index].state?.index ?? 0) > 0) return null;
+  if ((state.routes[state.index].state?.index ?? 0) > 0) return null;
+  // While the Android keyboard is up the bar is hidden, not unmounted: unmounting it with an exit animation and mounting it again when
+  // the keyboard closes made Fabric re-insert a view that still had a parent ("addViewAt … already has a parent"), killing the app (BUG-007).
   return (
     <Animated.View
       entering={FadeIn.duration(180)}
-      exiting={FadeOut.duration(120)}
       className="absolute flex-row items-center gap-2.5"
-      style={{ bottom: Math.max(bottom, 16), start: 18, end: 18 }}>
+      style={{ bottom: Math.max(bottom, 16), start: 18, end: 18, display: typing ? 'none' : 'flex' }}>
       <View className="h-16 flex-1 flex-row items-center gap-1 rounded-full bg-nav p-1.5" style={{ boxShadow: shadows.navPill }}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
