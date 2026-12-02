@@ -11,9 +11,9 @@ import { useColors } from '@/lib/theme';
 
 // v2 flow 13 "confirm delete": the delete button stays off until the user types the word (the car's name). Shared by delete-vehicle (Q36).
 // Both deletes are soft: kept 30 days, restored from Recently deleted (cars) or at sign-in (account).
-type Props = { header: string; title: string; name?: string; body: string; keep: string; error: string; confirmLabel: string; word: string; onDelete: () => Promise<void> };
+type Props = { header: string; title: string; name?: string; body: string; keep: string; error: string; confirmLabel: string; word: string; exportable?: boolean; onDelete: () => Promise<void> };
 
-export function DeleteConfirm({ header, title, name, body, keep, error, confirmLabel, word, onDelete }: Props) {
+export function DeleteConfirm({ header, title, name, body, keep, error, confirmLabel, word, exportable = true, onDelete }: Props) {
   const { t } = useTranslation();
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export function DeleteConfirm({ header, title, name, body, keep, error, confirmL
       </ScrollView>
       <FooterBar inset={false}>
         <Button title={t('feedback.delete.now')} variant="danger" loading={busy} disabled={!match} onPress={run} />
-        <Button title={t('feedback.delete.export')} variant="soft" onPress={() => router.push('/account/export')} />
+        {exportable ? <Button title={t('feedback.delete.export')} variant="soft" onPress={() => router.push('/account/export')} /> : null}
         <Button title={keep} variant="link" onPress={router.back} />
       </FooterBar>
     </SafeAreaView>

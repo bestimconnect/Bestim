@@ -8,7 +8,6 @@ import { AuthScreen, TextLink } from '@/components/auth/AuthKit';
 import { toast } from '@/components/Toast';
 import { Button, Card, Note, Text } from '@/components/ui';
 import { signOut } from '@/lib/auth';
-import { purgeAccount } from '@/lib/purgeAccount';
 import { useProfile } from '@/lib/queries';
 import { queryClient } from '@/lib/queryClient';
 import { useSession } from '@/lib/session';
@@ -16,30 +15,28 @@ import { supabase } from '@/lib/supabase';
 import { shadows } from '@/lib/theme';
 
 // v2 flow 13 #7 "Welcome back": shown by the root gate (_layout.tsx) after sign-in when profiles.deleted_at is set (deleted < 30 days ago).
-// Restore -> restore_my_account(); Delete it for good -> purgeAccount(); Not now -> sign out (the account stays recoverable).
+// Restore -> restore_my_account(); Delete it for good -> purge-account (type the word, then purgeAccount; BUG-028); Not now -> sign out (the account stays recoverable).
 export default function RestoreAccountScreen() {
   const { t } = useTranslation();
   const userId = useSession()?.user.id;
   const deletedAt = useProfile().data?.deleted_at;
   const [now] = useState(Date.now);
   const left = deletedAt ? Math.max(0, Math.ceil((new Date(deletedAt).getTime() + 30 * 86400000 - now) / 86400000)) : 30;
-  const [busy, setBusy] = useState<'restore' | 'forever' | null>(null);
+  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const run = (kind: 'restore' | 'forever') => async () => {
+  const restore = async () => {
     if (!userId) return;
-    setBusy(kind);
+    setBusy(true);
     setFailed(false);
     try {
-      if (kind === 'restore') {
-        const { error } = await supabase.rpc('restore_my_account');
-        if (error) throw error;
-        await queryClient.invalidateQueries();
-        toast(t('restore.restored'));
-        router.replace('/');
-      } else await purgeAccount(userId);
+      const { error } = await supabase.rpc('restore_my_account');
+      if (error) throw error;
+      await queryClient.invalidateQueries();
+      toast(t('restore.restored'));
+      router.replace('/');
     } catch {
       setFailed(true);
-      setBusy(null);
+      setBusy(false);
     }
   };
   return (
@@ -47,8 +44,8 @@ export default function RestoreAccountScreen() {
       back={false}
       footer={
         <>
-          <Button title={t('restore.restore')} loading={busy === 'restore'} disabled={!!busy} onPress={run('restore')} />
-          <TextLink title={t('restore.forever')} onPress={run('forever')} />
+          <Button title={t('restore.restore')} loading={busy} onPress={restore} />
+          <TextLink title={t('restore.forever')} onPress={() => !busy && router.push('/purge-account')} />
           <TextLink title={t('restore.notNow')} onPress={() => signOut()} />
         </>
       }>

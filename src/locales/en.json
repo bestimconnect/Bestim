@@ -1409,7 +1409,14 @@
     "restoreItem": "Restore",
     "kindVehicle": "Car",
     "kindVisit": "Visit",
-    "photoTitle": "Add a photo"
+    "photoTitle": "Add a photo",
+    "purge": {
+      "header": "Delete for good",
+      "title": "Delete your account for good?",
+      "body": "This can't be undone: your cars, records, expenses and photos are erased now.",
+      "keep": "No, go back",
+      "error": "Couldn't delete your account. Try again."
+    }
   },
   "services": {
     "title": "Services",
