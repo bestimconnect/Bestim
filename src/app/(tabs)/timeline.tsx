@@ -1,7 +1,7 @@
 import { useRefresh } from '@/components/Refresh';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { useMutationState, useQueryClient } from '@tanstack/react-query';
+import { type Mutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { Check, Clock, Gauge, Wrench, ListFilter, SearchX, Trash2, TriangleAlert, WifiOff, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
@@ -28,7 +28,9 @@ import { openCapture } from '@/lib/reading';
 import { carLog, scopeOf, type Kind } from '@/lib/carLog';
 import { consumption } from '@/lib/fuel';
 import { useCurrentVehicle, useExpenses, useFuelFills, useOdometerReadings, useRecordCategories, useServiceTypes, useVehicleLogs, useVehicleParts, type Part } from '@/lib/queries';
-import { SAVE_LOG_KEY, type SaveLogInput } from '@/lib/saveLog';
+import { SAVE_KEYS } from '@/lib/queryClient';
+import { type SaveLogInput } from '@/lib/saveLog';
+import { type SaveVisitInput } from '@/lib/saveVisit';
 import { pickOption, type PickOption } from '@/lib/sheet';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -74,11 +76,17 @@ export default function TimelineScreen() {
     }
   }, [p.item, parts]);
   /* eslint-enable react-hooks/set-state-in-effect */
-  // Q45: logs written offline wait in the mutation queue until they sync.
+  // Q45: records and visits written offline wait in the mutation queue until they sync. One that failed when it was finally sent
+  // stays here with Try again / Discard instead of vanishing (BUG-010).
   const queued = useMutationState({
-    filters: { mutationKey: SAVE_LOG_KEY, status: 'pending' },
-    select: (m) => m.state.variables as SaveLogInput,
-  }).filter((v) => v.vehicleId === vehicleId);
+    filters: { predicate: (m) => SAVE_KEYS.has(String(m.options.mutationKey?.[0])) && m.state.status !== 'success' },
+    select: (m) => m as Mutation<unknown, Error, SaveLogInput | SaveVisitInput>,
+  }).filter((m) => { const v = m.state.variables; return v && ('vehicleId' in v ? v.vehicleId : v.vehicle_id) === vehicleId; });
+  const resend = (m: Mutation<unknown, Error, SaveLogInput | SaveVisitInput>) => {
+    const cache = qc.getMutationCache();
+    cache.remove(m);
+    cache.build(qc, { mutationKey: m.options.mutationKey }).execute(m.state.variables!).catch(() => {}); // a new failure shows here again
+  };
 
   const arabic = i18n.language === 'ar';
   const locale = arabic ? ar : enUS;
@@ -226,9 +234,26 @@ export default function TimelineScreen() {
             {queued.length ? (
               <View className="gap-2">
                 <Label>{t('tl.waiting')}</Label>
-                {queued.map((q, i) => (
-                  <Row key={i} leading={<Clock size={22} color={c.muted} />} title={q.title} sub={`${(q.odometer ?? 0).toLocaleString('en-US')} · ${q.serviceDate}`} />
-                ))}
+                {queued.map((m, i) => {
+                  const v = m.state.variables!;
+                  const failed = m.state.status === 'error';
+                  const title = 'title' in v ? v.title : t('tl.visit');
+                  const sub = `${('odometer' in v && v.odometer ? v.odometer : 0).toLocaleString('en-US')} · ${'serviceDate' in v ? v.serviceDate : v.visit_date}`;
+                  return (
+                    <Row
+                      key={i}
+                      leading={failed ? <TriangleAlert size={22} color={c.danger} /> : <Clock size={22} color={c.muted} />}
+                      title={title}
+                      sub={failed ? t('tl.sendFailed') : sub}
+                      below={failed ? (
+                        <View className="flex-row gap-2">
+                          <Chip label={t('tl.retry')} onPress={() => resend(m)} />
+                          <Chip label={t('tl.discard')} onPress={() => qc.getMutationCache().remove(m)} />
+                        </View>
+                      ) : undefined}
+                    />
+                  );
+                })}
               </View>
             ) : null}
             {groups.length === 0 && !queued.length && logs.isSuccess ? (

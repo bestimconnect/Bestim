@@ -19,6 +19,7 @@ import { pickPhoto } from '@/lib/photo';
 import { shouldAskNotifications } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
 import { useCurrentVehicle, useExpenses, useLog, useRecordCategories, useServiceTypes, useVehicle, useVehicleLogs } from '@/lib/queries';
+import { forgetSave, watchedSaves } from '@/lib/queryClient';
 import { expenseChip, isFresh, topChips } from '@/lib/quickAdd';
 import { refreshRecords, removeRecord } from '@/lib/removeRecord';
 import { clean } from '@/lib/numberInput';
@@ -363,8 +364,10 @@ function CaptureSheet() {
       return undoToast(undo);
     }
     try {
+      watchedSaves.add(input);
       await save.mutateAsync(input);
     } catch (e) {
+      forgetSave(input); // the error is on this form; it shouldn't also wait on Timeline
       return setError(errorText(e as Error));
     }
     finish(reminds, params);

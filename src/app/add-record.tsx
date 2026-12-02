@@ -17,6 +17,8 @@ import { useOnline } from '@/lib/online';
 import { clean } from '@/lib/numberInput';
 import { pickPhoto } from '@/lib/photo';
 import { useCurrentVehicle, useServiceTypes } from '@/lib/queries';
+import { forgetSave, watchedSaves } from '@/lib/queryClient';
+import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, type SaveVisitInput } from '@/lib/saveVisit';
 import { bilingual, usePartSearch, useSpecialists, useTracked, useVisits, type CatalogPick } from '@/lib/services';
 import { pickOption } from '@/lib/sheet';
@@ -143,18 +145,21 @@ export default function AddRecordScreen() {
     const reading = km.trim() ? num(km) : null;
     if (reading != null && date >= today() && current && reading < current.current_odometer) return setError(t('add.lowerReading'));
     setError('');
-    const input: SaveVisitInput = { vehicle_id: vehicleId, visit_date: date, odometer: reading, workshop_name: workshop, workshop_phone: phone, notes, photoUri, jobs: buildJobs(jobs, arabic) };
+    // Offline the receipt photo is left out (Q45, like capture): the picker's cache file may be gone by the time the save is sent (BUG-010).
+    const input: SaveVisitInput = { client_id: newLogId(), vehicle_id: vehicleId, visit_date: date, odometer: reading, workshop_name: workshop, workshop_phone: phone, notes, photoUri: online ? photoUri : null, jobs: buildJobs(jobs, arabic) };
     setBusy(true);
     try {
       if (!online) {
         save.mutate(input); // paused until the connection is back, kept across restarts
-        toast(t('add.savedOffline'));
+        toast(photoUri ? `${t('add.savedOffline')} ${t('toast.photoOffline')}` : t('add.savedOffline'));
       } else {
+        watchedSaves.add(input);
         const id = await save.mutateAsync(input);
         toast(t('add.saved'), { label: t('services.undo'), onPress: async () => { await supabase.rpc('soft_delete_visit', { p_visit_id: id }); save.reset(); } });
       }
       router.back();
     } catch (e) {
+      forgetSave(input); // the error is on this form; it shouldn't also wait on Timeline
       setBusy(false);
       setError(String((e as { message?: string })?.message).includes('lower_reading') ? t('add.lowerReading') : t('add.failed'));
       toastError(t('add.failed'));

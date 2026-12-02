@@ -540,7 +540,11 @@
     "remindBefore": "Remind me before",
     "offlineTitle": "No internet",
     "offlineBody": "You can log as usual; it syncs when you are back online.",
-    "waiting": "Waiting"
+    "waiting": "Waiting",
+    "visit": "Service visit",
+    "sendFailed": "Couldn't send this record. It's still saved on the phone.",
+    "retry": "Try again",
+    "discard": "Discard"
   },
   "parts": {
     "months": "{{m}} months",
