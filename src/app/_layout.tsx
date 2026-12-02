@@ -8,7 +8,7 @@ import { useFonts } from 'expo-font';
 import { getLocales } from 'expo-localization';
 import { useURL } from 'expo-linking';
 import { useLastNotificationResponse } from 'expo-notifications';
-import { type ErrorBoundaryProps, router, Stack } from 'expo-router';
+import { type ErrorBoundaryProps, router, Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentProps, useCallback, useEffect, useRef, useState } from 'react';
@@ -63,6 +63,8 @@ export default wrapRoot(function RootLayout() {
   );
 });
 
+const SIGNED_OUT_SCREENS = new Set(['/login', '/register', '/forgot-password', '/verify-email', '/reset-password']);
+
 function App() {
   const scheme = useScheme();
   const [fontsLoaded] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Poppins_300Light, Poppins_400Regular, Poppins_500Medium, Poppins_700Bold });
@@ -76,6 +78,12 @@ function App() {
   const oldGuest = useRef<string | null>(null); // the guest sent to /register already, so a refetch doesn't pull them back from /login
   const endSplash = useCallback(() => setSplashDone(true), []);
   const online = useOnline();
+  // Read by the routing effect without re-running it on every navigation.
+  const pathname = usePathname();
+  const pathRef = useRef(pathname);
+  useEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
   // Offline the profile query is paused, not failed: don't make the splash wait for it (Home shows its offline state).
   // A slow or stuck server never keeps the splash up for good either: after 8 s the app opens and routes once the profile arrives (BUG-021).
   const [waitedLong, setWaitedLong] = useState(false);
@@ -140,8 +148,10 @@ function App() {
       applyLanguage(language);
       // Flow: welcome (intro) → sign up / sign in → name (if empty) → add car (odometer included) → home. No guest mode.
       // An old guest (anonymous account, Q17) is sent once to Create account, which upgrades them in place; Sign in stays reachable.
-      if (!userId) router.replace('/intro');
-      else if (session?.user.is_anonymous) {
+      // Signed out on a sign-in screen (a password reset signs out, then opens Sign in with a notice): leave it there (BUG-002).
+      if (!userId) {
+        if (!SIGNED_OUT_SCREENS.has(pathRef.current)) router.replace('/intro');
+      } else if (session?.user.is_anonymous) {
         if (oldGuest.current !== userId) router.replace('/register');
         oldGuest.current = userId;
       } else if (profile.data?.deleted_at) router.replace('/restore-account'); // soft-deleted account: offer restore (flow 13 #7)
