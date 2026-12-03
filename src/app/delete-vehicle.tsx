@@ -38,6 +38,7 @@ export default function DeleteVehicle() {
       body={t('feedback.deleteVehicle.body')}
       keep={t('feedback.deleteVehicle.keep')}
       error={t('feedback.deleteVehicle.error')}
+      vehicleId={vehicleId}
       onDelete={remove}
     />
   );

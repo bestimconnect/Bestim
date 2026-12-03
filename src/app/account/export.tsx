@@ -1,4 +1,5 @@
 import { useRefresh } from '@/components/Refresh';
+import { useLocalSearchParams } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -31,8 +32,11 @@ export default function ExportScreen() {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const refresh = useRefresh();
-  const { vehicle } = useCurrentVehicle();
+  // The car being exported: the one passed in (delete car, passport), else the current car (BUG-014/017).
+  const { vehicleId } = useLocalSearchParams<{ vehicleId?: string }>();
+  const current = useCurrentVehicle().vehicle;
   const vehicles = useVehicles();
+  const vehicle = vehicles.data?.find((v) => v.id === vehicleId) ?? current;
   const logs = useAllVisits(vehicle?.id);
   const currency = useProfile().data?.currency ?? 'EGP';
   const [fmt, setFmt] = useState<Format>('pdf');
