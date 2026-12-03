@@ -23,7 +23,7 @@ export default function NotifyPermission() {
   const next = () => {
     useSettings.getState().set({ notifyAsked: true });
     router.back();
-    router.push({ pathname: '/success', params });
+    if (params.kind) router.push({ pathname: '/success', params }); // the form has no success screen (BUG-027)
   };
   const enable = async () => {
     await requestNotifications().catch(() => false);

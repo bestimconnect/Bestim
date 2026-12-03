@@ -13,6 +13,7 @@ import { toast, toastError } from '@/components/Toast';
 import { Button, Card, Chip, Field, FooterBar, Note, PressableScale, Text } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
 import { searchCatalog, type CatalogJob, type CatalogPart, type Hit } from '@/lib/catalogSearch';
+import { afterRecordSaved } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
 import { clean } from '@/lib/numberInput';
 import { pickPhoto } from '@/lib/photo';
@@ -226,6 +227,7 @@ export default function AddRecordScreen() {
         toast(t('add.saved'), { label: t('services.undo'), onPress: async () => { await supabase.rpc('soft_delete_visit', { p_visit_id: id }); save.reset(); } });
       }
       router.back();
+      afterRecordSaved(); // Q151 (BUG-027): the first saved record, online or queued, asks for reminders once
     } catch (e) {
       forgetSave(input); // the error is on this form; it shouldn't also wait on Timeline
       setBusy(false);

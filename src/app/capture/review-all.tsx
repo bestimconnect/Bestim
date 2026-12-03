@@ -13,7 +13,7 @@ import { PartArt } from '@/components/PartArt';
 import { TextLink } from '@/components/VoiceSheet';
 import { Button, Card, Field, IconTile, Note, Text } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
-import { shouldAskNotifications } from '@/lib/notifications';
+import { afterRecordSaved } from '@/lib/notifications';
 import { useServiceJobMap, useServiceTypes, useVehicles } from '@/lib/queries';
 import { newLogId } from '@/lib/saveLog';
 import { saveVisit } from '@/lib/saveVisit';
@@ -158,12 +158,9 @@ export default function ReviewAll() {
         saved.forEach(remove);
         return setPartial(saved.length ? { saved: saved.length, total } : null);
       }
-      const ask = await shouldAskNotifications(); // Q39: asked once, after the first save
+      const params = { kind: 'batch', vehicleId, count: String(total), ...(review ? { review: '1' } : {}) };
       router.dismissAll();
-      router.push({
-        pathname: ask ? '/notify-permission' : '/success',
-        params: { kind: 'batch', vehicleId, count: String(total), ...(review ? { review: '1' } : {}) },
-      });
+      afterRecordSaved(params, () => router.push({ pathname: '/success', params })); // Q151: asked once, after the first saved record
     },
   });
 
