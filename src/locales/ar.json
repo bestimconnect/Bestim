@@ -94,6 +94,7 @@
       "errors": {
         "email": "أدخل بريداً إلكترونياً صحيحاً",
         "passwordMin": "يجب ألا تقل كلمة المرور عن 8 أحرف",
+        "passwordRequired": "اكتب كلمة المرور",
         "fullNameRequired": "أدخل اسمك الكامل",
         "passwordMismatch": "كلمتا المرور غير متطابقتين"
       },

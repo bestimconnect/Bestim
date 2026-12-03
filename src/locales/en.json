@@ -94,6 +94,7 @@
       "errors": {
         "email": "Enter a valid email address",
         "passwordMin": "Password must be at least 8 characters",
+        "passwordRequired": "Enter your password",
         "fullNameRequired": "Enter your full name",
         "passwordMismatch": "Passwords do not match"
       },

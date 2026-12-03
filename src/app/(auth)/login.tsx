@@ -16,7 +16,7 @@ import { AppleIcon, Button, GoogleIcon, Text } from '@/components/ui';
 const schema = (t: (k: string) => string) =>
   z.object({
     email: z.string().email(t('auth.common.errors.email')),
-    password: z.string().min(6, t('auth.common.errors.passwordMin')),
+    password: z.string().min(1, t('auth.common.errors.passwordRequired')) // only required: the server judges (old accounts may have shorter passwords),
   });
 
 type Form = z.infer<ReturnType<typeof schema>>;
