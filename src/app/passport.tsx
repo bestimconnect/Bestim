@@ -83,7 +83,7 @@ export default function PassportScreen() {
       </ScrollView>
       {shr.hidden ? null : (
         <View className="flex-row gap-3 px-6 pb-3 pt-3">
-          <Button variant="secondary" title="PDF" className="w-[84px]" onPress={() => router.push('/account/export')} />
+          <Button variant="secondary" title="PDF" className="w-[84px]" onPress={() => router.push(vehicle ? { pathname: '/account/export', params: { vehicleId: vehicle.id } } : '/account/export')} />
           <Button className="flex-1" title={t('passport.share')} icon={<Share2 size={20} color={c.onbtn} />} onPress={() => (shr.locked ? showUpgrade('feature', shr.ent, null, 'share_history') : router.push({ pathname: '/account/share', params: { id } }))} />
         </View>
       )}
