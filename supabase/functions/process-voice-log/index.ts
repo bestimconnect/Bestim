@@ -8,7 +8,7 @@
 // VOICE_DAILY_LIMIT to change the daily limit.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { AUDIO_MIME, gemini, instructions, openai, OPENAI_FILE, type Said, type Usage } from './understand.ts';
+import { AUDIO_MIME, gemini, grounded, instructions, nearEmpty, openai, OPENAI_FILE, type Said, type Usage } from './understand.ts';
 
 const OPENAI = Deno.env.get('VOICE_PROVIDER') === 'openai';
 const DAILY_LIMIT = Number(Deno.env.get('VOICE_DAILY_LIMIT')) || 30; // recordings per user per day (Cairo time); a bad value must never mean "no limit"
@@ -52,6 +52,11 @@ Deno.serve(async (req) => {
   const own = vehicles.data.filter((v) => v.user_id === user.id); // own cars only (not ones shared with them)
   if (!own.some((v) => v.id === vehicleId)) return json({ error: 'bad_request' }, 400);
 
+  // BUG-008: the phone's recognizer heard next to nothing (old builds send no text with a recording, so they skip this).
+  // Nothing is made up and nothing goes to the AI. Same answer shape as a real result, so every app build shows "didn't hear you".
+  const nothing = () => json({ transcript: '', records: [], ms: { prep: Date.now() - t0, ai: 0 } });
+  if (typed && nearEmpty(typed)) return nothing();
+
   // Count before spending: a failed AI call still counts, so retries can't be used to hammer the API.
   const used = await supabase.rpc('bump_voice_usage');
   if (used.error) return json({ error: 'server' }, 500);
@@ -79,6 +84,7 @@ Deno.serve(async (req) => {
       ? await openai(said, system, Deno.env.get('OPENAI_API_KEY')!, Deno.env.get('OPENAI_MODEL') || undefined)
       : await gemini(said, system, Deno.env.get('GEMINI_API_KEY')!, Deno.env.get('GEMINI_MODEL') || undefined);
     await logUse(true, out.usage);
+    if (audio && typed && !grounded(String(out.transcript ?? ''), typed)) return nothing(); // BUG-008: the AI wrote words nobody said
     return json({
       transcript: String(out.transcript ?? typed).slice(0, MAX_TRANSCRIPT),
       records: out.records ?? [],

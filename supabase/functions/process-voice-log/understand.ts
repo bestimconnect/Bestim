@@ -203,3 +203,24 @@ export async function openai(said: Said, system: string, key: string, model = OP
     .join('');
   return { ...parse('openai', answer, out.status), transcript: text };
 }
+
+// BUG-008: from silence or room hum the model can write a plausible sentence out of the car list. The phone's own
+// recognizer heard the same recording, so an answer that shares no word with it was made up.
+// ponytail: one shared word is lenient on purpose (the two write Egyptian Arabic differently); tighten if inventions slip through.
+const words = (s: string) =>
+  s.normalize('NFKC')
+    .replace(/[ً-ْـ]/g, '') // harakat, tatweel
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 2);
+
+/** Too little to go on: fewer than 3 letters or digits. */
+export const nearEmpty = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length < 3;
+
+/** Does the model's transcript share at least one word with what the phone heard? */
+export function grounded(heard: string, phone: string) {
+  const p = new Set(words(phone));
+  return words(heard).some((w) => p.has(w));
+}

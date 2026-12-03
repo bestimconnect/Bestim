@@ -130,12 +130,12 @@ export function VoiceBlocked({ onSettings, onType }: { onSettings: () => void; o
 }
 
 /** Flow 8, "Speech not understood". */
-export function VoiceNotHeard({ onRetry, onType }: { onRetry: () => void; onType: () => void }) {
+export function VoiceNotHeard({ quiet, onRetry, onType }: { quiet?: boolean; onRetry: () => void; onType: () => void }) {
   const { t } = useTranslation();
   return (
     <SheetBody gap={12}>
       <FlatWave height={70} bars={13} opacity={0.35} />
-      <Text variant="heading">{t('logv2.u1')}</Text>
+      <Text variant="heading">{t(quiet ? 'logv2.quiet' : 'logv2.u1')}</Text>
       <Text variant="caption" className="text-muted">{t('logv2.u2')}</Text>
       <View className="gap-[7px]">
         {[t('logv2.ex1'), t('logv2.ex2')].map((x) => (
