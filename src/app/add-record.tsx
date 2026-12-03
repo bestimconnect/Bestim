@@ -15,7 +15,7 @@ import { useCatalog } from '@/lib/catalog';
 import { searchCatalog, type CatalogJob, type CatalogPart, type Hit } from '@/lib/catalogSearch';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
-import { clean } from '@/lib/numberInput';
+import { clean, num } from '@/lib/numberInput';
 import { pickPhoto } from '@/lib/photo';
 import { useCarParts, useCurrentVehicle, useServiceJobMap, useServiceTypes, useVehicle, useVisit } from '@/lib/queries';
 import { forgetSave, watchedSaves } from '@/lib/queryClient';
@@ -26,7 +26,7 @@ import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit'
 import { bilingual, usePartSearch, useSpecialists, useVisits, type CatalogPick } from '@/lib/services';
 import { pickOption } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
-import { buildJobs, fromVoiceCard, jobTotal, num, type DraftJob } from '@/lib/visitDraft';
+import { buildJobs, fromVoiceCard, jobTotal, type DraftJob } from '@/lib/visitDraft';
 import { useVoiceBatch } from '@/stores/voiceBatch';
 import { useColors } from '@/lib/theme';
 

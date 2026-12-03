@@ -1,4 +1,4 @@
-import { clean } from './numberInput.ts';
+import { num } from './numberInput.ts';
 import type { VisitItem, VisitJob } from './saveVisit.ts';
 import type { MaintenanceRecord } from './voiceRecords.ts';
 
@@ -23,12 +23,6 @@ export type DraftJob = {
   spoken?: { name: string }[]; // parts named in a voice note: part lines at 0 (the cost is one total, Q146)
   items?: VisitItem[]; // a saved job being edited: its lines as they are, until a cost field is touched
   extra?: Record<string, unknown>; // a saved job's other fields (specialist_name, position, notes), sent back unchanged
-};
-
-// Arabic-Indic digits (٤٥٠) and ٫ are what an Arabic keyboard types: clean() turns them into a number, so a cost typed in Arabic digits is not read as 0.
-export const num = (s: string) => {
-  const v = clean(s, true);
-  return v && !isNaN(Number(v)) ? Number(v) : 0;
 };
 
 // Quick form: "total paid" with an optional "of which labor" (the labor sits inside the total; a labor bigger than the total makes the total).

@@ -14,7 +14,7 @@ import { Button, Note, OptionPill, PressableScale, Text } from '@/components/ui'
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
-import { clean } from '@/lib/numberInput';
+import { clean, num } from '@/lib/numberInput';
 import { useOnline } from '@/lib/online';
 import { useCurrentVehicle, useVehicle } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
@@ -52,7 +52,7 @@ export function AddExpense() {
   const locale = arabic ? arLocale : enUS;
   const reading = odo.trim() ? Math.round(Number(odo)) : null;
   const tooLow = reading != null && date === daysAgo(0) && cat === 'fuel' && reading < (vehicle?.current_odometer ?? 0);
-  const valid = !!vehicle && Number(amount) > 0 && !tooLow;
+  const valid = !!vehicle && num(amount) > 0 && !tooLow;
   const when = date === daysAgo(0) ? t('capture.quick.today') : date === daysAgo(1) ? t('capture.quick.yesterday') : format(new Date(`${date}T00:00:00`), 'd MMM', { locale });
 
   const pickDay = () =>
@@ -92,7 +92,7 @@ export function AddExpense() {
         .insert({
           vehicle_id: vehicle.id,
           category: cat,
-          amount: Number(amount),
+          amount: num(amount),
           expense_date: date,
           odometer_reading: cat === 'fuel' ? reading : null, // a reading on a fuel stop feeds the consumption maths; elsewhere it is not kept
           receipt_url: receipt,

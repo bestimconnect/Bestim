@@ -17,7 +17,7 @@ import { errorText } from '@/lib/errors';
 import { useCurrentVehicle, useExpenses, useRecordCategories, useVehicle } from '@/lib/queries';
 import { expenseChip, topChips } from '@/lib/quickAdd';
 import { refreshRecords, removeRecord } from '@/lib/removeRecord';
-import { clean } from '@/lib/numberInput';
+import { clean, num } from '@/lib/numberInput';
 import { pickOption } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -166,16 +166,16 @@ function CaptureSheet() {
   const submit = async () => {
     setError(null);
     if (!vehicle || !code) return;
-    const l = fuel && Number(liters) > 0 ? Number(liters) : null;
+    const l = fuel && num(liters) > 0 ? num(liters) : null;
     const reading = fuel && odo.trim() && Number(odo) >= 0 ? Math.round(Number(odo)) : null;
     if (batch) {
-      useVoiceBatch.getState().update(batch, { category: code as ExpenseCategory, amount: Number(amount), date, place: workshop.trim(), liters: l, odometer: reading, error: undefined });
+      useVoiceBatch.getState().update(batch, { category: code as ExpenseCategory, amount: num(amount), date, place: workshop.trim(), liters: l, odometer: reading, error: undefined });
       return router.back();
     }
     setBusy(true);
     const row = {
       category: code,
-      amount: Number(amount),
+      amount: num(amount),
       expense_date: date,
       description: workshop.trim() || null,
       liters: l,
@@ -196,7 +196,7 @@ function CaptureSheet() {
 
   // A record dated today can't carry a reading below the car's (older dates are history; an edit may fix the record that set the reading).
   const tooLow = !editing && date === daysAgo(0) && odo.trim() !== '' && fuel && Number(odo) < (vehicle?.current_odometer ?? 0);
-  const valid = filled && !!vehicle && !!code && !tooLow && Number(amount) > 0;
+  const valid = filled && !!vehicle && !!code && !tooLow && num(amount) > 0;
   const day = date === daysAgo(0) ? 'today' : date === daysAgo(1) ? 'yesterday' : 'other';
 
   const saveButton = (
