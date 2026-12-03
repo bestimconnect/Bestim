@@ -117,6 +117,7 @@
       "rule": "At least 8 characters with a number",
       "create": "Create account",
       "have": "I already have an account",
+      "exists": "You already have an account with this email. Sign in, or reset your password if you forgot it.",
       "verifyTitle": "Check your email",
       "verifySub": "We sent a confirmation link to",
       "verifyOpen": "Open email app",

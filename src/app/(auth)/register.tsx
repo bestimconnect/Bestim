@@ -33,6 +33,7 @@ export default function RegisterScreen() {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [exists, setExists] = useState(false); // the email already has an account (BUG-022)
   const [agreed, setAgreed] = useState(false); // store rule: an unticked box the user ticks themselves
   const google = useGoogleAvailable();
   const apple = useAppleAvailable();
@@ -45,13 +46,16 @@ export default function RegisterScreen() {
   const onSubmit = async ({ email, password }: Form) => {
     setLoading(true);
     setError(null);
+    setExists(false);
     // A guest (anonymous account, decisions Q17) upgrades in place: same user id, so their data stays.
     const { data } = await supabase.auth.getUser();
-    const { error } = data.user?.is_anonymous
+    const { data: res, error } = data.user?.is_anonymous
       ? await supabase.auth.updateUser({ email, password }, { emailRedirectTo: EMAIL_LINK })
       : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: EMAIL_LINK } });
     setLoading(false);
-    if (error) setError(errorText(error));
+    // With email confirmation on, a repeated sign-up "succeeds" with no identities and sends nothing.
+    if (error?.code === 'email_exists' || error?.code === 'user_already_exists' || (!error && res.user?.identities?.length === 0)) setExists(true);
+    else if (error) setError(errorText(error));
     else router.push({ pathname: '/verify-email', params: { email } });
   };
 
@@ -78,6 +82,15 @@ export default function RegisterScreen() {
       }>
       <AuthTitle title={t('auth.v2.createTitle')} sub={t('auth.v2.createSub')} />
       {error ? <AuthBanner text={error} /> : null}
+      {exists ? (
+        <View>
+          <AuthBanner text={t('auth.v2.exists')} />
+          <View className="mt-1 flex-row justify-center gap-4">
+            <TextLink underline title={t('auth.v2.signIn')} onPress={() => router.replace('/login')} />
+            <TextLink underline title={t('auth.login.forgotPassword')} onPress={() => router.push('/forgot-password')} />
+          </View>
+        </View>
+      ) : null}
 
       <View className="mt-[22px] gap-[9px]">
         <Controller
