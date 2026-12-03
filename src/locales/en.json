@@ -1329,6 +1329,10 @@
     "done": "Done"
   },
   "reading": {
+    "noCar": {
+      "title": "Add your car first, then you can log records",
+      "add": "Add a car"
+    },
     "prompt": {
       "title": "Add the car's reading first, then you can add records",
       "add": "Add reading",

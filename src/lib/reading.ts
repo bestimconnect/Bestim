@@ -12,12 +12,22 @@ export const hasReading = (v: Pick<Vehicle, 'odometer_updated_at'>) => v.odomete
 
 type CaptureParams = { vehicleId?: string; trackedId?: string; serviceTypeId?: string }; // serviceTypeId: old links, mapped to a job by add-record
 
-/** Runs `go` for the car, or first asks for its opening reading (Q105). */
+/** BUG-003: no car yet, so nothing can be saved: say so and offer Add car (the open form stays underneath). */
+export function askForCar() {
+  const t = i18n.t.bind(i18n);
+  sheet(t('reading.noCar.title'), undefined, [
+    { text: t('reading.noCar.add'), onPress: () => router.push({ pathname: '/add-vehicle', params: { mode: 'extra' } }) },
+    { text: t('reading.prompt.later'), style: 'cancel' },
+  ]);
+}
+
+/** Runs `go` for the car, or first asks for a car (BUG-003) or its opening reading (Q105). */
 function withReading(params: CaptureParams | undefined, go: (carId?: string) => void) {
   const cars = queryClient.getQueryData<Vehicle[]>(['vehicles']) ?? [];
   const id = params?.vehicleId ?? useSettings.getState().currentVehicleId;
   const car = cars.find((v) => v.id === id) ?? cars[0];
-  if (!car || hasReading(car)) return go(car?.id);
+  if (!car) return askForCar();
+  if (hasReading(car)) return go(car.id);
   const t = i18n.t.bind(i18n);
   sheet(t('reading.prompt.title'), undefined, [
     { text: t('reading.prompt.add'), onPress: () => router.push({ pathname: '/update-odometer', params: { vehicleId: car.id } }) },

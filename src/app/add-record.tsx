@@ -17,6 +17,7 @@ import { afterRecordSaved } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
 import { clean, num } from '@/lib/numberInput';
 import { pickPhoto } from '@/lib/photo';
+import { askForCar } from '@/lib/reading';
 import { useCarParts, useCurrentVehicle, useServiceJobMap, useServiceTypes, useVehicle, useVisit } from '@/lib/queries';
 import { forgetSave, watchedSaves } from '@/lib/queryClient';
 import { isFresh } from '@/lib/quickAdd';
@@ -205,7 +206,8 @@ export default function AddRecordScreen() {
 
   // ── save ──
   const submit = async () => {
-    if (!vehicleId || !jobs.length || busy) return;
+    if (!vehicleId) return askForCar();
+    if (!jobs.length || busy) return;
     const reading = km.trim() ? num(km) : null;
     if (card) {
       useVoiceBatch.getState().update(card.key, { jobs, date, odometer: reading, location: workshop.trim(), notes: notes.trim(), photoUri, cost: total || null, title: jobs.map(jobName).join('، '), error: undefined });
