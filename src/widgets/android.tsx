@@ -6,7 +6,7 @@ import {
 
 import { emptySnapshot, type WidgetCar, type WidgetSnapshot } from '@/lib/widgetSnapshot';
 
-import { SNAPSHOT_FILE } from './sync';
+import { APP_LINK, SNAPSHOT_FILE } from './sync';
 
 // Android widgets (react-native-android-widget): the same set and the same buttons as iOS, in the "A light card" look.
 // They draw from the snapshot file written by sync.ts; pictures are inlined as data URIs because a widget cannot read
@@ -104,10 +104,10 @@ function switcher(st: State) {
 function draw(name: Name, st: State, carPic: string | null, partPics: (string | null)[]) {
   const s = st.s;
   const car = st.cars[st.sel] ?? st.cars[0];
-  if (!car) return card(<FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center' }}>{t(s.open, 15, '700')}</FlexWidget>, 'bestim://');
+  if (!car) return card(<FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center' }}>{t(s.open, 15, '700')}</FlexWidget>, APP_LINK);
   const id = encodeURIComponent(car.id);
-  const kmUrl = `bestim://update-odometer?vehicleId=${id}`;
-  const partUrl = (pid: string) => `bestim://part?vehicleId=${id}&trackedId=${encodeURIComponent(pid)}`;
+  const kmUrl = `${APP_LINK}update-odometer?vehicleId=${id}`;
+  const partUrl = (pid: string) => `${APP_LINK}part?vehicleId=${id}&trackedId=${encodeURIComponent(pid)}`;
   const top = car.parts[0];
   const pend = st.pend ?? 0;
   const canAct = !!st.api;
@@ -189,7 +189,7 @@ function draw(name: Name, st: State, carPic: string | null, partPics: (string | 
           {t(s.other, 10, '400', C.muted)}
         </FlexWidget>
       </>,
-      'bestim://expenses',
+      APP_LINK + 'expenses',
     );
   }
 
@@ -242,8 +242,8 @@ function draw(name: Name, st: State, carPic: string | null, partPics: (string | 
         </FlexWidget>
         {switcher(st)}
       </FlexWidget>
-      {row(tile(ICON.mic, s.voice, 'bestim://capture/voice', true), tile(ICON.camera, s.scan, kmUrl, false))}
-      {row(tile(ICON.fuel, s.fuel, 'bestim://capture', false), tile(ICON.card, s.expense, 'bestim://expenses', false))}
+      {row(tile(ICON.mic, s.voice, APP_LINK + 'capture/voice', true), tile(ICON.camera, s.scan, kmUrl, false))}
+      {row(tile(ICON.fuel, s.fuel, APP_LINK + 'capture', false), tile(ICON.card, s.expense, APP_LINK + 'expenses', false))}
       {t(`${car.ageLabel} · ${fmt(car.km)} ${car.unit}`, 11, '400', C.muted)}
     </>,
     kmUrl,

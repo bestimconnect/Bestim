@@ -19,6 +19,7 @@ import type { WidgetCar, WidgetSnapshot } from '@/lib/widgetSnapshot';
 type Props = WidgetSnapshot & {
   kind: 'BestimNext' | 'BestimKm' | 'BestimDashboard' | 'BestimQuick' | 'BestimSpend' | 'BestimLock';
   pend?: number;
+  link?: string; // the app's own scheme, e.g. bestim-dev:// (sync.ts APP_LINK)
   flash?: 'saved' | 'error' | ''; // never null: iOS cannot store null in a widget's props (the extension crashes)
 };
 type Env = WidgetEnvironment<{ look?: 'card' | 'glass' }>;
@@ -60,8 +61,9 @@ const render = (p: Props, env: Env) => {
     ) : (
       <Image systemName={symbol} size={size * 0.6} color={C.muted} />
     );
-  const carUrl = (path: string) => 'bestim://' + path + (car ? '?vehicleId=' + encodeURIComponent(car.id) : '');
-  const partUrl = (id: string) => 'bestim://part?vehicleId=' + encodeURIComponent(car.id) + '&trackedId=' + encodeURIComponent(id);
+  const home = p.link || 'bestim://';
+  const carUrl = (path: string) => home + path + (car ? '?vehicleId=' + encodeURIComponent(car.id) : '');
+  const partUrl = (id: string) => home + 'part?vehicleId=' + encodeURIComponent(car.id) + '&trackedId=' + encodeURIComponent(id);
 
   const press = (target: string, child: React.ReactElement, onPress: () => Record<string, unknown>, url: string) =>
     p.api ? (
@@ -116,7 +118,7 @@ const render = (p: Props, env: Env) => {
 
   if (!car) {
     return (
-      <VStack spacing={6} modifiers={[frame({ maxWidth: 1000, maxHeight: 1000 }), containerBackground(bg, 'widget'), widgetURL('bestim://')]}>
+      <VStack spacing={6} modifiers={[frame({ maxWidth: 1000, maxHeight: 1000 }), containerBackground(bg, 'widget'), widgetURL(home)]}>
         <Image systemName="car.fill" size={30} color={C.muted} />
         {t(s.open, 15, 'bold', C.ink)}
       </VStack>
@@ -197,7 +199,7 @@ const render = (p: Props, env: Env) => {
     const sp = car.spend;
     const bar = (share: number, color: string) => <Rectangle modifiers={[frame({ width: Math.max(share, 0.02) * 116, height: 10 }), foregroundStyle(color), clipShape('capsule')]} />;
     return (
-      <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: 1000, maxHeight: 1000, alignment: 'topLeading' }), containerBackground(bg, 'widget'), widgetURL('bestim://expenses')]}>
+      <VStack alignment="leading" spacing={2} modifiers={[frame({ maxWidth: 1000, maxHeight: 1000, alignment: 'topLeading' }), containerBackground(bg, 'widget'), widgetURL(home + 'expenses')]}>
         <HStack>
           {t(sp.label, 11, 'semibold', C.muted)}
           <Spacer />
@@ -277,12 +279,12 @@ const render = (p: Props, env: Env) => {
         {switcher()}
       </HStack>
       <HStack spacing={10}>
-        {tile('mic.fill', s.voice, 'bestim://capture/voice', true)}
+        {tile('mic.fill', s.voice, home + 'capture/voice', true)}
         {tile('camera.fill', s.scan, carUrl('update-odometer'), false)}
       </HStack>
       <HStack spacing={10}>
-        {tile('fuelpump.fill', s.fuel, 'bestim://capture', false)}
-        {tile('creditcard.fill', s.expense, 'bestim://expenses', false)}
+        {tile('fuelpump.fill', s.fuel, home + 'capture', false)}
+        {tile('creditcard.fill', s.expense, home + 'expenses', false)}
       </HStack>
       {t(car.ageLabel + ' · ' + km + ' ' + car.unit, 11, 'regular', C.muted)}
     </VStack>

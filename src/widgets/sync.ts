@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Asset } from 'expo-asset';
+import Constants from 'expo-constants';
 import { Directory, File, Paths } from 'expo-file-system';
 import { AppState, Platform } from 'react-native';
 
@@ -153,6 +154,9 @@ export async function syncWidgets(force = false) {
   }
 }
 
+/** Widget tap links open this app, not the store app (dev build = `bestim-dev://`, app.config.js). */
+export const APP_LINK = `${Constants.expoConfig?.scheme ?? 'bestim'}://`;
+
 /** Each iOS widget remembers the car its owner flipped to; the new snapshot keeps that choice. */
 export async function pushIos(full: WidgetSnapshot) {
   const widgets = require('./ios') as typeof import('./ios');
@@ -161,7 +165,7 @@ export async function pushIos(full: WidgetSnapshot) {
   for (const name of IOS_WIDGETS) {
     const prev = (await widgets[name].getTimeline().catch(() => []))[0]?.props as { sel?: number } | undefined;
     const sel = typeof prev?.sel === 'number' && prev.sel < snap.cars.length ? prev.sel : snap.sel;
-    widgets[name].updateSnapshot({ ...snap, sel, kind: name });
+    widgets[name].updateSnapshot({ ...snap, sel, kind: name, link: APP_LINK });
   }
 }
 
