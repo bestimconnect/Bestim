@@ -29,7 +29,12 @@ export default function PartLogs() {
   const logs = st ? partVisits(visits, st) : [];
   const arabic = i18n.language === 'ar';
   const unit = vehicle ? t(`vehicles.unit.${vehicle.odometer_unit}`) : '';
-  const total = logs.reduce((s, l) => s + visitTotals(l).total, 0); // ponytail: a visit's whole total, also its other jobs
+  // Only this part's job lines count, not the visit's other jobs (a visit matched by lastVisitId alone counts whole).
+  const cost = (l: (typeof logs)[number]) => {
+    const mine = l.jobs.filter((j) => j.job_type_id === st?.jobTypeId);
+    return visitTotals(mine.length ? { ...l, jobs: mine } : l).total;
+  };
+  const total = logs.reduce((s, l) => s + cost(l), 0);
   return (
     <ScrollView
       className="flex-1 rounded-t-screen border-t border-line bg-sheet"
@@ -51,7 +56,7 @@ export default function PartLogs() {
               key={l.id}
               leading={<PartArt nameEn={st?.art} size={44} />}
               title={format(parseISO(l.visit_date), 'd MMMM yyyy', { locale: arabic ? ar : enUS })}
-              sub={[l.odometer != null ? `${n(l.odometer)} ${unit}` : null, visitTotals(l).total ? `${n(visitTotals(l).total)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
+              sub={[l.odometer != null ? `${n(l.odometer)} ${unit}` : null, cost(l) ? `${n(cost(l))} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
               aside={<Trust kind={trustOf(l)} />}
               onPress={() => router.push({ pathname: '/visit/[id]', params: { id: l.id } })}
             />
