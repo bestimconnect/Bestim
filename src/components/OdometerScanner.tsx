@@ -361,20 +361,26 @@ export function OdometerScanner(props: Props) {
   const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice('back'); // undefined where there is no camera (simulator)
 
+  // Android keeps the status "not-determined" after a first "Don't allow" (it may still ask again), so
+  // remember that we asked: otherwise the panel stays blank (BUG-012).
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
-    if (!hasPermission && canRequestPermission) requestPermission();
+    if (!hasPermission && canRequestPermission && !asked) requestPermission().finally(() => setAsked(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasPermission, canRequestPermission]);
 
   if (hasPermission && device) return <Live {...props} device={device} />;
 
-  const denied = !hasPermission && !canRequestPermission;
+  const denied = !hasPermission && (!canRequestPermission || asked);
   return (
     <Shell
       onClose={props.onClose}
       footer={
         denied ? (
-          <Button title={t('odometer.scan.deniedAction')} onPress={() => Linking.openSettings()} />
+          <View className="gap-3">
+            <Button title={t('odometer.scan.deniedAction')} onPress={() => Linking.openSettings()} />
+            <Button variant="secondary" title={t('odometer.scan.slowAction')} onPress={props.onType} />
+          </View>
         ) : hasPermission ? (
           <Button variant="secondary" title={t('odometer.scan.slowAction')} onPress={props.onType} />
         ) : null
