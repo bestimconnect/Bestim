@@ -1,3 +1,4 @@
+import { startActivityAsync } from 'expo-intent-launcher';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Mail } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
@@ -24,9 +25,11 @@ export default function VerifyEmailScreen() {
     return () => clearTimeout(id);
   }, [wait]);
 
+  // iOS: message:// opens Mail's inbox. Android: `mailto:` means "write an email" (BUG-023), so launch the mail app itself.
   const openMail = async () => {
     try {
-      await Linking.openURL(Platform.OS === 'ios' ? 'message://' : 'mailto:');
+      if (Platform.OS === 'ios') await Linking.openURL('message://');
+      else await startActivityAsync('android.intent.action.MAIN', { category: 'android.intent.category.APP_EMAIL', flags: 0x10000000 }); // FLAG_ACTIVITY_NEW_TASK
     } catch {} // no mail app: nothing to do
   };
   const resend = async () => {
