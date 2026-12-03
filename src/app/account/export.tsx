@@ -14,9 +14,10 @@ import { ErrorState } from '@/components/ErrorState';
 import { openCapture } from '@/lib/reading';
 import { PageHeader } from '@/components/PageHeader';
 import { Button, Chip, FooterBar, Note, PressableScale, Text, Toggle } from '@/components/ui';
-import { toCsv, toHtml, toJson, type ExportLabels, type ExportLog, type ExportOptions } from '@/lib/export';
+import { toCsv, toHtml, toJson, visitToExportLog, type ExportLabels, type ExportOptions } from '@/lib/export';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
-import { useCurrentVehicle, useVehicleLogs, useVehicles, vehicleName } from '@/lib/queries';
+import { useCurrentVehicle, useProfile, useVehicles, vehicleName } from '@/lib/queries';
+import { useAllVisits } from '@/lib/services';
 import { shadows, useColors } from '@/lib/theme';
 
 // Screen 27 — Export (decisions Q42); ar-light 27/تصدير السجل.png
@@ -32,7 +33,8 @@ export default function ExportScreen() {
   const refresh = useRefresh();
   const { vehicle } = useCurrentVehicle();
   const vehicles = useVehicles();
-  const logs = useVehicleLogs(vehicle?.id);
+  const logs = useAllVisits(vehicle?.id);
+  const currency = useProfile().data?.currency ?? 'EGP';
   const [fmt, setFmt] = useState<Format>('pdf');
   const [opts, setOpts] = useState<ExportOptions>({ costs: true, workshops: true, identifiers: false, notes: false });
   const [period, setPeriod] = useState<Period>('all');
@@ -55,16 +57,9 @@ export default function ExportScreen() {
         excluded: t('export.file.excluded', { n: '{{n}}', interpolation: { escapeValue: false } }), rtl,
       };
       const since = period === 'all' ? null : format(subMonths(new Date(), period === 'year' ? 12 : 6), 'yyyy-MM-dd');
-      const rows: ExportLog[] = logs.data.filter((l) => !since || l.service_date >= since).map((l) => ({
-        service_date: fmt === 'pdf' ? format(parseISO(l.service_date), 'd MMM yyyy', { locale: rtl ? ar : enUS }) : l.service_date,
-        title: l.title,
-        odometer_reading: l.odometer_reading,
-        cost: l.cost,
-        currency: l.currency,
-        location: l.location,
-        description: l.description,
-        status: l.status === 'needs_review' ? k('unverified') : '',
-        photos: l.photos,
+      const rows = logs.data.filter((v) => !since || v.visit_date >= since).map((v) => visitToExportLog(v, {
+        arabic: rtl, currency, needsReview: k('unverified'), corrected: k('corrected'),
+        date: (d) => (fmt === 'pdf' ? format(parseISO(d), 'd MMM yyyy', { locale: rtl ? ar : enUS }) : d),
       }));
       const body = fmt === 'pdf' ? toHtml(vehicle, rows, opts, labels) : fmt === 'csv' ? toCsv(vehicle, rows, opts, labels) : toJson(vehicle, rows, opts);
       const base = `Bestim_${vehicle.make}_${vehicle.model}_${new Date().toLocaleDateString('en-CA')}`.replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_-]/gu, '');

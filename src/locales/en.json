@@ -1104,6 +1104,7 @@
       "vin": "VIN",
       "attached": "Attached",
       "unverified": "Unverified",
+      "corrected": "Edited",
       "excluded": "The owner excluded {{n}} items (their content isn't shown)."
     },
     "intro": "Get a full copy of your car history.",

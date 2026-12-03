@@ -145,24 +145,6 @@ export function useServiceTypes() {
   return { ...types, data };
 }
 
-/** All v1 logs of a vehicle, newest first. Only export and share still read them (BUG-020 moves them to visits). */
-export function useVehicleLogs(vehicleId: string | undefined) {
-  return useQuery({
-    queryKey: ['logs', vehicleId],
-    enabled: !!vehicleId,
-    queryFn: async (): Promise<Log[]> => {
-      const { data, error } = await supabase
-        .from('maintenance_logs')
-        .select('*, service_types(*)')
-        .eq('vehicle_id', vehicleId!)
-        .order('service_date', { ascending: false })
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
-}
-
 /** Odometer readings of a car (a trigger writes one whenever the reading changes), newest first. Under 'vehicles' so a reading change refreshes it. */
 export function useOdometerReadings(vehicleId: string | undefined) {
   return useQuery({

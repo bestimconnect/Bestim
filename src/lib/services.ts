@@ -36,6 +36,30 @@ export function useVisits(vehicleId: string | undefined) {
   });
 }
 
+/** Every live visit of a car, no cap (export and share count), with job names and corrections; paged past max_rows. */
+export function useAllVisits(vehicleId: string | undefined) {
+  const userId = useSession()?.user.id;
+  return useQuery({
+    queryKey: ['visits', userId, vehicleId, 'all'],
+    enabled: !!vehicleId,
+    queryFn: async () => {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase
+          .from('visits')
+          .select('*, jobs(*, job_types(name_ar, name_en), line_items(*)), visit_corrections(id)')
+          .eq('vehicle_id', vehicleId!)
+          .order('visit_date', { ascending: false })
+          .order('created_at', { ascending: false })
+          .range(from, from + 999);
+        if (error) throw error;
+        out.push(...(data ?? []));
+        if ((data?.length ?? 0) < 1000) return out;
+      }
+    },
+  });
+}
+
 export type Visit = NonNullable<ReturnType<typeof useVisits>['data']>[number];
 
 /** The visits that did a part (its job; a catalog-part item: the visit that last did it), newest first. */
