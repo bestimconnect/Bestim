@@ -747,8 +747,11 @@
     "level": {
       "category": "فئة",
       "subcategory": "فئة فرعية",
-      "service": "خدمة"
+      "service": "خدمة",
+      "system": "جزء العربية",
+      "cost": "مصروف"
     },
+    "wholeCar": "العربية كلها وغيرها",
     "odometerUpdated": "تم تحديث العداد",
     "liters": "{{n}} لتر",
     "clearFilter": "إلغاء التصفية",

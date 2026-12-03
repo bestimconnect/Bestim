@@ -725,8 +725,11 @@
     "level": {
       "category": "Category",
       "subcategory": "Subcategory",
-      "service": "Service"
+      "service": "Service",
+      "system": "System",
+      "cost": "Cost"
     },
+    "wholeCar": "Whole car and other",
     "odometerUpdated": "Odometer updated",
     "liters": "{{n}} L",
     "clearFilter": "Clear the filter",

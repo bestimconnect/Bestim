@@ -27,8 +27,8 @@ import { Button, Card, Chip, Choice, FooterBar, Text } from '@/components/ui';
 import { openCapture } from '@/lib/reading';
 import { carLog, scopeOf, type Kind } from '@/lib/carLog';
 import { consumption } from '@/lib/fuel';
-import { useCarParts, useCurrentVehicle, useExpenses, useFuelFills, useOdometerReadings, useRecordCategories, useServiceJobMap, useServiceTypes, type Part } from '@/lib/queries';
-import { useCorrectedVisits, useVisitLabel, useVisits, visitTotals } from '@/lib/services';
+import { useCarParts, useCurrentVehicle, useExpenses, useFuelFills, useOdometerReadings, useRecordCategories, useServiceJobMap, type Part } from '@/lib/queries';
+import { useCorrectedVisits, useJobTypes, useSystems, useVisitLabel, useVisits, visitTotals } from '@/lib/services';
 import { SAVE_KEYS } from '@/lib/queryClient';
 import { type SaveLogInput } from '@/lib/saveLog';
 import { type SaveVisitInput } from '@/lib/saveVisit';
@@ -57,7 +57,8 @@ export default function TimelineScreen() {
   const { parts } = useCarParts(current && current.id === vehicleId ? current : undefined);
   const costs = (useExpenses().data ?? []).filter((e) => e.vehicle_id === vehicleId);
   const readings = useOdometerReadings(vehicleId).data ?? [];
-  const services = useServiceTypes().data ?? [];
+  const systems = useSystems().data ?? [];
+  const systemOf = Object.fromEntries((useJobTypes().data ?? []).map((j) => [j.id, j.system_id]));
   const tree = useRecordCategories().data ?? [];
   const onShowSaved = useShowSavedAction();
   const tab = usePathname() === '/timeline';
@@ -98,20 +99,14 @@ export default function TimelineScreen() {
   const name = (x: { name_en: string; name_ar: string }, other = false) => (arabic !== other ? x.name_ar : x.name_en);
   const unit = t(`vehicles.unit.${(current?.odometer_unit ?? 'km') as 'km'}`);
   const perDay = pace(readings);
-  // The filter list as a tree: each category, then its subcategories, each followed by its services (indented).
-  const options: PickOption[] = tree
-    .filter((x) => !x.parent_id)
-    .flatMap((cat) => [
-      { id: cat.id, label: name(cat), hint: t('history.level.category'), also: name(cat, true), depth: 0 },
-      ...tree
-        .filter((sub) => sub.parent_id === cat.id)
-        .flatMap((sub) => [
-          { id: sub.id, label: name(sub), hint: `${t('history.level.subcategory')} · ${name(cat)}`, also: name(sub, true), depth: 1 },
-          ...services
-            .filter((s) => s.category_id === sub.id)
-            .map((s) => ({ id: s.id, label: name(s), hint: `${t('history.level.service')} · ${name(sub)}`, also: name(s, true), depth: 2 })),
-        ]),
-    ]);
+  // The filter list: each system (a job's system, so every job has one), whole-car/own-named jobs, then running-cost categories.
+  const options: PickOption[] = [
+    ...systems.map((x) => ({ id: `s${x.id}`, label: name(x), hint: t('history.level.system'), also: name(x, true) })),
+    { id: 's0', label: t('history.wholeCar'), hint: t('history.level.system') },
+    ...tree
+      .filter((x, i) => x.expense_code && tree.findIndex((y) => y.expense_code === x.expense_code) === i)
+      .map((x) => ({ id: `c${x.expense_code}`, label: name(x), hint: t('history.level.cost'), also: name(x, true) })),
+  ];
   // Fuel: the litres per 100 km of each full tank that closed a pair (src/lib/fuel.ts).
   const fuel = consumption(useFuelFills(vehicleId).data ?? []);
   const perFill = (id: string) => {
@@ -125,7 +120,7 @@ export default function TimelineScreen() {
   );
   const chip = options.find((o) => o.id === filterId);
 
-  const entries = carLog(logs.data ?? [], costs, readings, kind, scopeOf(filterId, tree, services, jobMap ?? {}));
+  const entries = carLog(logs.data ?? [], costs, readings, kind, scopeOf(filterId, systemOf));
   const groups: { month: string; items: typeof entries }[] = [];
   for (const e of entries.slice(0, shown)) {
     const month = format(parseISO(e.date), 'MMMM yyyy', { locale });
