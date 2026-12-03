@@ -47,16 +47,23 @@ export default function RegisterScreen() {
     setLoading(true);
     setError(null);
     setExists(false);
-    // A guest (anonymous account, decisions Q17) upgrades in place: same user id, so their data stays.
-    const { data } = await supabase.auth.getUser();
-    const { data: res, error } = data.user?.is_anonymous
-      ? await supabase.auth.updateUser({ email, password }, { emailRedirectTo: EMAIL_LINK })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: EMAIL_LINK } });
-    setLoading(false);
-    // With email confirmation on, a repeated sign-up "succeeds" with no identities and sends nothing.
-    if (error?.code === 'email_exists' || error?.code === 'user_already_exists' || (!error && res.user?.identities?.length === 0)) setExists(true);
-    else if (error) setError(errorText(error));
-    else router.push({ pathname: '/verify-email', params: { email } });
+    try {
+      // A guest (anonymous account, decisions Q17) upgrades in place: same user id, so their data stays.
+      // A failed check must stop here: signing up instead would leave the guest's data on the old account.
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (userError && userError.name !== 'AuthSessionMissingError') throw userError;
+      const { data: res, error } = data.user?.is_anonymous
+        ? await supabase.auth.updateUser({ email, password }, { emailRedirectTo: EMAIL_LINK })
+        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: EMAIL_LINK } });
+      // With email confirmation on, a repeated sign-up "succeeds" with no identities and sends nothing.
+      if (error?.code === 'email_exists' || error?.code === 'user_already_exists' || (!error && res.user?.identities?.length === 0)) setExists(true);
+      else if (error) setError(errorText(error));
+      else router.push({ pathname: '/verify-email', params: { email } });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const socialBusy = useRef(false);
