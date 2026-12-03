@@ -1481,3 +1481,17 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 ### Q157 — Record book v2: same service logged twice on the same day (PM decision, 2026-12-02)
 - **Option a, in Phase 3:** before saving, a soft question "You already logged {job} today for this car. Save again?" with Save / Cancel. Never blocked (a second oil change the same day can be real). Not part of this move.
 - **Why:** Catches the accidental double save seen in BUG-006 without stopping real records. The widget already allows one "Mark done" per service per day (Q115), unchanged.
+
+### Q158 — Fuel fill-up with a higher km raises the car's reading (PM decision, 2026-12-03; NEW-17)
+- **Not intended; fix it.** Saving a fuel fill-up whose km is higher than the car's latest reading raises the reading to it, like a visit does. Up only: a lower km never lowers the car (Q101), and other costs keep no km.
+- **Why:** The km typed at the pump is the freshest reading the user has; Home showing an older number looks broken and delays km reminders.
+- **Spec for dev:** a trigger on `expenses` (fuel rows with a reading) in the database, so the form, voice "save all" and older app builds all get it.
+
+### Q159 — Voice transcript and photos on a voice visit (PM decision, 2026-12-03; NEW-19)
+- **Transcript: drop it.** No `visits.voice_transcript`. In v1 it was never shown, edited, exported or shared (Q19, Q42, Q44); it only cost storage and privacy. Old v1 logs keep theirs.
+- **Photos: keep them all.** When several voice cards become one visit, every receipt photo the user added is saved on that visit, and the visit page shows each one.
+- **Why:** A receipt the user took the trouble to attach must not disappear; a transcript nobody can see has no user value.
+
+### Q160 — "Predict" and "remind me before" reset once after the record book move (PM decision, 2026-12-03; NEW-21)
+- **Accept the one-time reset; no migration.** These two settings live only on the phone, change only how the Timeline estimates weeks (reminders don't use them), and fall back to the defaults (predict on, 500 km). Few users changed them, and mapping old service types to tracked parts on each phone costs more than setting them again.
+- **Why:** Smallest change with no real loss; the user can set them again from the part's sheet.
