@@ -117,7 +117,7 @@ export default function ReviewAll() {
               odometer: kms.length ? Math.max(...kms) : null,
               workshop_name: group[0].location.trim().slice(0, 200), // the database caps it at 200
               workshop_phone: '',
-              notes: group.map((r) => r.notes).filter(Boolean).join('\n'),
+              notes: group.map((r) => r.notes).filter(Boolean).join('\n').slice(0, 2000), // the database caps notes at 2000
               photoUri: group.map((r) => r.photoUri).filter((x): x is string => !!x).slice(0, 10), // visits hold up to 10 photos
               jobs: buildJobs(group.flatMap((r) => r.jobs ?? [fromVoiceCard(r, r.key, types, jobMap.data ?? {}, catalog.jobs)]), arabic),
             }),
