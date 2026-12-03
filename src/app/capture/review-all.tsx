@@ -115,7 +115,7 @@ export default function ReviewAll() {
               vehicle_id: group[0].vehicleId,
               visit_date: group[0].date ?? today,
               odometer: kms.length ? Math.max(...kms) : null,
-              workshop_name: group[0].location,
+              workshop_name: group[0].location.trim().slice(0, 200), // the database caps it at 200
               workshop_phone: '',
               notes: group.map((r) => r.notes).filter(Boolean).join('\n'),
               photoUri: group.map((r) => r.photoUri).filter((x): x is string => !!x).slice(0, 10), // visits hold up to 10 photos
