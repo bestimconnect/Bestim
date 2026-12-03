@@ -67,6 +67,22 @@ export type Database = {
         }
         Relationships: []
       }
+      app_config: {
+        Row: {
+          key: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       admins: {
         Row: {
           created_at: string

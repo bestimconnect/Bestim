@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardDone } from '@/components/KeyboardDone';
 import { SplashOverlay } from '@/components/SplashOverlay';
 import { Toast } from '@/components/Toast';
+import { UpdateGate } from '@/components/UpdateGate';
 import { Button, Text } from '@/components/ui';
 import { applyLanguage } from '@/lib/i18n';
 import { initMonitoring, reportError, wrapRoot } from '@/lib/monitoring';
@@ -193,7 +194,7 @@ function App() {
       </Stack>
       <KeyboardDone />
       <Toast />
-      {splashDone ? null : <SplashOverlay onDone={endSplash} />}
+      {splashDone ? <UpdateGate /> : <SplashOverlay onDone={endSplash} />}
     </View>
     </GestureHandlerRootView>
   );

@@ -1286,6 +1286,13 @@
     "body": "Don't worry, your data is safe. Please try again.",
     "retry": "Try again"
   },
+  "update": {
+    "title": "A new version of Bestim is out",
+    "body": "Update the app so your car's records stay complete and work properly.",
+    "mustBody": "This version is too old to keep working. Update Bestim to carry on and see all your car's records.",
+    "cta": "Update now",
+    "later": "Later"
+  },
   "fuel": {
     "title": "Fuel consumption",
     "costPerKm": "EGP per km",
