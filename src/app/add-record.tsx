@@ -57,7 +57,8 @@ export default function AddRecordScreen() {
   const saved = useVisit(p.visitId).data;
   const [card] = useState(() => useVoiceBatch.getState().records.find((r) => r.key === p.batch && r.kind === 'maintenance'));
   const vehicleId = saved?.vehicle_id ?? card?.vehicleId ?? p.vehicleId ?? current?.id;
-  const carParts = useCarParts(useVehicle(vehicleId).vehicle).parts;
+  const car = useVehicle(vehicleId).vehicle; // the car being logged for, not always the current one
+  const carParts = useCarParts(car).parts;
   const jobMap = useServiceJobMap().data;
   const { jobs: catJobs, parts: catParts, load, ready } = useCatalog();
   const specialists = useSpecialists().data ?? [];
@@ -70,7 +71,7 @@ export default function AddRecordScreen() {
   const [jobs, setJobs] = useState<DraftJob[]>([]);
   const [at, setAt] = useState(0); // the job being edited
   const [date, setDate] = useState(today());
-  const [km, setKm] = useState(current?.current_odometer ? String(current.current_odometer) : '');
+  const [km, setKm] = useState(car?.current_odometer ? String(car.current_odometer) : '');
   const [workshop, setWorkshop] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
@@ -82,7 +83,7 @@ export default function AddRecordScreen() {
   const [reason, setReason] = useState('');
   const reasonMode = !!saved && (!isFresh(saved.created_at) || needsReason);
   const job = jobs[at];
-  const unit = t(`vehicles.unit.${(current?.odometer_unit ?? 'km') as 'km'}`);
+  const unit = t(`vehicles.unit.${(car?.odometer_unit ?? 'km') as 'km'}`);
 
   useEffect(() => { load(); }, [load]);
   const jobById = useMemo(() => new Map(catJobs.map((j) => [j.id, j])), [catJobs]);
@@ -91,7 +92,7 @@ export default function AddRecordScreen() {
   const due = new Set(carParts.filter((x) => x.status.state !== 'ok' && x.jobTypeId).map((x) => x.jobTypeId!));
   const recent = new Map<string, number>();
   visits.slice(0, 20).forEach((v) => v.jobs.forEach((j) => j.job_type_id && recent.set(j.job_type_id, (recent.get(j.job_type_id) ?? 0) + 1)));
-  const fuel = (current as { fuel_type?: string } | undefined)?.fuel_type;
+  const fuel = (car as { fuel_type?: string } | null)?.fuel_type;
   const hits = q.trim() ? searchCatalog(q, catJobs, catParts, fuel, { due, recent }) : [];
 
   // ── start a job ──
@@ -215,7 +216,7 @@ export default function AddRecordScreen() {
       return router.back();
     }
     if (saved) return editVisit(reading);
-    if (reading != null && date >= today() && current && reading < current.current_odometer) return setError(t('add.lowerReading'));
+    if (reading != null && date >= today() && car && reading < car.current_odometer) return setError(t('add.lowerReading'));
     setError('');
     // Offline the receipt photo is left out (Q45, like capture): the picker's cache file may be gone by the time the save is sent (BUG-010).
     const input: SaveVisitInput = { client_id: newLogId(), vehicle_id: vehicleId, visit_date: date, odometer: reading, workshop_name: workshop, workshop_phone: phone, notes, photoUri: online ? photoUri : null, jobs: buildJobs(jobs, arabic) };
