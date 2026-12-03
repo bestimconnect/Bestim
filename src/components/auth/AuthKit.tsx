@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react-native';
 import { forwardRef, type ReactNode } from 'react';
-import { I18nManager, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { I18nManager, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +18,8 @@ export function AuthScreen({ children, footer, back = true, right }: { children:
   const Back = I18nManager.isRTL ? ChevronRight : ChevronLeft;
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
+      {/* iOS: the scroll view's own keyboard insets. Android is edge-to-edge (the window no longer shrinks for the keyboard), so pad it up or the footer button stays under the keyboard (BUG-025). */}
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'android' ? 'padding' : undefined}>
       <ScrollView className="flex-1" contentContainerClassName="grow px-[18px] pb-3 pt-3.5" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View className="h-[50px] flex-row items-center justify-between">
           {back && router.canGoBack() ? (
@@ -30,6 +32,7 @@ export function AuthScreen({ children, footer, back = true, right }: { children:
         {children}
         {footer ? <View className="mt-auto gap-2.5 pb-2.5 pt-4">{footer}</View> : null}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

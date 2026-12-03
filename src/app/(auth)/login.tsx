@@ -29,7 +29,7 @@ export default function LoginScreen() {
   const [wrong, setWrong] = useState(false); // the server said the email/password pair is wrong
   const google = useGoogleAvailable();
   const apple = useAppleAvailable();
-  const { control, handleSubmit, formState: { errors } } = useForm<Form>({
+  const { control, handleSubmit, setFocus, formState: { errors } } = useForm<Form>({
     resolver: zodResolver(schema(t)),
     defaultValues: { email: '', password: '' },
   });
@@ -77,15 +77,15 @@ export default function LoginScreen() {
         <Controller
           control={control}
           name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField label={t('auth.v2.email')} value={value} onChangeText={(v) => { setWrong(false); onChange(v); }} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField label={t('auth.v2.email')} value={value} onChangeText={(v) => { setWrong(false); onChange(v); }} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" ref={ref} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => setFocus('password')} />
           )}
         />
         <Controller
           control={control}
           name="password"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField label={t('auth.v2.password')} value={value} onChangeText={(v) => { setWrong(false); onChange(v); }} onBlur={onBlur} error={errors.password?.message ?? (wrong ? t('auth.v2.wrongField') : undefined)} bad={wrong} secureTextEntry autoComplete="password" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField label={t('auth.v2.password')} value={value} onChangeText={(v) => { setWrong(false); onChange(v); }} onBlur={onBlur} error={errors.password?.message ?? (wrong ? t('auth.v2.wrongField') : undefined)} bad={wrong} secureTextEntry autoComplete="password" ref={ref} returnKeyType="go" onSubmitEditing={handleSubmit(onSubmit)} />
           )}
         />
       </View>

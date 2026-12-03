@@ -36,7 +36,7 @@ export default function RegisterScreen() {
   const [agreed, setAgreed] = useState(false); // store rule: an unticked box the user ticks themselves
   const google = useGoogleAvailable();
   const apple = useAppleAvailable();
-  const { control, handleSubmit, formState: { errors } } = useForm<Form>({
+  const { control, handleSubmit, setFocus, formState: { errors } } = useForm<Form>({
     resolver: zodResolver(schema(t)),
     defaultValues: { email: '', password: '', confirmPassword: '' },
   });
@@ -83,16 +83,16 @@ export default function RegisterScreen() {
         <Controller
           control={control}
           name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField label={t('auth.v2.email')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField label={t('auth.v2.email')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" ref={ref} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => setFocus('password')} />
           )}
         />
         <View>
           <Controller
             control={control}
             name="password"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <AuthField label={t('auth.v2.password')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.password?.message} secureTextEntry autoComplete="password-new" />
+            render={({ field: { ref, onChange, onBlur, value } }) => (
+              <AuthField label={t('auth.v2.password')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.password?.message} secureTextEntry autoComplete="password-new" ref={ref} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => setFocus('confirmPassword')} />
             )}
           />
           <StrengthBar password={password} />
@@ -100,8 +100,8 @@ export default function RegisterScreen() {
         <Controller
           control={control}
           name="confirmPassword"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField className="mt-1.5" label={t('auth.v2.password2')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.confirmPassword?.message} secureTextEntry autoComplete="password-new" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField className="mt-1.5" label={t('auth.v2.password2')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.confirmPassword?.message} secureTextEntry autoComplete="password-new" ref={ref} returnKeyType="go" onSubmitEditing={agreed ? handleSubmit(onSubmit) : undefined} />
           )}
         />
       </View>

@@ -82,7 +82,7 @@ export default function ProfileSetupScreen() {
         control={control}
         name="fullName"
         render={({ field: { onChange, onBlur, value } }) => (
-          <AuthField className="mt-[22px]" ltr={false} label={t('auth.v2.name')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.fullName?.message} autoComplete="name" />
+          <AuthField className="mt-[22px]" ltr={false} label={t('auth.v2.name')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.fullName?.message} autoComplete="name" returnKeyType="go" onSubmitEditing={handleSubmit(onSubmit)} />
         )}
       />
     </AuthScreen>

@@ -4,7 +4,7 @@ import { ar, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Camera, ListTree, Plus, Repeat, Wrench } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -355,6 +355,7 @@ export default function AddRecordScreen() {
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
         <PageHeader title={jobName(job)} sub={t('add.details')} />
+        <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
           <Field label={t('services.labor')} value={job.detailed ? job.labor : ''} onChangeText={(v) => patch({ detailed: true, labor: clean(v, true), partsAmt: job.detailed ? job.partsAmt : job.cost })} keyboardType="decimal-pad" />
           <Field label={t('services.parts')} value={job.partsAmt} onChangeText={(v) => patch({ detailed: true, partsAmt: clean(v, true) })} keyboardType="decimal-pad" />
@@ -380,6 +381,7 @@ export default function AddRecordScreen() {
           {total$}
           <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : submit())} />
         </FooterBar>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     );
   }
@@ -393,8 +395,10 @@ export default function AddRecordScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <PageHeader title={jobName(job)} sub={specialistName(job.specialist)} />
+      {/* Keeps حفظ above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
-        <Field label={t('add.cost')} value={job.detailed ? String(jobTotal(job) || '') : job.cost} onChangeText={(v) => patch({ cost: clean(v, true), detailed: false })} keyboardType="decimal-pad" autoFocus editable={!job.detailed} />
+        <Field label={t('add.cost')} value={job.detailed ? String(jobTotal(job) || '') : job.cost} onChangeText={(v) => patch({ cost: clean(v, true), detailed: false })} keyboardType="decimal-pad" editable={!job.detailed} />
         <Field label={t('add.labor')} value={job.labor} onChangeText={(v) => patch({ labor: clean(v, true) })} keyboardType="decimal-pad" editable={!job.detailed} />
         <Card className="gap-2.5 p-3.5">
           <Text variant="caption" className="text-muted">{t('add.when')}</Text>
@@ -425,6 +429,7 @@ export default function AddRecordScreen() {
         <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : submit())} />
         <Button title={t('back')} variant="link" onPress={back} />
       </FooterBar>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
