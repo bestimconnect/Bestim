@@ -27,8 +27,14 @@ export function applyLanguage(lng: Language) {
     I18nManager.allowRTL(rtl);
     I18nManager.forceRTL(rtl);
     useSettings.getState().set({ skipSplash: true }); // the reload below must not replay the splash animation
-    // reloadAsync can fail in dev-client builds; DevSettings.reload is the dev fallback.
-    Updates.reloadAsync().catch(() => DevSettings.reload());
+    // The store saves to disk in the background: write it now and wait, so the reload never starts before the
+    // new language (and the current car) are on disk (BUG-015).
+    const { name, storage, version } = useSettings.persist.getOptions();
+    Promise.resolve(storage?.setItem(name!, { state: useSettings.getState(), version: version ?? 0 }))
+      .catch(() => {})
+      // reloadAsync can fail in dev-client builds; DevSettings.reload is the dev fallback.
+      .then(() => Updates.reloadAsync())
+      .catch(() => DevSettings.reload());
   }
 }
 
