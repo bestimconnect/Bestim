@@ -1,4 +1,4 @@
-/** Lowercase, Arabic spelling variants merged (أ إ آ → ا, ة → ه, ى → ي), tashkeel and tatweel dropped, spaces and dashes ignored. */
+/** Lowercase, Arabic spelling variants merged (أ إ آ → ا, ة → ه, ى → ي), tashkeel and tatweel dropped, the article "ال" dropped from each word (الزيت = زيت), spaces and dashes ignored. */
 export const fold = (s: string) =>
   s
     .toLowerCase()
@@ -6,6 +6,7 @@ export const fold = (s: string) =>
     .replace(/[أإآ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
+    .replace(/(^|\s)ال(?=\S{2})/g, '$1')
     .replace(/[\s\-_.']/g, '');
 
 /** True when `query` is inside any of the labels (an option's Arabic and English names). An empty query matches everything. */
