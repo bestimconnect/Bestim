@@ -20,7 +20,8 @@ export type SaveVisitInput = {
   workshop_phone: string;
   notes: string;
   photos?: string[];
-  photoUri: string | null;
+  /** New receipt photo(s) to upload; voice "save all" sends every card's photo of the merged visit (Q159). */
+  photoUri: string | string[] | null;
   jobs: VisitJob[];
 };
 
@@ -32,11 +33,14 @@ export async function saveVisit(d: SaveVisitInput): Promise<string> {
   const userId = data.session?.user.id;
   if (!userId) throw new Error('Not signed in');
   const added: string[] = [];
-  if (d.photoUri) {
-    const path = `${userId}/${Date.now()}.jpg`;
-    const body = await (await fetch(d.photoUri)).arrayBuffer();
+  for (const uri of [d.photoUri ?? []].flat()) {
+    const path = `${userId}/${Date.now()}-${added.length}.jpg`;
+    const body = await (await fetch(uri)).arrayBuffer();
     const { error } = await supabase.storage.from('receipts').upload(path, body, { contentType: 'image/jpeg' });
-    if (error) throw error;
+    if (error) {
+      if (added.length) await supabase.storage.from('receipts').remove(added);
+      throw error;
+    }
     added.push(path);
   }
   const { photoUri: _p, ...rest } = d;

@@ -118,7 +118,7 @@ export default function ReviewAll() {
               workshop_name: group[0].location,
               workshop_phone: '',
               notes: group.map((r) => r.notes).filter(Boolean).join('\n'),
-              photoUri: group.find((r) => r.photoUri)?.photoUri ?? null,
+              photoUri: group.map((r) => r.photoUri).filter((x): x is string => !!x).slice(0, 10), // visits hold up to 10 photos
               jobs: buildJobs(group.flatMap((r) => r.jobs ?? [fromVoiceCard(r, r.key, types, jobMap.data ?? {}, catalog.jobs)]), arabic),
             }),
           );

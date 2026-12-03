@@ -40,12 +40,12 @@ export default function VisitScreen() {
   const unit = t(`vehicles.unit.${(vehicle?.odometer_unit ?? 'km') as 'km'}`);
   const corrections = useVisitCorrections(id, unit).rows;
   const receipt = useQuery({
-    queryKey: ['visits', 'receipt', id, v?.photos[0]],
+    queryKey: ['visits', 'receipt', id, v?.photos],
     enabled: !!v?.photos.length,
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from('receipts').createSignedUrl(v!.photos[0], 3600);
+      const { data, error } = await supabase.storage.from('receipts').createSignedUrls(v!.photos, 3600);
       if (error) throw error;
-      return data.signedUrl;
+      return data.flatMap((r) => (r.signedUrl ? [r.signedUrl] : []));
     },
   });
   const refresh = () => {
@@ -108,9 +108,9 @@ export default function VisitScreen() {
           {v.workshop_phone ? row(t('services.phone'), v.workshop_phone) : null}
           {v.notes ? row(t('services.notes'), v.notes) : null}
         </Card>
-        {receipt.data ? (
-          <Card className="flex-row items-center gap-3.5 p-4">
-            <Image source={{ uri: receipt.data }} style={{ width: 56, height: 70, borderRadius: 10 }} contentFit="cover" />
+        {receipt.data?.length ? (
+          <Card className="flex-row flex-wrap items-center gap-3.5 p-4">
+            {receipt.data.map((uri) => <Image key={uri} source={{ uri }} style={{ width: 56, height: 70, borderRadius: 10 }} contentFit="cover" />)}
             <Text variant="caption" className="text-muted">{t('tl.receipt')}</Text>
           </Card>
         ) : null}
