@@ -27,6 +27,8 @@ export function Tour() {
   const { width, height } = useWindowDimensions();
   const [step, setStep] = useState(-1); // -1: not running
   const [pos, setPos] = useState<{ step: number; rect: Rect } | null>(null);
+  const [gone, setGone] = useState<TourKey[]>([]); // stops whose target is not on screen: left out of the counter
+  const stops = STEPS.filter((k): k is TourKey => !!k && !gone.includes(k));
   const replay = useTourReplay((s) => s.on);
   const eligible = pathname === '/' && !!vehicle && (replay || (empty && !seen));
   const key = step >= 0 ? STEPS[step] : null;
@@ -35,6 +37,7 @@ export function Tour() {
     useSettings.getState().set({ tourSeen: true });
     useTourReplay.setState({ on: false });
     setStep(-1);
+    setGone([]);
   };
 
   // Wait for Home to settle (the car's arrival animation) before the first stop.
@@ -44,11 +47,18 @@ export function Tour() {
     return () => clearTimeout(id);
   }, [eligible, step]);
 
+  // On the welcome card, find which stops are missing so the counter counts only the ones shown.
+  useEffect(() => {
+    if (step !== 0) return;
+    for (const k of STEPS) if (k) measureTarget(k, (r) => { if (!r) setGone((g) => [...g, k]); });
+  }, [step]);
+
   // Light up this stop's target; a target that is not on screen (offline Home…) is skipped.
   useEffect(() => {
     if (!key) return;
     measureTarget(key, (r) => {
       if (r) return setPos({ step, rect: r });
+      setGone((g) => (g.includes(key) ? g : [...g, key]));
       if (step === STEPS.length - 1) finish();
       else setStep(step + 1);
     });
@@ -79,7 +89,7 @@ export function Tour() {
       {key && !lit ? null : (
         <Animated.View key={step} entering={FadeIn.duration(220)} className="absolute inset-x-5" style={place}>
           <Card className="gap-3 p-5">
-            {step > 0 ? <Text variant="caption" className="text-teal">{t('tour.step', { n: step, total: STEPS.length - 1 })}</Text> : null}
+            {key ? <Text variant="caption" className="text-teal">{t('tour.step', { n: stops.indexOf(key) + 1, total: stops.length })}</Text> : null}
             <Text variant="heading">{t(`tour.${name}Title`)}</Text>
             <Text variant="body" className="text-muted">{t(`tour.${name}Body`)}</Text>
             <Button title={t(step === 0 ? 'tour.start' : last ? 'tour.try' : 'tour.next')} onPress={next} />
