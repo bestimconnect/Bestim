@@ -107,7 +107,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
               onChangeText={(v) => {
                 const digits = v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, ''); // Arabic digits too
                 setTyping(digits);
-                if (digits) shown.set(Math.min(MAX, Number(digits)));
+                shown.set(digits ? Math.min(MAX, Number(digits)) : vehicle.current_odometer); // BUG-011: a cleared field goes back to the last reading, not 0
               }}
               onBlur={() => setTyping(null)}
               keyboardType="number-pad"
