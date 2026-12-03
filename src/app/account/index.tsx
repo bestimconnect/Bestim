@@ -1,6 +1,7 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Bell, ChevronLeft, ChevronRight, CircleHelp, Compass, Download, Languages, Moon, Sun, Trash2, type LucideIcon } from 'lucide-react-native';
+import { useCallback, useState } from 'react';
 import { I18nManager, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +12,7 @@ import { useRefresh } from '@/components/Refresh';
 import { PressableScale, Text } from '@/components/ui';
 import { planName, showUpgrade, useEntitlements, useLock } from '@/lib/entitlements';
 import { signOut } from '@/lib/auth';
+import { notificationsAllowed } from '@/lib/notifications';
 import { useProfile } from '@/lib/queries';
 import { DEFAULT_PREFS, type Prefs } from '@/lib/reminderPlan.ts';
 import { useSession } from '@/lib/session';
@@ -34,7 +36,10 @@ export default function AccountScreen() {
   const left = ent?.source === 'trial' && ent.expires_at ? Math.max(0, differenceInCalendarDays(parseISO(ent.expires_at), new Date())) : null;
   const exp = useLock('export');
   const prefs: Prefs = { ...DEFAULT_PREFS, ...((profile?.notification_prefs as Partial<Prefs> | null) ?? {}) };
-  const alertsOn = prefs.due_soon || prefs.overdue || prefs.odometer || prefs.weekly;
+  // Off when the phone blocks Bestim's notifications, whatever the toggles say (UX #43). Rechecked on return from the notifications screen.
+  const [allowed, setAllowed] = useState(true);
+  useFocusEffect(useCallback(() => void notificationsAllowed().then(setAllowed), []));
+  const alertsOn = allowed && (prefs.due_soon || prefs.overdue || prefs.odometer || prefs.weekly);
   const name = profile?.full_name?.trim() || session?.user.email?.split('@')[0] || '';
 
   const confirmSignOut = () =>
