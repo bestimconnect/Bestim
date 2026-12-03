@@ -151,11 +151,11 @@ export default function Expenses() {
                               icon={Receipt}
                               title={sub ? (i18n.language === 'ar' ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`)}
                               subtitle={[`${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), e.description && e.description.length > 24 ? `${e.description.slice(0, 24)}…` : e.description].filter(Boolean).join(' · ')}
-                              // A cost that came from a maintenance log is changed (or deleted) through that log.
-                              onPress={() => router.push(e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/capture', params: { expenseId: e.id } })}
+                              // A visit's cost (an old log's too: /log/[id] forwards to its visit) is changed or deleted through that visit.
+                              onPress={() => router.push(e.visit_id ? { pathname: '/visit/[id]', params: { id: e.visit_id } } : e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/capture', params: { expenseId: e.id } })}
                             />
                           </View>
-                          {e.from_log ? null : (
+                          {e.from_log || e.visit_id ? null : (
                             <Pressable
                               accessibilityRole="button"
                               accessibilityLabel={t('capture.quick.delete')}

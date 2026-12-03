@@ -99,7 +99,7 @@ export type TrackedRow = {
   job_types: {
     name_en: string; name_ar: string; system_id: number | null; default_interval_km: number | null; default_interval_months: number | null;
     systems: { health_weight: number } | null;
-    service_type_job_map: { service_types: { name_en: string; sort: number } | null }[];
+    service_type_job_map: { service_types: { name_en: string; sort: number; image_ok?: string | null; image_soon?: string | null; image_late?: string | null } | null }[]; // images: the widgets' catalog pictures
   } | null;
   catalog_items: { name_en: string; name_ar: string; system_id: number | null; systems: { health_weight: number } | null } | null;
 };

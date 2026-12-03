@@ -15,7 +15,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Button, Card, Choice, Field, FooterBar, Item, Note, Section, Text } from '@/components/ui';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { SITE } from '@/lib/links';
-import { useCurrentVehicle, useVehicleLogs, useVehicleParts, useVehicles, vehicleName } from '@/lib/queries';
+import { useCurrentVehicle, useVehicleLogs, useCarParts, useVehicles, vehicleName } from '@/lib/queries';
 import { supabase } from '@/lib/supabase';
 
 // Screen 41 — Share vehicle history (decisions Q43); ar-light 41/مشاركة تاريخ سيارة.png
@@ -34,7 +34,7 @@ export default function ShareScreen() {
   const [days, setDays] = useState<7 | 30 | 0>(7); // 0 = no expiry
   const vehicle = vehicles.data?.find((v) => v.id === pickedId) ?? current;
   const logs = useVehicleLogs(vehicle?.id);
-  const { parts } = useVehicleParts(vehicle);
+  const { parts } = useCarParts(vehicle);
   const [mode, setMode] = useState<Mode>('qr');
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

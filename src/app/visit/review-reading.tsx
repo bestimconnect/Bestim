@@ -11,33 +11,33 @@ import { LoadingState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { Num } from '@/components/timeline/Num';
 import { Button, Card, FooterBar, Text } from '@/components/ui';
-import { useLog, useVehicle, useVehicleLogs } from '@/lib/queries';
+import { useVehicle, useVisit } from '@/lib/queries';
+import { refreshRecords } from '@/lib/removeRecord';
+import { useVisits } from '@/lib/services';
 import { toastError } from '@/components/Toast';
 import { errorText } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
-// Screen 20 — Review a flagged reading (decisions Q9).
+// Screen 20 — Review a flagged reading (decisions Q9) on a visit (visits.needs_review, design 3.2).
 export default function ReviewReadingScreen() {
   const { t } = useTranslation();
   const c = useColors();
   const qc = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const logQuery = useLog(id);
+  const logQuery = useVisit(id);
   const log = logQuery.data;
   const { vehicle, isPending: vehiclesPending, refetch: refetchVehicles } = useVehicle(log?.vehicle_id);
-  const logs = useVehicleLogs(log?.vehicle_id).data;
+  const logs = useVisits(log?.vehicle_id).data;
 
   const confirm = useMutation({
+    // "The reading is right": clears the flag and moves the car's reading (confirm_visit_reading).
     mutationFn: async () => {
-      const { error } = await supabase
-        .from('vehicles')
-        .update({ current_odometer: Math.max(vehicle!.current_odometer, log!.odometer_reading ?? 0) })
-        .eq('id', log!.vehicle_id);
+      const { error } = await supabase.rpc('confirm_visit_reading', { p_visit_id: id });
       if (error) throw error;
     },
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ['vehicles'] });
+    onSuccess: () => {
+      refreshRecords(qc);
       router.back();
     },
     onError: (e) => toastError(errorText(e)),
@@ -52,12 +52,12 @@ export default function ReviewReadingScreen() {
       </SafeAreaView>
     );
 
-  const current = log.odometer_reading ?? 0;
-  // Previous = latest other log with a reading on or before this one, else the vehicle's odometer.
-  const prevLog = logs?.find((l) => l.id !== log.id && l.odometer_reading != null && l.service_date <= log.service_date);
-  const previous = prevLog?.odometer_reading ?? vehicle.current_odometer;
-  const prevDate = prevLog?.service_date ?? vehicle.odometer_updated_at ?? log.service_date;
-  const days = Math.max(differenceInCalendarDays(parseISO(log.service_date), parseISO(prevDate)), 1);
+  const current = log.odometer ?? 0;
+  // Previous = latest other visit with a reading on or before this one, else the vehicle's odometer.
+  const prevLog = logs?.find((l) => l.id !== log.id && l.odometer != null && l.visit_date <= log.visit_date);
+  const previous = prevLog?.odometer ?? vehicle.current_odometer;
+  const prevDate = prevLog?.visit_date ?? vehicle.odometer_updated_at ?? log.visit_date;
+  const days = Math.max(differenceInCalendarDays(parseISO(log.visit_date), parseISO(prevDate)), 1);
 
   const diff = Math.abs(current - previous).toLocaleString('en-US');
   // Design flow 11 #7: the reading on a dark tile, the doubt in an amber-edged card, three ways out.
@@ -85,7 +85,7 @@ export default function ReviewReadingScreen() {
       <FooterBar inset={false}>
         <Button title={t('log.review.odd.right')} loading={confirm.isPending} onPress={() => confirm.mutate()} />
         <View className="flex-row gap-3">
-          <Button className="flex-1" variant="secondary" title={t('log.review.odd.mine')} onPress={() => router.push({ pathname: '/capture', params: { logId: id } })} />
+          <Button className="flex-1" variant="secondary" title={t('log.review.odd.mine')} onPress={() => router.push({ pathname: '/add-record', params: { visitId: id } })} />
           <Button className="flex-1" variant="secondary" title={t('log.review.odd.again')} onPress={() => router.push({ pathname: '/update-odometer', params: { vehicleId: log.vehicle_id } })} />
         </View>
       </FooterBar>

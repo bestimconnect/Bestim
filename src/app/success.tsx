@@ -13,13 +13,13 @@ import { PartArt } from '@/components/PartArt';
 import { Button, Card, FooterBar, Rise, Text } from '@/components/ui';
 import { openCapture } from '@/lib/reading';
 import { POP } from '@/lib/motion';
-import { useProfile, useServiceTypes, useVehicle } from '@/lib/queries';
+import { useCarPart, useProfile, useVehicle } from '@/lib/queries';
 
 type Params = {
   kind?: 'log' | 'batch'; // batch = several records from one voice recording (Q67)
   count?: string; // batch: how many were saved
   vehicleId?: string;
-  serviceTypeId?: string;
+  trackedId?: string; // the part the record did
   odo?: string; // odometer of the saved log
   km?: string; // its interval in km
   months?: string; // its interval in months
@@ -35,7 +35,7 @@ export default function Success() {
   const { t, i18n } = useTranslation();
   const p = useLocalSearchParams<Params>();
   const { vehicle } = useVehicle(p.vehicleId);
-  const service = (useServiceTypes().data ?? []).find((x) => x.id === p.serviceTypeId);
+  const service = useCarPart(vehicle, { trackedId: p.trackedId }).part;
   const first = useProfile().data?.full_name?.trim().split(/\s+/)[0];
 
   // The one place with a celebration (decisions Q57): the badge pops, the lines rise, one success vibration.
@@ -92,12 +92,12 @@ export default function Success() {
           <Rise index={3}>
             <Card
               className="flex-row items-center gap-3 p-4"
-              onPress={() => p.vehicleId && p.serviceTypeId && router.push({ pathname: '/part', params: { vehicleId: p.vehicleId, serviceTypeId: p.serviceTypeId } })}>
+              onPress={() => p.vehicleId && p.trackedId && router.push({ pathname: '/part', params: { vehicleId: p.vehicleId, trackedId: p.trackedId } })}>
               <View className="flex-1 gap-1">
                 <Text variant="label" className="text-[15px]">{t('feedback.success.nextTitle')}</Text>
                 <Text variant="caption" className="text-muted">{next}</Text>
               </View>
-              <PartArt nameEn={service?.name_en} size={46} />
+              <PartArt nameEn={service?.art} size={46} />
             </Card>
           </Rise>
         ) : null}

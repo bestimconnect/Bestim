@@ -107,7 +107,7 @@ function draw(name: Name, st: State, carPic: string | null, partPics: (string | 
   if (!car) return card(<FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center' }}>{t(s.open, 15, '700')}</FlexWidget>, 'bestim://');
   const id = encodeURIComponent(car.id);
   const kmUrl = `bestim://update-odometer?vehicleId=${id}`;
-  const partUrl = (pid: string) => `bestim://part?vehicleId=${id}&serviceTypeId=${encodeURIComponent(pid)}`;
+  const partUrl = (pid: string) => `bestim://part?vehicleId=${id}&trackedId=${encodeURIComponent(pid)}`;
   const top = car.parts[0];
   const pend = st.pend ?? 0;
   const canAct = !!st.api;

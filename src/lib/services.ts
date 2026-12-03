@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 
+import { useServiceJobMap, useServiceTypes } from './queries';
 import { supabase } from './supabase';
 import { useSession } from './session';
 
-// v2 Services data (flow 12): reference tables are read once and kept; tracked health and visits are per car.
+// v2 Services data (flow 12): reference tables are read once and kept; visits are per car (parts: useCarParts in queries.ts).
 
 export const useSystems = () =>
   useQuery({ queryKey: ['v2-systems'], staleTime: Infinity, queryFn: async () => (await supabase.from('systems').select('*').order('sort')).data ?? [] });
@@ -14,31 +15,6 @@ export const useSpecialists = () =>
 
 export const useJobTypes = () =>
   useQuery({ queryKey: ['v2-job-types'], staleTime: Infinity, queryFn: async () => (await supabase.from('job_types').select('id,name_en,name_ar,specialist_key,system_id,tracked').order('sort')).data ?? [] });
-
-/** Tracked items of a car with server-side health (`tracked_health`, spec 2.8: the one formula, so Services and the car ring agree). */
-export function useTracked(vehicleId: string | undefined) {
-  const userId = useSession()?.user.id;
-  return useQuery({
-    queryKey: ['tracked', userId, vehicleId],
-    enabled: !!vehicleId,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('tracked_health', { p_vehicle_id: vehicleId! });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-}
-
-/** Names for tracked items that point at a catalog part instead of a job type (rare). */
-export function useCatalogNames(ids: string[]) {
-  const key = [...ids].sort().join(',');
-  return useQuery({
-    queryKey: ['v2-catalog-names', key],
-    enabled: ids.length > 0,
-    staleTime: Infinity,
-    queryFn: async () => (await supabase.from('catalog_items').select('id,name_en,name_ar').in('id', ids)).data ?? [],
-  });
-}
 
 /** Live visits of a car (RLS hides soft-deleted ones), newest first, each with its jobs and line items. */
 export function useVisits(vehicleId: string | undefined) {
@@ -62,6 +38,10 @@ export function useVisits(vehicleId: string | undefined) {
 
 export type Visit = NonNullable<ReturnType<typeof useVisits>['data']>[number];
 
+/** The visits that did a part (its job; a catalog-part item: the visit that last did it), newest first. */
+export const partVisits = (visits: Visit[], part: { jobTypeId: string | null; lastVisitId: string | null }) =>
+  visits.filter((v) => (part.jobTypeId && v.jobs.some((j) => j.job_type_id === part.jobTypeId)) || v.id === part.lastVisitId);
+
 /** Money split of a visit: labor, parts, consumables, everything else (the same split the visit's expense stores). */
 export function visitTotals(v: Visit) {
   const out = { labor: 0, parts: 0, consumables: 0, other: 0, total: 0 };
@@ -74,6 +54,35 @@ export function visitTotals(v: Visit) {
 }
 
 export const bilingual = (x: { name_en: string; name_ar: string }, arabic: boolean) => (arabic ? x.name_ar : x.name_en);
+
+/** List rows of a visit: its name (the jobs, " + ") and the picture of its first job (the service type PartArt draws, via service_type_job_map). */
+export function useVisitLabel(arabic: boolean) {
+  const jobTypes = useJobTypes().data ?? [];
+  const map = useServiceJobMap().data ?? {};
+  const types = useServiceTypes().data ?? [];
+  const art = new Map<string, string>();
+  for (const st of types) if (map[st.id] && !art.has(map[st.id])) art.set(map[st.id], st.name_en);
+  const jobs = (v: { jobs: { job_type_id: string | null; custom_name: string | null; sort: number }[] }) => [...v.jobs].sort((a, b) => a.sort - b.sort);
+  return {
+    title: (v: Parameters<typeof jobs>[0]) =>
+      jobs(v).map((j) => { const jt = jobTypes.find((x) => x.id === j.job_type_id); return jt ? bilingual(jt, arabic) : (j.custom_name ?? '—'); }).join(' + '),
+    art: (v: Parameters<typeof jobs>[0]) => art.get(jobs(v)[0]?.job_type_id ?? '') ?? null,
+    jobArt: (jobTypeId: string | null) => art.get(jobTypeId ?? '') ?? null,
+  };
+}
+
+/** Ids of the user's visits that have a correction (the "corrected" trust label, Q98). Plain array: persisted as JSON. */
+export function useCorrectedVisits() {
+  const userId = useSession()?.user.id;
+  return useQuery({
+    queryKey: ['visits', userId, 'corrected'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('visit_corrections').select('visit_id');
+      if (error) throw error;
+      return [...new Set(data.map((r) => r.visit_id))];
+    },
+  });
+}
 
 /**
  * "Search a part" is a picker: the caller says what to do with the chosen job or part. Services uses it to filter visits;

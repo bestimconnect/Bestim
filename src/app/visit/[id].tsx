@@ -1,7 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
+import { Image } from 'expo-image';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -9,29 +10,47 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { toast, toastError } from '@/components/Toast';
+import { Label } from '@/components/timeline/Row';
+import { Trust, trustOf } from '@/components/timeline/Trust';
+import { useVisitCorrections } from '@/components/timeline/visitCorrections';
 import { Button, Card, Text } from '@/components/ui';
 import { sheet } from '@/lib/sheet';
-import { useCurrentVehicle } from '@/lib/queries';
-import { bilingual, useJobTypes, useSpecialists, useVisits, visitTotals } from '@/lib/services';
+import { useVehicle, useVisit } from '@/lib/queries';
+import { refreshRecords } from '@/lib/removeRecord';
+import { bilingual, useJobTypes, useSpecialists, visitTotals } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import { Wrench } from 'lucide-react-native';
 
-// v2 flow 12 "Visit details": date, odometer, workshop, each job with its specialist and line items, the labor / parts / consumables /
-// other split and the total. Delete is soft (30 days, restore from Recently deleted) with Undo.
+// Record details (v2 flow 12 "Visit details", merged with the old log details, design 3.9): date, odometer, workshop, the trust
+// label, receipt, each job with its specialist and line items, the money split and total, the amendments (the original is
+// always kept). Delete is soft (30 days, restore from Recently deleted) with Undo.
 const n = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 export default function VisitScreen() {
   const { t, i18n } = useTranslation();
   const arabic = i18n.language === 'ar';
+  const locale = arabic ? ar : enUS;
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { vehicle } = useCurrentVehicle();
   const qc = useQueryClient();
-  const visits = useVisits(vehicle?.id);
+  const visit = useVisit(id);
+  const v = visit.data;
+  const { vehicle } = useVehicle(v?.vehicle_id);
   const jobTypes = useJobTypes().data ?? [];
   const specialists = useSpecialists().data ?? [];
-  const v = visits.data?.find((x) => x.id === id);
+  const unit = t(`vehicles.unit.${(vehicle?.odometer_unit ?? 'km') as 'km'}`);
+  const corrections = useVisitCorrections(id, unit).rows;
+  const receipt = useQuery({
+    queryKey: ['visits', 'receipt', id, v?.photos[0]],
+    enabled: !!v?.photos.length,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from('receipts').createSignedUrl(v!.photos[0], 3600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
   const refresh = () => {
-    for (const key of ['visits', 'tracked', 'expenses', 'vehicles', 'deleted-items']) qc.invalidateQueries({ queryKey: [key] });
+    refreshRecords(qc);
+    qc.invalidateQueries({ queryKey: ['deleted-items'] });
   };
 
   const remove = async () => {
@@ -53,7 +72,7 @@ export default function VisitScreen() {
       { text: t('services.deleteVisit'), style: 'destructive', onPress: remove },
     ]);
 
-  if (visits.isPending) return <LoadingState />;
+  if (visit.isPending) return <LoadingState />;
   if (!v)
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
@@ -62,24 +81,39 @@ export default function VisitScreen() {
       </SafeAreaView>
     );
   const totals = visitTotals(v);
-  const unit = t(`vehicles.unit.${(vehicle?.odometer_unit ?? 'km') as 'km'}`);
   const row = (label: string, value: string) => (
     <View className="flex-row items-center justify-between gap-3 py-1.5">
       <Text variant="body-sm" className="text-muted">{label}</Text>
       <Text variant="body-sm" className="flex-1 text-end" numberOfLines={2}>{value}</Text>
     </View>
   );
+  const changes = corrections.flatMap((r) => r.changes.map((x) => ({ ...x, key: `${r.id}${x.field}`, at: r.at })));
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <PageHeader title={t('services.visitTitle')} sub={v.workshop_name ?? undefined} />
       <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" showsVerticalScrollIndicator={false}>
+        <View className="flex-row items-center justify-between gap-2">
+          <Trust kind={trustOf(v)} />
+          {corrections.length ? <Text variant="caption" className="text-teal">{t('history.corrected')}</Text> : null}
+        </View>
+        {v.needs_review ? (
+          <Card className="flex-row items-center gap-3 p-4" onPress={() => router.push({ pathname: '/visit/review-reading', params: { id } })}>
+            <Text variant="label" className="flex-1 text-soon">{t('log.checkReading')}</Text>
+          </Card>
+        ) : null}
         <Card className="px-4 py-2.5">
-          {row(t('services.date'), format(parseISO(v.visit_date), 'd MMMM yyyy', { locale: arabic ? ar : enUS }))}
+          {row(t('services.date'), format(parseISO(v.visit_date), 'd MMMM yyyy', { locale }))}
           {v.odometer != null ? row(t('services.odometer'), `${n(v.odometer)} ${unit}`) : null}
           {v.workshop_name ? row(t('services.workshop'), v.workshop_name) : null}
           {v.workshop_phone ? row(t('services.phone'), v.workshop_phone) : null}
           {v.notes ? row(t('services.notes'), v.notes) : null}
         </Card>
+        {receipt.data ? (
+          <Card className="flex-row items-center gap-3.5 p-4">
+            <Image source={{ uri: receipt.data }} style={{ width: 56, height: 70, borderRadius: 10 }} contentFit="cover" />
+            <Text variant="caption" className="text-muted">{t('tl.receipt')}</Text>
+          </Card>
+        ) : null}
         {v.jobs
           .slice()
           .sort((a, b) => a.sort - b.sort)
@@ -113,6 +147,26 @@ export default function VisitScreen() {
             </View>
           </Card>
         ) : null}
+        {changes.length ? (
+          <View className="gap-2">
+            <Label>{t('tl.amendments')}</Label>
+            <Card className="gap-3 p-4" onPress={() => router.push({ pathname: '/visit/corrections', params: { id } })}>
+              {changes.map((r, i) => (
+                <View key={r.key} className="flex-row gap-3">
+                  <View className={`mt-1.5 h-2.5 w-2.5 rounded-full ${i === changes.length - 1 ? 'bg-ok' : 'bg-tick'}`} />
+                  <View className="flex-1 gap-0.5">
+                    <Text variant="caption" className="text-muted">{r.label}</Text>
+                    <Text variant="caption" className="text-muted" style={{ textDecorationLine: 'line-through', writingDirection: 'ltr' }}>{r.was}</Text>
+                    <Text variant="label" className="font-normal" style={{ writingDirection: 'ltr' }}>{r.now}</Text>
+                    <Text variant="caption" className="text-muted" style={{ fontSize: 12 }}>{t('tl.correctedOn', { date: format(parseISO(r.at), 'd MMM', { locale }) })}</Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
+            <Text variant="caption" className="mx-1 text-muted" style={{ fontSize: 12.5, lineHeight: 20 }}>{t('tl.keep')}</Text>
+          </View>
+        ) : null}
+        <Button title={t('tl.fix')} variant="secondary" onPress={() => router.push({ pathname: '/add-record', params: { visitId: id } })} />
         <Button title={t('services.deleteVisit')} variant="soft" onPress={confirm} />
       </ScrollView>
     </SafeAreaView>

@@ -11,7 +11,8 @@ import { PartArt } from '@/components/PartArt';
 import { Row } from '@/components/timeline/Row';
 import { Trust, trustOf } from '@/components/timeline/Trust';
 import { PressableScale, Text } from '@/components/ui';
-import { useServiceTypes, useVehicle, useVehicleLogs } from '@/lib/queries';
+import { useCarPart, useVehicle } from '@/lib/queries';
+import { partVisits, useVisits, visitTotals } from '@/lib/services';
 import { shadows, useColors } from '@/lib/theme';
 
 const n = (x: number) => x.toLocaleString('en-US');
@@ -21,13 +22,14 @@ export default function PartLogs() {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const { bottom } = useSafeAreaInsets();
-  const { vehicleId, serviceTypeId } = useLocalSearchParams<{ vehicleId: string; serviceTypeId: string }>();
-  const { vehicle } = useVehicle(vehicleId);
-  const st = useServiceTypes().data?.find((s) => s.id === serviceTypeId);
-  const logs = (useVehicleLogs(vehicleId).data ?? []).filter((l) => l.service_type_id === serviceTypeId);
+  const params = useLocalSearchParams<{ vehicleId: string; trackedId?: string; serviceTypeId?: string }>();
+  const { vehicle } = useVehicle(params.vehicleId);
+  const { part: st } = useCarPart(vehicle, params);
+  const visits = useVisits(params.vehicleId).data ?? [];
+  const logs = st ? partVisits(visits, st) : [];
   const arabic = i18n.language === 'ar';
   const unit = vehicle ? t(`vehicles.unit.${vehicle.odometer_unit}`) : '';
-  const total = logs.reduce((s, l) => s + (l.cost ?? 0), 0);
+  const total = logs.reduce((s, l) => s + visitTotals(l).total, 0); // ponytail: a visit's whole total, also its other jobs
   return (
     <ScrollView
       className="flex-1 rounded-t-screen border-t border-line bg-sheet"
@@ -47,11 +49,11 @@ export default function PartLogs() {
           {logs.map((l) => (
             <Row
               key={l.id}
-              leading={<PartArt nameEn={l.service_types?.name_en} size={44} />}
-              title={format(parseISO(l.service_date), 'd MMMM yyyy', { locale: arabic ? ar : enUS })}
-              sub={[l.odometer_reading != null ? `${n(l.odometer_reading)} ${unit}` : null, l.cost != null ? `${n(l.cost)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
+              leading={<PartArt nameEn={st?.art} size={44} />}
+              title={format(parseISO(l.visit_date), 'd MMMM yyyy', { locale: arabic ? ar : enUS })}
+              sub={[l.odometer != null ? `${n(l.odometer)} ${unit}` : null, visitTotals(l).total ? `${n(visitTotals(l).total)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
               aside={<Trust kind={trustOf(l)} />}
-              onPress={() => router.push({ pathname: '/log/[id]', params: { id: l.id } })}
+              onPress={() => router.push({ pathname: '/visit/[id]', params: { id: l.id } })}
             />
           ))}
         </View>

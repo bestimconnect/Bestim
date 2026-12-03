@@ -27,14 +27,16 @@ import { Button, Card, Chip, Choice, FooterBar, Text } from '@/components/ui';
 import { openCapture } from '@/lib/reading';
 import { carLog, scopeOf, type Kind } from '@/lib/carLog';
 import { consumption } from '@/lib/fuel';
-import { useCurrentVehicle, useExpenses, useFuelFills, useOdometerReadings, useRecordCategories, useServiceTypes, useVehicleLogs, useVehicleParts, type Part } from '@/lib/queries';
+import { useCarParts, useCurrentVehicle, useExpenses, useFuelFills, useOdometerReadings, useRecordCategories, useServiceJobMap, useServiceTypes, type Part } from '@/lib/queries';
+import { useCorrectedVisits, useVisitLabel, useVisits, visitTotals } from '@/lib/services';
 import { SAVE_KEYS } from '@/lib/queryClient';
 import { type SaveLogInput } from '@/lib/saveLog';
 import { type SaveVisitInput } from '@/lib/saveVisit';
 import { pickOption, type PickOption } from '@/lib/sheet';
 import { shadows, useColors } from '@/lib/theme';
 
-// Timeline tab (v2 flow 5): "Coming up" = parts by how soon they are due, "Done" = the car log (maintenance, costs, readings).
+// Timeline tab (v2 flow 5): "Coming up" = parts by how soon they are due, "Done" = the car log (visits, costs, readings).
+// Both read the one record book (visits + tracked items, BUG-006), the same data as Home and Services.
 // The same screen is the /history route (opened from links): there it has a back button and an add button.
 const n = (x: number) => x.toLocaleString('en-US');
 const KINDS: Kind[] = ['all', 'maintenance', 'cost', 'reading'];
@@ -48,8 +50,11 @@ export default function TimelineScreen() {
   const p = useLocalSearchParams<{ vehicleId?: string; filter?: string; item?: string }>(); // filter: a category, subcategory or service id
   const { vehicle: current } = useCurrentVehicle();
   const vehicleId = p.vehicleId ?? current?.id;
-  const logs = useVehicleLogs(vehicleId);
-  const { parts } = useVehicleParts(current && current.id === vehicleId ? current : undefined);
+  const logs = useVisits(vehicleId);
+  const corrected = useCorrectedVisits().data ?? [];
+  const label = useVisitLabel(i18n.language === 'ar');
+  const jobMap = useServiceJobMap().data;
+  const { parts } = useCarParts(current && current.id === vehicleId ? current : undefined);
   const costs = (useExpenses().data ?? []).filter((e) => e.vehicle_id === vehicleId);
   const readings = useOdometerReadings(vehicleId).data ?? [];
   const services = useServiceTypes().data ?? [];
@@ -64,17 +69,17 @@ export default function TimelineScreen() {
   const [item, setItem] = useState<Part | null>(null);
   const online = useOnline();
   const prefs = useSchedulePrefs((x) => x.prefs);
-  const prefOf = (x: Part) => prefs[prefKey(vehicleId ?? '', x.serviceType.id)] ?? DEFAULT_PREF;
-  // An alert for a licence or insurance opens that item here: /timeline?item=<service id>.
+  const prefOf = (x: Part) => prefs[prefKey(vehicleId ?? '', x.id)] ?? DEFAULT_PREF;
+  // An alert for a licence or insurance opens that item here: /timeline?item=<tracked item id> (older inbox rows: a service id, through the map).
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    const hit = p.item ? parts.find((x) => x.serviceType.id === p.item) : null;
+    const hit = p.item ? parts.find((x) => x.id === p.item || (x.jobTypeId && x.jobTypeId === jobMap?.[p.item!])) : null;
     if (hit) {
       setSeg('up');
       setItem(hit);
       router.setParams({ item: undefined });
     }
-  }, [p.item, parts]);
+  }, [p.item, parts, jobMap]);
   /* eslint-enable react-hooks/set-state-in-effect */
   // Q45: records and visits written offline wait in the mutation queue until they sync. One that failed when it was finally sent
   // stays here with Try again / Discard instead of vanishing (BUG-010).
@@ -113,14 +118,14 @@ export default function TimelineScreen() {
     const f = fuel?.byFill.get(id);
     return f ? t('fuel.perFill', { n: f.lPer100.toLocaleString('en-US', { maximumFractionDigits: 1 }) }) : null;
   };
-  const trash = (table: 'maintenance_logs' | 'expenses', id: string) => (
+  const trash = (table: 'visits' | 'expenses', id: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.delete')} hitSlop={13} onPress={() => confirmRemove(qc, table, id)}>
       <Trash2 size={18} color={c.muted} />
     </Pressable>
   );
   const chip = options.find((o) => o.id === filterId);
 
-  const entries = carLog(logs.data ?? [], costs, readings, kind, scopeOf(filterId, tree, services));
+  const entries = carLog(logs.data ?? [], costs, readings, kind, scopeOf(filterId, tree, services, jobMap ?? {}));
   const groups: { month: string; items: typeof entries }[] = [];
   for (const e of entries.slice(0, shown)) {
     const month = format(parseISO(e.date), 'MMMM yyyy', { locale });
@@ -129,7 +134,7 @@ export default function TimelineScreen() {
     else groups.push({ month, items: [e] });
   }
   const empty = logs.isSuccess && !carLog(logs.data, costs, readings, 'all', null).length && !queued.length;
-  const review = (logs.data ?? []).find((l) => l.status === 'needs_review');
+  const review = (logs.data ?? []).find((l) => l.needs_review);
 
   // Coming up: overdue, due soon (this month), the rest. Flow 8 "all clear": nothing overdue or soon.
   const clear = parts.length > 0 && parts.every((x) => x.status.state === 'ok');
@@ -179,9 +184,9 @@ export default function TimelineScreen() {
                   <View className="h-[38px] w-[38px] items-center justify-center rounded-full bg-soon"><TriangleAlert size={18} color="#FFFFFF" /></View>
                   <View className="flex-1">
                     <Text variant="label" className="font-normal">{t('tl.eyeTitle')}</Text>
-                    <Text variant="caption" className="text-muted" numberOfLines={2}>{t('tl.eyeSub', { n: n(review.odometer_reading ?? 0), u: unit })}</Text>
+                    <Text variant="caption" className="text-muted" numberOfLines={2}>{t('tl.eyeSub', { n: n(review.odometer ?? 0), u: unit })}</Text>
                   </View>
-                  <Button size="sm" title={t('tl.review')} onPress={() => router.push({ pathname: '/log/review-reading', params: { id: review.id } })} />
+                  <Button size="sm" title={t('tl.review')} onPress={() => router.push({ pathname: '/visit/review-reading', params: { id: review.id } })} />
                 </View>
               </Card>
             ) : null}
@@ -199,9 +204,9 @@ export default function TimelineScreen() {
                   <Label>{label}</Label>
                   {list.map((x) => (
                     <Row
-                      key={x.serviceType.id}
-                      leading={<PartArt nameEn={x.serviceType.name_en} size={50} state={x.status.state === 'overdue' ? 'late' : x.status.state} />}
-                      title={name(x.serviceType)}
+                      key={x.id}
+                      leading={<PartArt nameEn={x.art} size={50} state={x.status.state === 'overdue' ? 'late' : x.status.state} />}
+                      title={name(x)}
                       sub={dueAt(x)}
                       aside={<Text variant="caption" className={x.status.state === 'overdue' ? 'text-late' : 'text-muted'} style={{ fontSize: 12 }}>{when(x)}</Text>}
                       onPress={() => setItem(x)}
@@ -279,16 +284,17 @@ export default function TimelineScreen() {
                     );
                   }
                   const l = e.item;
-                  const flag = l.status === 'needs_review' ? t('history.needsReview') : l.status === 'corrected' ? t('history.corrected') : null;
+                  const cost = visitTotals(l).total;
+                  const flag = l.needs_review ? t('history.needsReview') : corrected.includes(l.id) ? t('history.corrected') : null;
                   return (
                     <Row
                       key={l.id}
-                      leading={<PartArt nameEn={l.service_types?.name_en} size={50} />}
-                      title={l.title}
-                      sub={[format(parseISO(l.service_date), 'd MMM', { locale }), l.odometer_reading != null ? `${n(l.odometer_reading)} ${unit}` : null, l.cost != null ? `${n(l.cost)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
-                      below={<View className="flex-row items-center gap-2"><Trust kind={trustOf(l)} />{flag ? <Text variant="caption" className={l.status === 'needs_review' ? 'text-soon' : 'text-teal'} style={{ fontSize: 11.5 }}>{flag}</Text> : null}</View>}
-                      aside={trash('maintenance_logs', l.id)}
-                      onPress={() => router.push({ pathname: '/log/[id]', params: { id: l.id } })}
+                      leading={<PartArt nameEn={label.art(l)} size={50} />}
+                      title={label.title(l)}
+                      sub={[format(parseISO(l.visit_date), 'd MMM', { locale }), l.odometer != null ? `${n(l.odometer)} ${unit}` : null, cost ? `${n(cost)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
+                      below={<View className="flex-row items-center gap-2"><Trust kind={trustOf(l)} />{flag ? <Text variant="caption" className={l.needs_review ? 'text-soon' : 'text-teal'} style={{ fontSize: 11.5 }}>{flag}</Text> : null}</View>}
+                      aside={trash('visits', l.id)}
+                      onPress={() => router.push({ pathname: '/visit/[id]', params: { id: l.id } })}
                     />
                   );
                 })}

@@ -26,13 +26,13 @@ import { openDetails } from '@/lib/carFlight';
 import { useFirstRun } from '@/lib/firstRun';
 import { hasReading } from '@/lib/reading';
 import { lifeFraction } from '@/lib/parts';
-import { needsAttention, useCurrentVehicle, useVehicleParts, useVehicles, type Part, type Vehicle } from '@/lib/queries';
+import { needsAttention, useCurrentVehicle, useCarParts, useVehicles, type Part, type Vehicle } from '@/lib/queries';
 import { EASE_OUT, POP } from '@/lib/motion';
 import { useOnline, useShowSaved } from '@/lib/online';
 import { useColors } from '@/lib/theme';
 import { useSettings } from '@/stores/settingsStore';
 
-const partName = (lang: string, p: Part) => (lang === 'ar' ? p.serviceType.name_ar : p.serviceType.name_en);
+const partName = (lang: string, p: Part) => (lang === 'ar' ? p.name_ar : p.name_en);
 const fmt = (n: number) => Math.max(0, Math.round(n)).toLocaleString('en-US');
 
 /** Small label row of a tile: icon + words in muted ink. */
@@ -59,7 +59,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const space = useTabBarSpace();
   const vehicles = useVehicles().data ?? [];
   const setCurrent = useSettings((s) => s.setCurrentVehicle);
-  const { parts, isPending: partsLoading } = useVehicleParts(vehicle);
+  const { parts, isPending: partsLoading } = useCarParts(vehicle);
   const days = vehicle.odometer_updated_at ? differenceInCalendarDays(new Date(), parseISO(vehicle.odometer_updated_at)) : 0;
   const urgent = needsAttention(parts).slice(0, 3);
   const unit = t(`home.${vehicle.odometer_unit}`);
@@ -69,8 +69,8 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const live = parts.filter((p) => !p.snoozedUntil);
   const kms = live.map((p) => p.status.remainingKm).filter((k): k is number => k != null);
   const nextKm = kms.length ? Math.min(...kms) : null;
-  const oil = parts.find((p) => /oil/i.test(p.serviceType.name_en));
-  const oilLife = oil ? (oil.status.state === 'overdue' ? 0 : 1 - lifeFraction(oil.status, oil.log.interval_km ?? oil.serviceType.default_interval_km).used) : null;
+  const oil = parts.find((p) => /oil/i.test(p.art ?? p.name_en));
+  const oilLife = oil ? (oil.status.state === 'overdue' ? 0 : 1 - lifeFraction(oil.status, oil.intervalKm).used) : null;
   const oilColor = !oil ? c.tick : oil.status.state === 'overdue' ? c.late : oil.status.state === 'soon' ? c.soon : c.ok;
   const next = [...live].sort((a, b) => (a.status.remainingKm ?? Infinity) - (b.status.remainingKm ?? Infinity))[0];
 
@@ -171,7 +171,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
               <Card tone={!oil ? 'white' : oil.status.state === 'overdue' ? 'blush' : oil.status.state === 'soon' ? 'amber' : 'mint'} className="flex-1 justify-between gap-3 px-4 py-4">
                 <TileHead icon={Droplets} label={t('home.oilLife')} />
                 <View className="items-center gap-2">
-                  {oil ? <PartArt nameEn={oil.serviceType.name_en} size={64} state={oil.status.state === 'overdue' ? 'late' : oil.status.state === 'soon' ? 'soon' : 'ok'} /> : null}
+                  {oil ? <PartArt nameEn={oil.art} size={64} state={oil.status.state === 'overdue' ? 'late' : oil.status.state === 'soon' ? 'soon' : 'ok'} /> : null}
                   <Num value={oilLife != null ? String(Math.round(oilLife * 100)) : '—'} unit={oilLife != null ? '%' : undefined} size={40} />
                 </View>
                 <Ticks on={oilLife != null ? Math.round(oilLife * 12) : 0} color={oilColor} height={20} />
@@ -203,7 +203,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                 </Card>
               ) : urgent.length ? (
                 <View className="gap-2">
-                  {urgent.map((p) => <AlertRow key={p.serviceType.id} part={p} vehicle={vehicle} name={partName(i18n.language, p)} />)}
+                  {urgent.map((p) => <AlertRow key={p.id} part={p} vehicle={vehicle} name={partName(i18n.language, p)} />)}
                 </View>
               ) : parts.length ? (
                 <AllClear next={next} vehicle={vehicle} name={next ? partName(i18n.language, next) : ''} />

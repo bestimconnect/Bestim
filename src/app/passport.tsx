@@ -10,7 +10,8 @@ import { PageHeader } from '@/components/PageHeader';
 import { Button, Card, Text } from '@/components/ui';
 import { showUpgrade, useLock } from '@/lib/entitlements';
 import { carHealth, STATE_COLOR } from '@/lib/health';
-import { useVehicle, useVehicleLogs, useVehicleParts, vehicleName } from '@/lib/queries';
+import { useCarParts, useVehicle, vehicleName } from '@/lib/queries';
+import { useVisits } from '@/lib/services';
 import { useColors } from '@/lib/theme';
 
 // Car passport (v2, flow 6): the trust summary a buyer cares about, and the way into sharing.
@@ -19,8 +20,8 @@ export default function PassportScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { vehicle } = useVehicle(id);
-  const logs = useVehicleLogs(vehicle?.id).data ?? [];
-  const { parts } = useVehicleParts(vehicle);
+  const logs = useVisits(vehicle?.id).data ?? []; // records = visits (voice, manual and old logs alike)
+  const { parts } = useCarParts(vehicle);
   const health = carHealth(parts);
   const shr = useLock('share_history');
   const receipts = logs.filter((l) => l.photos?.length).length; // a record with a receipt photo counts as documented

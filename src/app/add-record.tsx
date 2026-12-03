@@ -22,7 +22,7 @@ import { isFresh } from '@/lib/quickAdd';
 import { refreshRecords } from '@/lib/removeRecord';
 import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit';
-import { bilingual, usePartSearch, useSpecialists, useTracked, useVisits, type CatalogPick } from '@/lib/services';
+import { bilingual, usePartSearch, useSpecialists, useVisits, type CatalogPick } from '@/lib/services';
 import { pickOption } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { buildJobs, fromVoiceCard, jobTotal, num, type DraftJob } from '@/lib/visitDraft';
@@ -59,7 +59,6 @@ export default function AddRecordScreen() {
   const jobMap = useServiceJobMap().data;
   const { jobs: catJobs, parts: catParts, load, ready } = useCatalog();
   const specialists = useSpecialists().data ?? [];
-  const tracked = useTracked(vehicleId).data ?? [];
   const visits = useVisits(vehicleId).data ?? [];
   const oldTypes = useServiceTypes().data ?? [];
   const save = useMutation<string, Error, SaveVisitInput>({ mutationKey: SAVE_VISIT_KEY });
@@ -87,7 +86,7 @@ export default function AddRecordScreen() {
   const jobById = useMemo(() => new Map(catJobs.map((j) => [j.id, j])), [catJobs]);
 
   const nameOfJob = (id: string | null) => (id ? jobById.get(id) : undefined);
-  const due = new Set(tracked.filter((x) => (x.state === 'soon' || x.state === 'overdue') && x.job_type_id).map((x) => x.job_type_id!));
+  const due = new Set(carParts.filter((x) => x.status.state !== 'ok' && x.jobTypeId).map((x) => x.jobTypeId!));
   const recent = new Map<string, number>();
   visits.slice(0, 20).forEach((v) => v.jobs.forEach((j) => j.job_type_id && recent.set(j.job_type_id, (recent.get(j.job_type_id) ?? 0) + 1)));
   const fuel = (current as { fuel_type?: string } | undefined)?.fuel_type;

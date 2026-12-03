@@ -17,7 +17,7 @@ import { errorText } from '@/lib/errors';
 import { easeOut } from '@/lib/motion';
 import { dailyAverage, nextServiceIn } from '@/lib/odometerFacts';
 import { maxJump } from '@/lib/odometerScan';
-import { useCurrentVehicle, useOdometerReadings, useVehicle, useVehicleParts, type Vehicle } from '@/lib/queries';
+import { useCurrentVehicle, useOdometerReadings, useVehicle, useCarParts, type Vehicle } from '@/lib/queries';
 import { hasReading } from '@/lib/reading';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -59,7 +59,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const delta = reading - vehicle.current_odometer;
   const lower = !first && delta < 0;
   const avg = dailyAverage(useOdometerReadings(vehicle.id).data ?? []);
-  const next = nextServiceIn(useVehicleParts(vehicle).parts, Math.max(0, delta));
+  const next = nextServiceIn(useCarParts(vehicle).parts, Math.max(0, delta));
   const days = vehicle.odometer_updated_at ? differenceInCalendarDays(new Date(), parseISO(vehicle.odometer_updated_at)) : 0;
 
   /** `value`: the camera's confirmed number saves straight away, before the rolling number has caught up. */

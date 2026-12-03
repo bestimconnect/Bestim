@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Item, PressableScale, Rise, Text } from '@/components/ui';
 import { blockLimit, useEntitlements } from '@/lib/entitlements';
-import { needsAttention, useVehicleParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
+import { needsAttention, useCarParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
 import { useVehiclePick } from '@/lib/sheet';
 import { shadows, useColors } from '@/lib/theme';
 import { hasReading } from '@/lib/reading';
@@ -17,7 +17,7 @@ import { vehicleArt } from '@/lib/vehicleArt';
 function VehicleRow({ vehicle, current, onPress }: { vehicle: Vehicle; current: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
-  const { parts } = useVehicleParts(vehicle);
+  const { parts } = useCarParts(vehicle);
   const overdue = needsAttention(parts).some((p) => p.status.state === 'overdue');
   const title = vehicleName(vehicle);
   const subtitle = [vehicle.year, hasReading(vehicle) ? `${vehicle.current_odometer.toLocaleString('en-US')} ${t(`vehicles.unit.${vehicle.odometer_unit}`)}` : null, vehicle.plate_number?.trim() || null].filter(Boolean).join(' · ');

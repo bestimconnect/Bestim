@@ -10,7 +10,7 @@ import { toastError } from '@/components/Toast';
 import { Button, Stepper, Text, Toggle } from '@/components/ui';
 import { errorText } from '@/lib/errors';
 import { lifeFraction } from '@/lib/parts';
-import { useCarParts, useServiceJobMap, useVehicle, type Part } from '@/lib/queries';
+import { type Part } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
 import { openManual } from '@/lib/reading';
 import { snoozePart } from '@/lib/snooze';
@@ -22,17 +22,7 @@ import { weeksLeft } from './pace';
 import { prefKey, usePref, useSchedulePrefs } from './schedulePrefs';
 
 const n = (x: number) => x.toLocaleString('en-US');
-export const partIntervals = (p: Part) => ({
-  km: p.log.interval_km ?? p.serviceType.default_interval_km,
-  months: p.log.interval_months ?? p.serviceType.default_interval_months,
-});
-// The sheet still gets a v1 part (Timeline moves in BUG-006): its tracked item is found through service_type_job_map.
-function useTrackedId(vehicleId: string, serviceTypeId: string | undefined) {
-  const map = useServiceJobMap().data;
-  const parts = useCarParts(useVehicle(vehicleId).vehicle).parts;
-  const job = serviceTypeId ? map?.[serviceTypeId] : undefined;
-  return parts.find((x) => job && x.jobTypeId === job)?.id;
-}
+export const partIntervals = (p: Part) => ({ km: p.intervalKm, months: p.intervalMonths });
 const toneOf = (s: Part['status']) => (s.state === 'overdue' ? 'late' : s.state === 'soon' ? 'soon' : 'ok') as 'ok' | 'soon' | 'late';
 
 /** The Item sheet (design `it`) and its Edit schedule sheet (`es`), opened from a Coming-up row. */
@@ -43,12 +33,10 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
   const [last, setLast] = useState<Part | null>(part); // keeps the content while the sheet slides out
   if (part && part !== last) setLast(part);
   const p = part ?? last;
-  const pref = usePref(vehicleId, p?.serviceType.id ?? '');
-  const trackedId = useTrackedId(vehicleId, p?.serviceType.id);
+  const pref = usePref(vehicleId, p?.id ?? '');
   const close = () => { setEditing(false); onClose(); };
   if (!p) return null;
-  const st = p.serviceType;
-  const name = i18n.language === 'ar' ? st.name_ar : st.name_en;
+  const name = i18n.language === 'ar' ? p.name_ar : p.name_en;
   const { km, months } = partIntervals(p);
   const s = p.status;
   const life = s.state === 'overdue' ? 0 : 1 - lifeFraction(s, km).used;
@@ -57,11 +45,11 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
   return (
     <BottomSheet open={!!part} onClose={close}>
       {editing ? (
-        <Schedule part={p} trackedId={trackedId} vehicleId={vehicleId} name={name} unit={unit} onDone={close} onBack={() => setEditing(false)} />
+        <Schedule part={p} vehicleId={vehicleId} name={name} unit={unit} onDone={close} onBack={() => setEditing(false)} />
       ) : (
         <>
           <View className="flex-row items-center gap-3">
-            <PartArt nameEn={st.name_en} size={48} state={s.state === 'overdue' ? 'late' : s.state} />
+            <PartArt nameEn={p.art} size={48} state={s.state === 'overdue' ? 'late' : s.state} />
             <Text variant="heading" className="flex-1 font-normal" numberOfLines={1}>{name}</Text>
           </View>
           <View className="rounded-[24px] bg-paper px-4 py-4">
@@ -78,11 +66,11 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
           </View>
           <View className="flex-row justify-between px-0.5">
             <Text variant="caption" className="text-muted">{t('tl.last')}</Text>
-            <Text variant="label" className="font-normal">{[p.log.odometer_reading != null ? `${n(p.log.odometer_reading)} ${unit}` : null, fmt(p.log.service_date)].filter(Boolean).join(' · ')}</Text>
+            <Text variant="label" className="font-normal">{[p.lastKm != null ? `${n(p.lastKm)} ${unit}` : null, p.lastDate ? fmt(p.lastDate) : null].filter(Boolean).join(' · ')}</Text>
           </View>
-          <Button title={t('tl.markDone')} onPress={() => { close(); openManual(trackedId ? { vehicleId, trackedId } : { vehicleId, serviceTypeId: st.id }); }} />
+          <Button title={t('tl.markDone')} onPress={() => { close(); openManual({ vehicleId, trackedId: p.id }); }} />
           <View className="flex-row gap-2.5">
-            <Button className="flex-1" variant="soft" size="sm" title={t('tl.snooze')} loading={busy} onPress={async () => { setBusy(true); if (await snoozePart(vehicleId, st.id, name, false)) close(); setBusy(false); }} />
+            <Button className="flex-1" variant="soft" size="sm" title={t('tl.snooze')} loading={busy} onPress={async () => { setBusy(true); if (await snoozePart(p.id, false)) close(); setBusy(false); }} />
             <Button className="flex-[1.3]" variant="soft" size="sm" title={t('tl.edit')} onPress={() => setEditing(true)} />
           </View>
         </>
@@ -91,25 +79,25 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
   );
 }
 
-function Schedule({ part, trackedId, vehicleId, name, unit, onDone, onBack }: { part: Part; trackedId: string | undefined; vehicleId: string; name: string; unit: string; onDone: () => void; onBack: () => void }) {
+function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part; vehicleId: string; name: string; unit: string; onDone: () => void; onBack: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const cur = partIntervals(part);
   const [km, setKm] = useState(cur.km ?? 5000);
   const [months, setMonths] = useState(cur.months ?? 6);
-  const pref = usePref(vehicleId, part.serviceType.id);
+  const pref = usePref(vehicleId, part.id);
   const [predict, setPredict] = useState(pref.predict);
   const [remindKm, setRemindKm] = useState(pref.remindKm);
   const [busy, setBusy] = useState(false);
   const save = async () => {
-    useSchedulePrefs.getState().save(prefKey(vehicleId, part.serviceType.id), { predict, remindKm });
+    useSchedulePrefs.getState().save(prefKey(vehicleId, part.id), { predict, remindKm });
     setBusy(true);
     const changes: { interval_km?: number; interval_months?: number } = {};
     if (km !== cur.km) changes.interval_km = km;
     if (months !== cur.months) changes.interval_months = months;
     // This car's interval for the part lives on its tracked item (no 24-hour rule: a schedule is a setting, not history).
     let error: { message: string } | null = null;
-    if (Object.keys(changes).length) error = trackedId ? (await supabase.from('tracked_items').update(changes).eq('id', trackedId)).error : { message: t('tl.saveFailed') };
+    if (Object.keys(changes).length) error = (await supabase.from('tracked_items').update(changes).eq('id', part.id)).error;
     setBusy(false);
     if (error) return toastError(errorText(error));
     refreshRecords(qc);

@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Card, Chip, Text } from '@/components/ui';
 import { frames360, groupOfPart, type Marker } from '@/lib/car360';
 import { STATE_COLOR } from '@/lib/health';
-import { useVehicle, useVehicleParts, vehicleName, type Part } from '@/lib/queries';
+import { useCarParts, useVehicle, vehicleName, type Part } from '@/lib/queries';
 
 const ORDER = { overdue: 0, soon: 1, ok: 2 } as const;
 
@@ -21,16 +21,16 @@ export default function Car360Screen() {
   const { t, i18n } = useTranslation();
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
   const { vehicle } = useVehicle(vehicleId);
-  const { parts } = useVehicleParts(vehicle);
+  const { parts } = useCarParts(vehicle);
   const [group, setGroup] = useState<Marker['group'] | null>(null);
   const frames = vehicle ? frames360(vehicle.vehicle_type) : undefined;
-  const name = (p: Part) => (i18n.language === 'ar' ? p.serviceType.name_ar : p.serviceType.name_en);
+  const name = (p: Part) => (i18n.language === 'ar' ? p.name_ar : p.name_en);
 
   // Parts per dot group, and each group's colour = its worst part.
   const byGroup = new Map<Marker['group'], Part[]>();
   const loose: Part[] = [];
   for (const p of parts) {
-    const g = groupOfPart(p.serviceType.name_en);
+    const g = groupOfPart(p.art ?? p.name_en);
     if (!g) loose.push(p);
     else byGroup.set(g, [...(byGroup.get(g) ?? []), p]);
   }
@@ -40,7 +40,7 @@ export default function Car360Screen() {
     colors[g] = STATE_COLOR[worst.status.state];
   }
   const shown = group ? (byGroup.get(group) ?? []) : loose;
-  const open = (p: Part) => router.push({ pathname: '/part', params: { vehicleId: vehicle!.id, serviceTypeId: p.serviceType.id } });
+  const open = (p: Part) => router.push({ pathname: '/part', params: { vehicleId: vehicle!.id, trackedId: p.id } });
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
@@ -57,7 +57,7 @@ export default function Car360Screen() {
           <View className="flex-row"><Chip selected label={`${t(`car360.group.${group}`)} · ${t('car360.showOther')}`} onPress={() => setGroup(null)} /></View>
         ) : null}
         {shown.map((p) => (
-          <PartRow key={p.serviceType.id} part={p} name={name(p)} unit={t(`vehicles.unit.${vehicle!.odometer_unit}`)} onPress={() => open(p)} />
+          <PartRow key={p.id} part={p} name={name(p)} unit={t(`vehicles.unit.${vehicle!.odometer_unit}`)} onPress={() => open(p)} />
         ))}
       </ScrollView>
     </SafeAreaView>

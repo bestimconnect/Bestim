@@ -23,7 +23,7 @@ export default function DeleteVehicle() {
     if (error) throw error;
     const next = vehicles.filter((v) => v.id !== vehicleId).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     useSettings.getState().setCurrentVehicle(next?.id ?? null);
-    for (const key of ['vehicles', 'logs', 'expenses', 'snoozes', 'deleted-items']) queryClient.invalidateQueries({ queryKey: [key] });
+    for (const key of ['vehicles', 'logs', 'expenses', 'parts', 'visits', 'deleted-items']) queryClient.invalidateQueries({ queryKey: [key] });
     syncNotifications();
     toast(t('toast.vehicleDeleted'));
     router.replace('/');

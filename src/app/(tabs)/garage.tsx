@@ -17,7 +17,7 @@ import { TabHeader } from '@/components/TabHeader';
 import { openDetails, registerCar } from '@/lib/carFlight';
 import { carHealth, STATE_COLOR } from '@/lib/health';
 import { blockLimit, useEntitlements } from '@/lib/entitlements';
-import { useVehicleParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
+import { useCarParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
 import { useColors } from '@/lib/theme';
 import { hasReading } from '@/lib/reading';
 
@@ -26,7 +26,7 @@ import { hasReading } from '@/lib/reading';
 function CarCard({ vehicle: v }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const c = useColors();
-  const { parts } = useVehicleParts(v);
+  const { parts } = useCarParts(v);
   const health = carHealth(parts);
   const color = health.score == null ? c.line : health.late ? STATE_COLOR.overdue : health.soon ? STATE_COLOR.soon : STATE_COLOR.ok;
   const unit = t(`vehicles.unit.${v.odometer_unit}`);

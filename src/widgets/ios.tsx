@@ -61,7 +61,7 @@ const render = (p: Props, env: Env) => {
       <Image systemName={symbol} size={size * 0.6} color={C.muted} />
     );
   const carUrl = (path: string) => 'bestim://' + path + (car ? '?vehicleId=' + encodeURIComponent(car.id) : '');
-  const partUrl = (id: string) => 'bestim://part?vehicleId=' + encodeURIComponent(car.id) + '&serviceTypeId=' + encodeURIComponent(id);
+  const partUrl = (id: string) => 'bestim://part?vehicleId=' + encodeURIComponent(car.id) + '&trackedId=' + encodeURIComponent(id);
 
   const press = (target: string, child: React.ReactElement, onPress: () => Record<string, unknown>, url: string) =>
     p.api ? (
