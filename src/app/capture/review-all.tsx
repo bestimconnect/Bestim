@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { ArrowRight, Banknote, CalendarDays, Gauge, Mic, Settings2, X, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -12,10 +12,13 @@ import { EmptyState } from '@/components/EmptyState';
 import { PartArt } from '@/components/PartArt';
 import { TextLink } from '@/components/VoiceSheet';
 import { Button, Card, Field, IconTile, Note, Text } from '@/components/ui';
+import { useCatalog } from '@/lib/catalog';
 import { shouldAskNotifications } from '@/lib/notifications';
-import { useServiceTypes, useVehicles } from '@/lib/queries';
-import { saveLog } from '@/lib/saveLog';
+import { useServiceJobMap, useServiceTypes, useVehicles } from '@/lib/queries';
+import { newLogId } from '@/lib/saveLog';
+import { saveVisit } from '@/lib/saveVisit';
 import { supabase } from '@/lib/supabase';
+import { buildJobs, fromVoiceCard, groupCards } from '@/lib/visitDraft';
 import { useColors } from '@/lib/theme';
 import { useLogDraft } from '@/stores/logDraft';
 import { dropVoice } from '@/lib/voiceSend';
@@ -33,6 +36,9 @@ export default function ReviewAll() {
   const { transcript, records, update, remove } = useVoiceBatch();
   const vehicles = useVehicles().data ?? [];
   const types = useServiceTypes().data ?? [];
+  const jobMap = useServiceJobMap();
+  const catalog = useCatalog();
+  const clientIds = useRef(new Map<string, string>()); // one id per visit, kept across retries, so a retry can't save it twice
   const [understood] = useState(records.length > 0); // Q63: nothing understood vs Q62: the user removed every card
   const [editing, setEditing] = useState<string | null>(null); // the odometer card being typed into
   const [partial, setPartial] = useState<{ saved: number; total: number } | null>(null);
@@ -76,10 +82,14 @@ export default function ReviewAll() {
     return null;
   };
   const blocked = records.map(problem).find(Boolean);
+  // A card's service is matched to a catalog job through the map: wait for both, or every card would be saved as a custom job.
+  const mapping = !!jobMap.data && catalog.ready && types.length > 0;
+  const { load } = catalog;
+  useEffect(() => { load(); }, [load]);
 
   const edit = (r: BatchRecord) => {
     if (r.kind === 'odometer') return setEditing(editing === r.key ? null : r.key);
-    router.push({ pathname: '/capture', params: { batch: r.key } }); // the quick-add sheet, filled from the card
+    router.push({ pathname: r.kind === 'maintenance' ? '/add-record' : '/capture', params: { batch: r.key } }); // the form, filled from the card
   };
 
   const save = useMutation({
@@ -88,42 +98,51 @@ export default function ReviewAll() {
       const all = useVoiceBatch.getState().records;
       const saved: string[] = [];
       let review = false;
-      for (const r of all) {
+      // Maintenance cards → visits (Q152: one per car, day and workshop), each through save_visit.
+      const visitIds: string[] = [];
+      const cards = all.filter((r): r is Extract<BatchRecord, { kind: 'maintenance' }> => r.kind === 'maintenance');
+      for (const group of groupCards(cards, today)) {
+        const keys = group.map((r) => r.key).join(',');
+        const client_id = clientIds.current.get(keys) ?? newLogId();
+        clientIds.current.set(keys, client_id);
+        const kms = group.map((r) => r.odometer).filter((x): x is number => x != null);
         try {
-          if (r.kind === 'maintenance') {
-            const log = await saveLog({
-              vehicleId: r.vehicleId,
-              serviceTypeId: typeOf(r)?.id ?? null,
-              title: title(r),
-              odometer: r.odometer,
-              cost: r.cost,
-              serviceDate: r.date ?? today,
-              location: r.location,
-              notes: r.notes,
+          visitIds.push(
+            await saveVisit({
+              client_id,
               source: 'voice',
-              transcript,
-              parts: r.parts,
-              intervalKm: r.intervalKm,
-              intervalMonths: r.intervalMonths,
-              details: r.details,
-              photoUri: r.photoUri,
-            });
-            review ||= log.status === 'needs_review';
-          } else {
-            const { error } =
-              r.kind === 'expense'
-                ? await supabase.from('expenses').insert({
-                    vehicle_id: r.vehicleId,
-                    category: r.category!,
-                    amount: r.amount!,
-                    expense_date: r.date ?? today,
-                    description: r.place || null,
-                    liters: r.liters,
-                    odometer_reading: r.odometer,
-                  })
-                : await supabase.from('vehicles').update({ current_odometer: r.reading }).eq('id', r.vehicleId);
-            if (error) throw error;
-          }
+              vehicle_id: group[0].vehicleId,
+              visit_date: group[0].date ?? today,
+              odometer: kms.length ? Math.max(...kms) : null,
+              workshop_name: group[0].location,
+              workshop_phone: '',
+              notes: group.map((r) => r.notes).filter(Boolean).join('\n'),
+              photoUri: group.find((r) => r.photoUri)?.photoUri ?? null,
+              jobs: buildJobs(group.flatMap((r) => r.jobs ?? [fromVoiceCard(r, r.key, types, jobMap.data ?? {}, catalog.jobs)]), arabic),
+            }),
+          );
+          saved.push(...group.map((r) => r.key));
+        } catch {
+          group.forEach((r) => update(r.key, { error: t('capture.batch.cardFailed') }));
+        }
+      }
+      if (visitIds.length) review = !!(await supabase.from('visits').select('id').in('id', visitIds).eq('needs_review', true)).data?.length;
+      for (const r of all) {
+        if (r.kind === 'maintenance') continue;
+        try {
+          const { error } =
+            r.kind === 'expense'
+              ? await supabase.from('expenses').insert({
+                  vehicle_id: r.vehicleId,
+                  category: r.category!,
+                  amount: r.amount!,
+                  expense_date: r.date ?? today,
+                  description: r.place || null,
+                  liters: r.liters,
+                  odometer_reading: r.odometer,
+                })
+              : await supabase.from('vehicles').update({ current_odometer: r.reading }).eq('id', r.vehicleId);
+          if (error) throw error;
           saved.push(r.key);
         } catch {
           update(r.key, { error: t('capture.batch.cardFailed') });
@@ -152,7 +171,7 @@ export default function ReviewAll() {
   const restart = (source: 'voice' | 'manual') => {
     router.back(); // a sheet is closed with back(); this screen sits on the home screen
     if (source === 'voice') return router.push('/capture/voice');
-    router.push({ pathname: '/capture', params: { vehicleId: useLogDraft.getState().vehicleId ?? undefined } });
+    router.push({ pathname: '/add-record', params: { vehicleId: useLogDraft.getState().vehicleId ?? undefined } });
   };
 
   const foundKey = records.length === 1 ? 'logv2.foundOne' : records.length === 2 ? 'logv2.foundTwo' : 'logv2.foundMany';
@@ -230,7 +249,7 @@ export default function ReviewAll() {
               icon={<ArrowRight size={17} color={c.onbtn} strokeWidth={2} style={{ transform: [{ scaleX: arabic ? -1 : 1 }] }} />}
               onPress={() => save.mutate()}
               disabled={!!blocked}
-              loading={save.isPending}
+              loading={save.isPending || (!mapping && !jobMap.isError)}
             />
             <TextLink title={t('logv2.redo')} onPress={() => restart('voice')} />
           </>

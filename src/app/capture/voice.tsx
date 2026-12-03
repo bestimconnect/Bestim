@@ -91,10 +91,10 @@ export default function Voice() {
   const [step, setStep] = useState(0); // processing progress, for the three-step view
   const gone = useRef(false); // the sheet was closed: a late answer is ignored
 
-  // The quick-add sheet is the fallback. A sheet is closed with back(), so go back first, then push it.
+  // The by-hand form is the fallback. A sheet is closed with back(), so go back first, then push it.
   const toManual = (notice?: string) => {
     router.back();
-    router.push({ pathname: '/capture', params: { notice, vehicleId: useLogDraft.getState().vehicleId ?? undefined } });
+    router.push({ pathname: '/add-record', params: { notice, vehicleId: useLogDraft.getState().vehicleId ?? undefined } });
   };
 
   const startDirect = async () => {

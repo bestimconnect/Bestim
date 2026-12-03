@@ -3,16 +3,14 @@ import assert from 'node:assert/strict';
 
 import { expenseChip, isFresh, topChips } from './quickAdd.ts';
 
-const defaults = ['oil', 'x:fuel', 'x:wash', 'tyres', 'brakes', 'battery'];
-const log = (service_type_id: string | null) => ({ service_type_id });
+const defaults = ['x:fuel', 'x:wash', 'x:parking', 'x:tolls', 'x:insurance', 'x:license', 'x:other'];
 const cost = (category: string, from_log = false) => ({ category, from_log });
 
-assert.deepEqual(topChips([], [], defaults), defaults); // a new owner gets the defaults
-// Most used first, no duplicates, cut at 6.
-assert.deepEqual(topChips([log('belt'), log('brakes'), log('belt')], [cost('fuel'), cost('fuel'), cost('fuel')], defaults), ['x:fuel', 'belt', 'brakes', 'oil', 'x:wash', 'tyres']);
-assert.deepEqual(topChips([log('belt'), log('filter')], [], defaults), ['belt', 'filter', 'oil', 'x:fuel', 'x:wash', 'tyres']); // ties: first seen first
-// A log's own cost and an empty service don't count as running costs / services.
-assert.deepEqual(topChips([log(null)], [cost('maintenance'), cost('wash', true)], defaults), defaults);
+assert.deepEqual(topChips([], defaults), defaults.slice(0, 6)); // a new owner gets the defaults, cut at 6
+// Most used first, no duplicates.
+assert.deepEqual(topChips([cost('tolls'), cost('parking'), cost('tolls')], defaults), ['x:tolls', 'x:parking', 'x:fuel', 'x:wash', 'x:insurance', 'x:license']); // ties: first seen first
+// A service's own cost doesn't count as a running cost.
+assert.deepEqual(topChips([cost('maintenance'), cost('wash', true)], defaults), defaults.slice(0, 6));
 assert.equal(expenseChip('fuel'), 'x:fuel');
 // 24-hour edit window.
 const now = Date.parse('2026-10-12T12:00:00Z');

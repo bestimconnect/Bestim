@@ -10,9 +10,9 @@ import { toastError } from '@/components/Toast';
 import { Button, Stepper, Text, Toggle } from '@/components/ui';
 import { errorText } from '@/lib/errors';
 import { lifeFraction } from '@/lib/parts';
-import type { Part } from '@/lib/queries';
+import { useCarParts, useServiceJobMap, useVehicle, type Part } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
-import { openCapture } from '@/lib/reading';
+import { openManual } from '@/lib/reading';
 import { snoozePart } from '@/lib/snooze';
 import { supabase } from '@/lib/supabase';
 import { BottomSheet } from './BottomSheet';
@@ -26,6 +26,13 @@ export const partIntervals = (p: Part) => ({
   km: p.log.interval_km ?? p.serviceType.default_interval_km,
   months: p.log.interval_months ?? p.serviceType.default_interval_months,
 });
+// The sheet still gets a v1 part (Timeline moves in BUG-006): its tracked item is found through service_type_job_map.
+function useTrackedId(vehicleId: string, serviceTypeId: string | undefined) {
+  const map = useServiceJobMap().data;
+  const parts = useCarParts(useVehicle(vehicleId).vehicle).parts;
+  const job = serviceTypeId ? map?.[serviceTypeId] : undefined;
+  return parts.find((x) => job && x.jobTypeId === job)?.id;
+}
 const toneOf = (s: Part['status']) => (s.state === 'overdue' ? 'late' : s.state === 'soon' ? 'soon' : 'ok') as 'ok' | 'soon' | 'late';
 
 /** The Item sheet (design `it`) and its Edit schedule sheet (`es`), opened from a Coming-up row. */
@@ -37,6 +44,7 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
   if (part && part !== last) setLast(part);
   const p = part ?? last;
   const pref = usePref(vehicleId, p?.serviceType.id ?? '');
+  const trackedId = useTrackedId(vehicleId, p?.serviceType.id);
   const close = () => { setEditing(false); onClose(); };
   if (!p) return null;
   const st = p.serviceType;
@@ -49,7 +57,7 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
   return (
     <BottomSheet open={!!part} onClose={close}>
       {editing ? (
-        <Schedule part={p} vehicleId={vehicleId} name={name} unit={unit} onDone={close} onBack={() => setEditing(false)} />
+        <Schedule part={p} trackedId={trackedId} vehicleId={vehicleId} name={name} unit={unit} onDone={close} onBack={() => setEditing(false)} />
       ) : (
         <>
           <View className="flex-row items-center gap-3">
@@ -72,7 +80,7 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
             <Text variant="caption" className="text-muted">{t('tl.last')}</Text>
             <Text variant="label" className="font-normal">{[p.log.odometer_reading != null ? `${n(p.log.odometer_reading)} ${unit}` : null, fmt(p.log.service_date)].filter(Boolean).join(' · ')}</Text>
           </View>
-          <Button title={t('tl.markDone')} onPress={() => { close(); openCapture({ vehicleId, serviceTypeId: st.id }); }} />
+          <Button title={t('tl.markDone')} onPress={() => { close(); openManual(trackedId ? { vehicleId, trackedId } : { vehicleId, serviceTypeId: st.id }); }} />
           <View className="flex-row gap-2.5">
             <Button className="flex-1" variant="soft" size="sm" title={t('tl.snooze')} loading={busy} onPress={async () => { setBusy(true); if (await snoozePart(vehicleId, st.id, name, false)) close(); setBusy(false); }} />
             <Button className="flex-[1.3]" variant="soft" size="sm" title={t('tl.edit')} onPress={() => setEditing(true)} />
@@ -83,7 +91,7 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
   );
 }
 
-function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part; vehicleId: string; name: string; unit: string; onDone: () => void; onBack: () => void }) {
+function Schedule({ part, trackedId, vehicleId, name, unit, onDone, onBack }: { part: Part; trackedId: string | undefined; vehicleId: string; name: string; unit: string; onDone: () => void; onBack: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const cur = partIntervals(part);
@@ -99,18 +107,9 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
     const changes: { interval_km?: number; interval_months?: number } = {};
     if (km !== cur.km) changes.interval_km = km;
     if (months !== cur.months) changes.interval_months = months;
-    let error = null;
-    if (Object.keys(changes).length) {
-      // A km change after the first 24 hours needs a reason (the database keeps the original): the reason is the schedule change itself.
-      const direct = await supabase.from('maintenance_logs').update(changes).eq('id', part.log.id);
-      error = direct.error;
-      if (error?.message.includes('needs_reason')) {
-        const { interval_months, ...rest } = changes;
-        const fixed = await supabase.rpc('correct_log', { log_id: part.log.id, changes: Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, String(v)])), reason: t('tl.scheduleReason') });
-        error = fixed.error;
-        if (!error && interval_months != null) error = (await supabase.from('maintenance_logs').update({ interval_months }).eq('id', part.log.id)).error;
-      }
-    }
+    // This car's interval for the part lives on its tracked item (no 24-hour rule: a schedule is a setting, not history).
+    let error: { message: string } | null = null;
+    if (Object.keys(changes).length) error = trackedId ? (await supabase.from('tracked_items').update(changes).eq('id', trackedId)).error : { message: t('tl.saveFailed') };
     setBusy(false);
     if (error) return toastError(errorText(error));
     refreshRecords(qc);

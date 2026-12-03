@@ -35,6 +35,7 @@ const keepFailed = {
   },
 };
 export const SAVE_KEYS = new Set<string>([SAVE_LOG_KEY[0], SAVE_VISIT_KEY[0]]);
+// Nothing enqueues saveLog any more: this default only sends logs queued offline by the previous version (the database copies them to visits).
 queryClient.setMutationDefaults(SAVE_LOG_KEY, {
   ...keepFailed,
   mutationFn: saveLog,

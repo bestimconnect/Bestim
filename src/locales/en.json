@@ -508,7 +508,6 @@
     "months": "months",
     "save": "Save",
     "saveFailed": "We couldn't save the schedule. Try again.",
-    "scheduleReason": "Schedule changed",
     "life": "{{name}} life",
     "lastChange": "Last change",
     "nextChange": "Next change",
