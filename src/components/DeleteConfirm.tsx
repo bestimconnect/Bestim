@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { showUpgrade, useLock } from '@/lib/entitlements';
 import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -36,6 +36,8 @@ export function DeleteConfirm({ header, title, name, body, keep, error, confirmL
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <PageHeader title={header} />
+      {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="grow gap-4 px-6 pb-4 pt-6" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View className="items-center"><IconTile icon={Trash2} tone="blush" size={72} color={c.danger} /></View>
         <Text variant="title" className="text-center">{title}</Text>
@@ -49,6 +51,7 @@ export function DeleteConfirm({ header, title, name, body, keep, error, confirmL
         {exportable ? <Button title={t('feedback.delete.export')} variant="soft" onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push(vehicleId ? { pathname: '/account/export', params: { vehicleId } } : '/account/export'))} /> : null}
         <Button title={keep} variant="link" onPress={router.back} />
       </FooterBar>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

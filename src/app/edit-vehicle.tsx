@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -41,6 +41,8 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <Header title={t('plate.edit')} sub={vehicleName(vehicle)} />
+      {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Section title={t('plate.label')} />
         <Card className="gap-4 p-4">
@@ -58,6 +60,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
         <Button title={t('plate.save')} onPress={save} loading={saving} disabled={!vinOk(vin)} />
         <Button title={t('vehicles.deleteCar')} variant="ghost" onPress={() => router.push({ pathname: '/delete-vehicle', params: { vehicleId: vehicle.id } })} />
       </FooterBar>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

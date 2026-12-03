@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Camera } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -56,6 +56,8 @@ export default function EditProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <PageHeader title={t('account.edit.header')} />
+      {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="gap-5 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View className="items-center gap-2.5 pt-3">
           <PressableScale accessibilityRole="button" accessibilityLabel={t('account.photo.title')} onPress={photoMenu}>
@@ -84,6 +86,7 @@ export default function EditProfileScreen() {
       <FooterBar>
         <Button title={t('account.edit.save')} onPress={save} loading={saving} disabled={!dirty || !name} />
       </FooterBar>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

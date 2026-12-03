@@ -2,7 +2,7 @@ import { useRefresh } from '@/components/Refresh';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Car, Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { I18nManager, ScrollView, Share, View } from 'react-native';
+import { I18nManager, KeyboardAvoidingView, ScrollView, Share, View } from 'react-native';
 
 import { pickVehicle } from '@/lib/sheet';
 import QRCode from 'react-native-qrcode-svg';
@@ -74,6 +74,8 @@ export default function ShareScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <PageHeader title={t('share.buyerTitle')} sub={t('account.shareSub')} />
+      {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView refreshControl={refresh} className="flex-1" contentContainerClassName="gap-5 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>
         <Choice<Mode> className="bg-line" value={mode} onChange={setMode} options={[{ value: 'qr', label: t('share.qr') }, { value: 'link', label: t('share.linkTab') }]} />
         <View className="gap-3">
@@ -124,6 +126,7 @@ export default function ShareScreen() {
           <Button title={link ? t('share.send') : t('share.prepare')} loading={busy} disabled={!vehicle || !logs.isSuccess} onPress={link ? send : prepare} />
         )}
       </FooterBar>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
