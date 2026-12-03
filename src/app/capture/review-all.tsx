@@ -13,6 +13,7 @@ import { PartArt } from '@/components/PartArt';
 import { TextLink } from '@/components/VoiceSheet';
 import { Button, Card, Field, IconTile, Note, Text } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
+import { clean } from '@/lib/numberInput';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useServiceJobMap, useServiceTypes, useVehicles } from '@/lib/queries';
 import { newLogId } from '@/lib/saveLog';
@@ -221,7 +222,7 @@ export default function ReviewAll() {
                 <Field
                   label={t('capture.batch.odometerTitle')}
                   value={r.reading ? String(r.reading) : ''}
-                  onChangeText={(v) => update(r.key, { reading: Number(v.replace(/\D/g, '')) || 0, error: undefined })}
+                  onChangeText={(v) => update(r.key, { reading: Number(clean(v)) || 0, error: undefined })}
                   keyboardType="number-pad"
                   autoFocus
                 />
