@@ -39,14 +39,14 @@ queryClient.setMutationDefaults(SAVE_LOG_KEY, {
   ...keepFailed,
   mutationFn: saveLog,
   onSuccess: () => {
-    for (const key of ['vehicles', 'logs', 'expenses']) queryClient.invalidateQueries({ queryKey: [key] });
+    for (const key of ['vehicles', 'logs', 'expenses', 'visits', 'parts']) queryClient.invalidateQueries({ queryKey: [key] });
   },
 });
 queryClient.setMutationDefaults(SAVE_VISIT_KEY, {
   ...keepFailed,
   mutationFn: saveVisit,
   onSuccess: () => {
-    for (const key of ['vehicles', 'logs', 'expenses', 'visits', 'tracked']) queryClient.invalidateQueries({ queryKey: [key] });
+    for (const key of ['vehicles', 'logs', 'expenses', 'visits', 'tracked', 'parts']) queryClient.invalidateQueries({ queryKey: [key] });
   },
 });
 // Bump the key's version whenever a query's data shape changes, so an old cached shape is never read back.

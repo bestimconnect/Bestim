@@ -132,7 +132,7 @@ export default function ReviewAll() {
       return { saved, total: all.length, review, vehicleId: all[0].vehicleId };
     },
     onSuccess: async ({ saved, total, review, vehicleId }) => {
-      for (const key of ['vehicles', 'logs', 'expenses']) queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of ['vehicles', 'logs', 'expenses', 'visits', 'parts']) queryClient.invalidateQueries({ queryKey: [key] });
       const queued = useVoiceBatch.getState().queueId;
       if (queued && saved.length) dropVoice(queued); // Q93: a recording from the offline queue is done once saved
       if (saved.length < total) {

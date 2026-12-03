@@ -5,7 +5,7 @@ import { useSettings } from '@/stores/settingsStore';
 import type { Tables } from '@/types/database';
 
 import i18n from './i18n';
-import { latestPerType, partStatus, type PartStatus, type Unit } from './parts';
+import { buildParts, latestPerType, partStatus, type PartStatus, type TrackedRow, type Unit } from './parts';
 import { useSession } from './session';
 import { supabase } from './supabase';
 
@@ -229,6 +229,57 @@ export function useVehicleParts(vehicle: Vehicle | null | undefined) {
     }
   parts.sort((a, b) => a.status.urgency - b.status.urgency);
   return { ...logs, parts };
+}
+
+/**
+ * The car's parts from its tracked items (v2, docs/RECORD-BOOK-V2-DESIGN.md 3.11), most urgent first. Same return shape as
+ * useVehicleParts. The status is computed here, from the car's current reading, so a new reading shows at once and offline.
+ * Key ['parts', userId, vehicleId]: a save or delete refreshes it (refreshRecords, the saveVisit default).
+ */
+export function useCarParts(vehicle: Vehicle | null | undefined) {
+  const userId = useSession()?.user.id;
+  const rows = useQuery({
+    queryKey: ['parts', userId, vehicle?.id],
+    enabled: !!vehicle,
+    queryFn: async (): Promise<TrackedRow[]> => {
+      const { data, error } = await supabase
+        .from('tracked_items')
+        .select(
+          'id, job_type_id, interval_km, interval_months, last_done_km, last_done_date, last_done_visit_id, snoozed_until, job_types(name_en, name_ar, system_id, default_interval_km, default_interval_months, systems(health_weight), service_type_job_map(service_types(name_en, sort))), catalog_items(name_en, name_ar, system_id, systems(health_weight))',
+        )
+        .eq('vehicle_id', vehicle!.id);
+      if (error) throw error;
+      return data;
+    },
+  });
+  return { ...rows, parts: vehicle && rows.data ? buildParts(vehicle, rows.data) : [] };
+}
+
+/** One visit with its jobs and line items, by id (any of the user's cars; RLS hides deleted ones). */
+export function useVisit(id: string | undefined) {
+  const userId = useSession()?.user.id;
+  return useQuery({
+    queryKey: ['visits', userId, 'one', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('visits').select('*, jobs(*, line_items(*))').eq('id', id!).single();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Old service type id → catalog job id (service_type_job_map): voice output and old links name a service type. Plain object (persisted as JSON). */
+export function useServiceJobMap() {
+  return useQuery({
+    queryKey: ['service-job-map'],
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('service_type_job_map').select('service_type_id, job_type_id');
+      if (error) throw error;
+      return Object.fromEntries(data.map((r) => [r.service_type_id, r.job_type_id])) as Record<string, string>;
+    },
+  });
 }
 
 /** Soon/overdue parts that aren't snoozed: Home "today's priority", 09 overview, 21 "needs attention". */
