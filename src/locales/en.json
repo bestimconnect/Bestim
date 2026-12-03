@@ -1494,6 +1494,7 @@
     "another": "Add another job",
     "suggested": "Suggested items",
     "phone": "Workshop phone",
+    "phoneMax": "A phone number can be up to {{n}} characters",
     "notes": "Notes",
     "receipt": "Add receipt photo",
     "receiptDone": "Receipt added",

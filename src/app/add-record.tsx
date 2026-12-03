@@ -205,6 +205,7 @@ export default function AddRecordScreen() {
     });
 
   // ── save ──
+  // Field limits match the visits table check (v2_services_schema): workshop 200, phone 30, notes 2000 (BUG-013).
   const submit = async () => {
     if (!vehicleId) return askForCar();
     if (!jobs.length || busy) return;
@@ -373,8 +374,8 @@ export default function AddRecordScreen() {
               </View>
             </View>
           ) : null}
-          <Field label={t('add.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-          <Field label={t('add.notes')} value={notes} onChangeText={setNotes} multiline />
+          <Field label={t('add.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={30} error={phone.length >= 30 ? t('add.phoneMax', { n: 30 }) : undefined} />
+          <Field label={t('add.notes')} value={notes} onChangeText={setNotes} multiline maxLength={2000} />
           <Chip icon={Camera} label={photoUri ? t('add.receiptDone') : t('add.receipt')} selected={!!photoUri} onPress={async () => { const u = await pickPhoto(); if (u) setPhotoUri(u); }} />
           {reasonField}
           {error ? <Text variant="caption" className="text-danger">{error}</Text> : null}
@@ -418,7 +419,7 @@ export default function AddRecordScreen() {
           </View>
         </Card>
         <Field label={`${t('add.odometer')} (${unit})`} value={km} onChangeText={(v) => setKm(clean(v))} keyboardType="number-pad" />
-        <Field label={t('add.workshop')} value={workshop} onChangeText={setWorkshop} />
+        <Field label={t('add.workshop')} value={workshop} onChangeText={setWorkshop} maxLength={200} />
         <View className="flex-row flex-wrap gap-2 pt-1">
           <Chip label={t('add.details')} onPress={() => setStep('details')} />
           <Chip label={t('add.another')} icon={Plus} onPress={() => { setQ(''); setStep('find'); }} />
