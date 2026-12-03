@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { showUpgrade, useLock } from '@/lib/entitlements';
 import { Download, TriangleAlert, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
@@ -16,6 +17,7 @@ import { Field, Note, PressableScale, Text } from '@/components/ui';
 // The screen 46 layout. The root gate lands on Welcome after signOut().
 export default function DeleteAccount() {
   const { t } = useTranslation();
+  const exp = useLock('export');
   const c = useColors();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -61,7 +63,7 @@ export default function DeleteAccount() {
             </View>
           ))}
         </View>
-        <PressableScale accessibilityRole="button" onPress={() => router.push('/account/export')} className="flex-row items-center gap-[13px] rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
+        <PressableScale accessibilityRole="button" onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push('/account/export'))} className="flex-row items-center gap-[13px] rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
           <View className="h-11 w-11 items-center justify-center rounded-full bg-paper"><Download size={20} color={c.muted} strokeWidth={1.7} /></View>
           <Text variant="label" style={{ fontSize: 14 }}>{t('feedback.delete.export')}</Text>
         </PressableScale>

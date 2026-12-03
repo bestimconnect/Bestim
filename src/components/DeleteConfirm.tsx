@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { showUpgrade, useLock } from '@/lib/entitlements';
 import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -15,6 +16,7 @@ type Props = { header: string; title: string; name?: string; body: string; keep:
 
 export function DeleteConfirm({ header, title, name, body, keep, error, confirmLabel, word, exportable = true, vehicleId, onDelete }: Props) {
   const { t } = useTranslation();
+  const exp = useLock('export'); // Basic can't export: show the Pro sheet, not a form that fails (UX #69)
   const c = useColors();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -44,7 +46,7 @@ export function DeleteConfirm({ header, title, name, body, keep, error, confirmL
       </ScrollView>
       <FooterBar inset={false}>
         <Button title={t('feedback.delete.now')} variant="danger" loading={busy} disabled={!match} onPress={run} />
-        {exportable ? <Button title={t('feedback.delete.export')} variant="soft" onPress={() => router.push(vehicleId ? { pathname: '/account/export', params: { vehicleId } } : '/account/export')} /> : null}
+        {exportable ? <Button title={t('feedback.delete.export')} variant="soft" onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push(vehicleId ? { pathname: '/account/export', params: { vehicleId } } : '/account/export'))} /> : null}
         <Button title={keep} variant="link" onPress={router.back} />
       </FooterBar>
     </SafeAreaView>

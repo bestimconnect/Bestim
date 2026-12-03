@@ -24,6 +24,7 @@ export default function PassportScreen() {
   const { parts } = useCarParts(vehicle);
   const health = carHealth(parts);
   const shr = useLock('share_history');
+  const exp = useLock('export');
   const receipts = logs.filter((l) => l.photos?.length).length; // a record with a receipt photo counts as documented
   const own = logs.length - receipts;
   const bars = [
@@ -83,7 +84,7 @@ export default function PassportScreen() {
       </ScrollView>
       {shr.hidden ? null : (
         <View className="flex-row gap-3 px-6 pb-3 pt-3">
-          <Button variant="secondary" title="PDF" className="w-[84px]" onPress={() => router.push(vehicle ? { pathname: '/account/export', params: { vehicleId: vehicle.id } } : '/account/export')} />
+          <Button variant="secondary" title="PDF" className="w-[84px]" onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push(vehicle ? { pathname: '/account/export', params: { vehicleId: vehicle.id } } : '/account/export'))} />
           <Button className="flex-1" title={t('passport.share')} icon={<Share2 size={20} color={c.onbtn} />} onPress={() => (shr.locked ? showUpgrade('feature', shr.ent, null, 'share_history') : router.push({ pathname: '/account/share', params: { id } }))} />
         </View>
       )}
