@@ -152,7 +152,10 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
               {parts.length ? (
                 <Card tone={nextKm != null && nextKm <= 1000 ? 'amber' : 'white'} className="flex-1 justify-between gap-3 px-4 py-4">
                   <TileHead icon={Wrench} label={t('home.nextService')} />
-                  <Num value={nextKm != null ? fmt(nextKm) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
+                  <View className="flex-row flex-wrap items-baseline gap-x-1.5">
+                    {nextKm != null && nextKm < 0 ? <Text variant="label" className="text-late">{t('tl.overdue')}</Text> : null}
+                    <Num value={nextKm != null ? fmt(Math.abs(nextKm)) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
+                  </View>
                 </Card>
               ) : null}
               {/* No flex-1 wrapper or per-car remount here: on Android the re-keyed entering animation left this tile at 0 height

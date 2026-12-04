@@ -132,14 +132,17 @@ export default function TimelineScreen() {
   const review = (logs.data ?? []).find((l) => l.needs_review);
 
   // Coming up: overdue, due soon (this month), the rest. Flow 8 "all clear": nothing overdue or soon.
-  const clear = parts.length > 0 && parts.every((x) => x.status.state === 'ok');
+  // Q178: a snoozed part sits in its own "مؤجّلة" group, not under overdue.
+  const clear = parts.length > 0 && parts.every((x) => x.status.state === 'ok' || x.snoozedUntil);
   const due: [string, Part[]][] = [
-    [t('tl.overdue'), parts.filter((x) => x.status.state === 'overdue')],
-    [t('tl.thisMonth'), parts.filter((x) => x.status.state === 'soon' || (x.status.state === 'ok' && x.status.remainingKm != null && x.status.remainingKm <= prefOf(x).remindKm))],
+    [t('tl.overdue'), parts.filter((x) => x.status.state === 'overdue' && !x.snoozedUntil)],
+    [t('tl.thisMonth'), parts.filter((x) => (x.status.state === 'soon' && !x.snoozedUntil) || (x.status.state === 'ok' && x.status.remainingKm != null && x.status.remainingKm <= prefOf(x).remindKm))],
     [clear ? t('home.clear.next') : t('tl.later'), parts.filter((x) => x.status.state === 'ok' && !(x.status.remainingKm != null && x.status.remainingKm <= prefOf(x).remindKm))],
+    [t('tl.snoozed'), parts.filter((x) => x.status.state !== 'ok' && x.snoozedUntil)],
   ];
   const when = (x: Part) => {
     const s = x.status;
+    if (s.state !== 'ok' && x.snoozedUntil) return t('tl.snoozed');
     if (s.state === 'overdue')
       return s.remainingDays != null && s.remainingDays < 0 ? t('tl.late', { count: -s.remainingDays }) : t('tl.overBy', { n: n(Math.abs(s.remainingKm ?? 0)), u: unit });
     const w = weeksLeft(s, prefOf(x).predict ? perDay : null);
@@ -204,10 +207,10 @@ export default function TimelineScreen() {
                   {list.map((x) => (
                     <Row
                       key={x.id}
-                      leading={<PartArt nameEn={x.art} size={50} state={x.status.state === 'overdue' ? 'late' : x.status.state} />}
+                      leading={<PartArt nameEn={x.art} size={50} state={x.snoozedUntil && x.status.state !== 'ok' ? 'ok' : x.status.state === 'overdue' ? 'late' : x.status.state} />}
                       title={name(x)}
                       sub={dueAt(x)}
-                      aside={<Text variant="caption" className={x.status.state === 'overdue' ? 'text-late' : 'text-muted'} style={{ fontSize: 12 }}>{when(x)}</Text>}
+                      aside={<Text variant="caption" className={x.status.state === 'overdue' && !x.snoozedUntil ? 'text-late' : 'text-muted'} style={{ fontSize: 12 }}>{when(x)}</Text>}
                       onPress={() => setItem(x)}
                     />
                   ))}

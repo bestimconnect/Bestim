@@ -500,6 +500,7 @@
     "type": "Not on our list yet. Type the name and tap it below."
   },
   "tl": {
+    "snoozed": "Snoozed",
     "servicesRow": "Services & parts",
     "up": "Coming up",
     "done": "Done",

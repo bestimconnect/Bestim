@@ -102,6 +102,7 @@ export default function Expenses() {
               canOlder={hasOlder(expenses, key)}
               canNewer={key < keyOf(mode)}
               change={change}
+              bars={scoped.length >= 2}
             />
             <View className="flex-row gap-3">
               <Card className="flex-1 gap-2.5 p-4">
