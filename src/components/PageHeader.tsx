@@ -15,7 +15,7 @@ export function PageHeader({ title, sub, right, back = true }: { title?: string;
   return (
     <View className="min-h-[60px] flex-row items-center gap-3 px-6 pb-2 pt-2">
       {back && router.canGoBack() ? (
-        <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={router.back} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={router.back} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
           <Back size={22} color={c.ink} />
         </PressableScale>
       ) : null}

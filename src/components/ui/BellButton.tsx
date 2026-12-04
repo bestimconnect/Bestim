@@ -18,6 +18,7 @@ export function BellButton({ tone = 'panel' }: { tone?: 'panel' | 'paper' }) {
       accessibilityRole="button"
       accessibilityLabel={unread ? `${t('home.notifications')}, ${t('inbox.unread')}` : t('home.notifications')}
       onPress={() => router.push('/notifications')}
+      hitSlop={5}
       className={`h-11 w-11 items-center justify-center rounded-full ${paper ? 'border border-[#1018140D] bg-white' : 'bg-[#FFFFFF26]'}`}
       style={paper ? { boxShadow: shadows.lift } : undefined}>
       <Bell size={20} color={paper ? c.ink : c.onpanel} />

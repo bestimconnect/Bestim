@@ -52,7 +52,7 @@ function Details() {
   if (!vehicle)
     return (
       <View className="flex-1 px-6" style={{ paddingTop: insets.top + 8 }}>
-        <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => closeDetails()} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => closeDetails()} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white">
           {I18nManager.isRTL ? <ChevronRight size={22} color={c.ink} /> : <ChevronLeft size={22} color={c.ink} />}
         </PressableScale>
         {all ? <EmptyState icon={CloudOff} tone="sky" title={t('feedback.error.title')} action={t('feedback.error.retry')} onAction={refetch} /> : <LoadingState />}

@@ -21,7 +21,7 @@ export function TabHeader({ title, allCars, back }: { title: string; allCars?: b
     <View className="gap-3 pt-2">
       <View className="flex-row items-center gap-3">
         {back && router.canGoBack() ? (
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={router.back} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
+          <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={router.back} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
             <Back size={22} color={c.ink} />
           </PressableScale>
         ) : null}
@@ -39,7 +39,7 @@ export function MenuButton() {
   const { t } = useTranslation();
   const profile = useProfile().data;
   return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={t('tabs.menu')} onPress={() => router.push('/account')} className="h-11 w-11 items-center justify-center overflow-hidden rounded-full">
+    <PressableScale accessibilityRole="button" accessibilityLabel={t('tabs.menu')} onPress={() => router.push('/account')} hitSlop={5} className="h-11 w-11 items-center justify-center overflow-hidden rounded-full">
       <Avatar path={profile?.avatar_url} name={profile?.full_name} size={44} />
     </PressableScale>
   );
