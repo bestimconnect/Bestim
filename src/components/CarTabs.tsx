@@ -2,13 +2,13 @@ import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { View } from 'react-native';
-import { ShieldCheck, Trash2 } from 'lucide-react-native';
+import { ShieldCheck } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Num } from '@/components/home/Num';
 import { Ring } from '@/components/Ring';
 import { PlateView } from '@/components/Plate';
-import { Card, Group, Item, Text } from '@/components/ui';
+import { Card, Group, Item, PressableScale, Text } from '@/components/ui';
 import { consumption } from '@/lib/fuel';
 import { carHealth, STATE_COLOR } from '@/lib/health';
 import { useFuelFills, type Part, type Vehicle } from '@/lib/queries';
@@ -74,11 +74,10 @@ export function OverviewTab({ vehicle, parts, unit }: { vehicle: Vehicle; parts:
       <Group>
         <Item icon={ShieldCheck} title={t('passport.title')} subtitle={t('passport.sub')} onPress={() => router.push({ pathname: '/passport' as never, params: { id: vehicle.id } })} />
       </Group>
-      {/* v2: a white card, the label in danger red and a blush circle with the bin, no chevron. */}
-      <Card onPress={() => router.push({ pathname: '/delete-vehicle', params: { vehicleId: vehicle.id } })} accessibilityRole="button" className="min-h-[60px] flex-row items-center gap-3 !rounded-row px-4 py-3">
-        <Text variant="label" className="flex-1 text-danger">{t('vehicles.deleteCar')}</Text>
-        <View className="h-11 w-11 items-center justify-center rounded-full bg-blush"><Trash2 size={18} color={c.danger} strokeWidth={1.8} /></View>
-      </Card>
+      {/* Q177: a quiet red text button at the end of the page, never a big button where "add" usually sits. */}
+      <PressableScale accessibilityRole="button" onPress={() => router.push({ pathname: '/delete-vehicle', params: { vehicleId: vehicle.id } })} className="min-h-[48px] items-center justify-center">
+        <Text variant="label" className="text-danger">{t('vehicles.deleteCar')}</Text>
+      </PressableScale>
     </>
   );
 }

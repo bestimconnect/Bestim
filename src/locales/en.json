@@ -1271,7 +1271,8 @@
       "keep": "Keep car",
       "error": "We couldn't delete the car. Try again.",
       "titleNamed": "Delete {{name}}?",
-      "confirmLabel": "Type the car name to confirm"
+      "confirmLabel": "Type “delete” to confirm",
+      "word": "delete"
     },
     "deleteAccount": {
       "header": "Delete account",
@@ -1288,7 +1289,7 @@
     }
   },
   "toast": {
-    "vehicleDeleted": "Car deleted",
+    "vehicleDeleted": "Car deleted. Bring it back from Recently deleted within 30 days",
     "accountDeleted": "Your account was deleted",
     "photoOffline": "Photos need a connection."
   },

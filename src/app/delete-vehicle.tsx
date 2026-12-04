@@ -34,12 +34,13 @@ export default function DeleteVehicle() {
       header={t('feedback.deleteVehicle.header')}
       title={vehicle ? t('feedback.deleteVehicle.titleNamed', { name: vehicleName(vehicle) }) : t('feedback.deleteVehicle.title')}
       confirmLabel={t('feedback.deleteVehicle.confirmLabel')}
-      word={vehicle?.model ?? ''}
+      word={t('feedback.deleteVehicle.word')} // Q177: the same word as Delete account, not the (often English) model name
       body={t('feedback.deleteVehicle.body')}
       keep={t('feedback.deleteVehicle.keep')}
       error={t('feedback.deleteVehicle.error')}
       vehicleId={vehicleId}
       onDelete={remove}
+      onKeep={() => router.dismissTo({ pathname: '/vehicle/[id]', params: { id: vehicleId } })} // back to the car page, also from Edit car
     />
   );
 }
