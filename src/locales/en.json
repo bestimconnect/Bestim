@@ -1041,7 +1041,9 @@
       "saved": "Saved",
       "failed": "Couldn't save. Try again.",
       "emailNote": "To change your email, contact us",
-      "header": "Profile"
+      "header": "Profile",
+      "saveOffSame": "Change your name to save",
+      "saveOffEmpty": "Type your name first"
     },
     "photo": {
       "title": "Profile photo",

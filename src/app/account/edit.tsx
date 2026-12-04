@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Camera } from 'lucide-react-native';
+import { Camera, Lock } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -11,14 +11,17 @@ import { toast } from '@/components/Toast';
 import { PageHeader } from '@/components/PageHeader';
 import { Button, Field, FooterBar, PressableScale, Text } from '@/components/ui';
 import { DENIED, useAvatarActions } from '@/lib/avatar';
+import { SUPPORT_EMAIL } from '@/lib/links';
 import { useProfile } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 import { sheet, useAskBeforeLeaving } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
 // Edit account info (opened from the Edit button on the driver card, decisions Q130): the name and the photo. Email changes go through sign-in, so it is shown, not edited.
 export default function EditProfileScreen() {
   const { t } = useTranslation();
+  const c = useColors();
   const qc = useQueryClient();
   const session = useSession();
   const userId = session?.user.id;
@@ -79,13 +82,20 @@ export default function EditProfileScreen() {
         <View className="gap-2.5">
           <Field label={t('account.edit.name')} value={draft ?? profile?.full_name ?? ''} onChangeText={setDraft} maxLength={60} autoCapitalize="words" textContentType="name" />
           <View className="gap-1.5">
-            <Field label={t('account.card.email')} value={session?.user.email ?? ''} editable={false} style={{ opacity: 0.65, textAlign: 'left', writingDirection: 'ltr' }} />
-            <Text variant="caption" className="mx-1.5 text-muted">{t('account.edit.emailNote')}</Text>
+            <View>
+              <Field label={t('account.card.email')} value={session?.user.email ?? ''} editable={false} style={{ opacity: 0.65, textAlign: 'left', writingDirection: 'ltr' }} />
+              <View pointerEvents="none" className="absolute bottom-0 end-4 top-0 justify-center">
+                <Lock size={16} color={c.muted} />
+              </View>
+            </View>
+            <Text variant="caption" accessibilityRole="link" className="mx-1.5 py-3 text-teal" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => {})}>{t('account.edit.emailNote')}</Text>
           </View>
         </View>
         {error ? <Text variant="caption" className="text-danger">{error}</Text> : null}
       </ScrollView>
       <FooterBar>
+        {/* Says why Save is off (SC-37). */}
+        {!dirty || !name ? <Text variant="caption" className="text-center text-muted">{t(name ? 'account.edit.saveOffSame' : 'account.edit.saveOffEmpty')}</Text> : null}
         <Button title={t('account.edit.save')} onPress={save} loading={saving} disabled={!dirty || !name} />
       </FooterBar>
       </KeyboardAvoidingView>
