@@ -59,7 +59,12 @@ function Picture({ n, c }: { n: number; c: Colors }) {
       </View>
     );
   if (n === 1) {
-    const rows = [{ name: w('oil'), when: w('in480'), on: 2 }, { name: w('brakes'), when: w('in2100'), on: 6 }, { name: w('tires'), when: w('in6m'), on: 9 }];
+    // Q162: the app's colour rule (green = fine, amber = soon) and one word under each bar.
+    const rows = [
+      { name: w('oil'), when: w('in480'), on: 2, tone: c.soon, word: t('partStatus.soon') },
+      { name: w('brakes'), when: w('in2100'), on: 6, tone: c.ok, word: t('partStatus.ok') },
+      { name: w('tires'), when: w('in6m'), on: 9, tone: c.ok, word: t('partStatus.ok') },
+    ];
     return (
       <View className="w-full gap-3.5">
         {rows.map((r) => (
@@ -69,8 +74,9 @@ function Picture({ n, c }: { n: number; c: Colors }) {
               <Text className="!text-[14px]" style={{ color: c.muted }}>{r.when}</Text>
             </View>
             <View className="flex-row gap-1" style={{ direction: 'ltr' }}>
-              {Array.from({ length: 12 }, (_, q) => <View key={q} className="h-1.5 flex-1 rounded-full" style={{ backgroundColor: q < r.on ? (r.on < 4 ? c.soon : c.ink) : c.tick }} />)}
+              {Array.from({ length: 12 }, (_, q) => <View key={q} className="h-1.5 flex-1 rounded-full" style={{ backgroundColor: q < r.on ? r.tone : c.tick }} />)}
             </View>
+            <Text className="mt-1.5 !text-[13px]" style={{ color: r.tone }}>{r.word}</Text>
           </View>
         ))}
       </View>
@@ -88,8 +94,10 @@ function Picture({ n, c }: { n: number; c: Colors }) {
         <Text variant="number" className="!text-[56px] !leading-[62px]" style={{ color: c.ink }}>92</Text>
         <Text className="!text-[18px]" style={{ color: c.muted }}>/100</Text>
       </View>
-      <View className="h-2 rounded-full" style={{ width: '86%', backgroundColor: c.tick }} />
-      <View className="h-2 rounded-full" style={{ width: '62%', backgroundColor: c.tick }} />
+      <View className="gap-1">
+        <Text className="!text-[15px]" style={{ color: c.ink }}>{w('records')}</Text>
+        <Text className="!text-[14px]" style={{ color: c.muted }}>{w('lastReading')}</Text>
+      </View>
       <Saved label={w('verified')} c={c} />
     </View>
   );
@@ -184,9 +192,12 @@ export default function IntroScreen() {
   const nextLabel = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.max(0, pos.fade.get() - 1)) }));
   const startLabel = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, pos.fade.get() - 1)) }));
   const chrome = useAnimatedStyle(() => ({ opacity: Math.min(1, pos.fade.get() + 1) }));
+  const skip = useAnimatedStyle(() => ({ opacity: Math.min(1, pos.fade.get() + 1, 2 - pos.fade.get()) }));
 
   if (!langPicked) return <Redirect href="/language" />;
+  // Q162: Start opens Create account; Skip and "I have an account" open Sign in.
   const open = () => router.push('/login');
+  const start = () => router.push('/register');
   const safe = Math.max(bottom, 18);
 
   return (
@@ -200,19 +211,19 @@ export default function IntroScreen() {
         </View>
       </GestureDetector>
       {/* Stays still while the slides move; only the button label cross-fades. */}
-      <Animated.View className="absolute" style={[{ top: top + 6, end: 14 }, chrome]}>
+      <Animated.View className="absolute" style={[{ top: top + 6, end: 14, pointerEvents: index === 2 ? 'none' : 'auto' }, skip]} accessibilityElementsHidden={index === 2} importantForAccessibility={index === 2 ? 'no-hide-descendants' : 'auto'}>
         <PressableScale accessibilityRole="button" onPress={open} className="min-h-[48px] justify-center px-2.5">
           <Text className="!text-[15px]" style={{ color: c.ink }}>{t('onboarding.skip')}</Text>
         </PressableScale>
       </Animated.View>
       <Animated.View className="absolute inset-x-6 items-center" style={[{ bottom: safe }, chrome]}>
-        <View accessible accessibilityLabel={t('onboarding.page', { n: index + 1, total: 3 })} className="mb-6 flex-row justify-center gap-[7px]" style={{ direction: 'ltr' }}>
+        <View accessible accessibilityLabel={t('onboarding.page', { n: index + 1, total: 3 })} className="mb-6 flex-row justify-center gap-[7px]">
           {[0, 1, 2].map((i) => <Dot key={i} i={i} pos={pos} c={c} />)}
         </View>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={t(index === 2 ? 'onboarding.start' : 'onboarding.next')}
-          onPress={() => (target.get() >= 2 ? open() : goto(target.get() + 1))}
+          onPress={() => (target.get() >= 2 ? start() : goto(target.get() + 1))}
           className="h-14 w-full items-center justify-center rounded-full"
           style={{ backgroundColor: c.btn }}>
           <Animated.View className="absolute" style={nextLabel}>

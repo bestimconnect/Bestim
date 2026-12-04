@@ -249,6 +249,8 @@
       "ready": "Ready to sell",
       "verified": "Verified",
       "passport": "Car passport",
+      "records": "12 service records",
+      "lastReading": "Odometer updated yesterday",
       "have": "I have an account",
       "slides": [
         {
