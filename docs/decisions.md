@@ -1575,3 +1575,7 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 ### Q180 — Reset email says to open it on the phone (PM decision, 2026-12-04; UX #19)
 - **Decision:** The reset-password email (Arabic and English) adds one line: "افتح الرابط من نفس الموبايل اللي طلبت منه". No code switch.
 - **Why:** The link only works on the same phone; a one-line note is far smaller than changing to 6-digit codes.
+
+### Q181 — Recording a record: category-first steps, a receipt, and a "تم" stamp (Shady, 2026-12-04; Phase 6B)
+- **Decision:** Manual service entry becomes four calm steps (what → how much → when and odometer → who and where). "What" starts from the car's 16 systems as pictures, then the system's services or its parts tree (sub-system → group → part), with due parts on top and one search over everything. Every save (manual, voice, expense) ends on a printed receipt with a green "تم" stamp and what changed for the car. Old records (visits and plain expenses) open as that receipt. The duplicate + on the Expenses tab is removed (the nav-bar + covers it). This replaces Q98's "no success screen for hand entry". Design: https://claude.ai/artifact/RqbXzK3DSpXrRdDGCxUwnn
+- **Why:** The old form was text-only and felt like paperwork; with 2,047 parts and 229 services a flat list can't work, and a reward at the end shows the record mattered.
