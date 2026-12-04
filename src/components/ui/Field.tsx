@@ -3,7 +3,6 @@ import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { KEYBOARD_DONE_ID } from '../KeyboardDone';
 import { shadows, useColors } from '@/lib/theme';
 import { Text } from './Text';
 
@@ -29,7 +28,6 @@ export const Field = forwardRef<TextInput, Props>(function Field({ label, error,
         <TextInput
           ref={input}
           accessibilityLabel={label}
-          inputAccessoryViewID={KEYBOARD_DONE_ID}
           returnKeyType={rest.multiline ? undefined : 'done'}
           placeholderTextColor={c.muted}
           className="p-0 text-ink"

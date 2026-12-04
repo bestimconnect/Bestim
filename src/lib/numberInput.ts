@@ -38,11 +38,18 @@ export const num = (s: string) => Number(onePoint(s.replace(/[٠-٩]/g, (d) => S
 /** No phone-number or one-time-code suggestion over a number keyboard (#83, C#6). */
 export const noAutofill = { autoComplete: 'off', textContentType: 'none' } as const;
 
+/** The word on the iPhone number-pad toolbar (set from i18n, so this file stays loadable by the plain-node checks). */
+let doneLabel = 'Done';
+export const setDoneLabel = (s: string) => { doneLabel = s; };
+
 /** The props of a number field: grouped while typing, cleaned and capped, no autofill. `set` gets the clean value (no grouping commas). */
 export const numField = (value: string, set: (v: string) => void, kind: NumKind = 'reading') =>
   ({
     value: shown(value),
     onChangeText: (v: string) => set(clean(v, kind, value)),
     keyboardType: kind === 'reading' ? 'number-pad' : 'decimal-pad',
+    // Number pads have no return key: with returnKeyType iOS adds its own Done toolbar to each field (P8-I08).
+    returnKeyType: 'done',
+    inputAccessoryViewButtonLabel: doneLabel,
     ...noAutofill,
   }) as const;

@@ -5,7 +5,6 @@ import { I18nManager, KeyboardAvoidingView, Platform, Pressable, ScrollView, Tex
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
 import { PressableScale, Text } from '@/components/ui';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -64,7 +63,6 @@ export const AuthField = forwardRef<TextInput, FieldProps>(function AuthField({ 
         <TextInput
           ref={input}
           accessibilityLabel={label}
-          inputAccessoryViewID={KEYBOARD_DONE_ID}
           returnKeyType="done"
           placeholderTextColor={c.muted}
           className="flex-1 p-0 text-ink"

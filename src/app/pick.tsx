@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/EmptyState';
-import { KeyboardDone } from '@/components/KeyboardDone';
 import { Field, Item, Text } from '@/components/ui';
 import { PageHeader } from '@/components/PageHeader';
 import { fold, matches } from '@/lib/search';
@@ -64,7 +63,6 @@ export default function Pick() {
           }
         />
       </View>
-      <KeyboardDone />
     </SafeAreaView>
   );
 }

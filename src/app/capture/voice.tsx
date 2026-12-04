@@ -18,7 +18,6 @@ import { Linking, Platform, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
-import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
 import { SheetBody, StopButton, TextLink, VoiceAsk, VoiceBlocked, VoiceIdle, VoiceNotHeard, VoiceUnderstanding } from '@/components/VoiceSheet';
 import { Text } from '@/components/ui';
 import { showUpgrade } from '@/lib/entitlements';
@@ -341,7 +340,6 @@ export default function Voice() {
           onChangeText={say}
           multiline
           placeholder={t('capture.voice.typeHint')}
-          inputAccessoryViewID={KEYBOARD_DONE_ID}
           placeholderTextColor={c.muted}
           className="min-h-[80px] rounded-field bg-paper p-4 text-body text-ink"
           style={{ textAlign: i18n.dir() === 'rtl' ? 'right' : 'left' }}

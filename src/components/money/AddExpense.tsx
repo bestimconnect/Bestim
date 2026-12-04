@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 import { Platform, ScrollView, TextInput, UIManager, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { KEYBOARD_DONE_ID, KeyboardDone } from '@/components/KeyboardDone';
 import { toast } from '@/components/Toast';
 import { PartArt } from '@/components/PartArt';
 import { Button, Chip, Field, Note, PressableScale, Progress, Text, ToggleRow, useSheetBottom } from '@/components/ui';
@@ -253,7 +252,6 @@ export function AddExpense() {
         <TextInput
           {...numField(amount, setAmount, 'money')}
           returnKeyType="done"
-          inputAccessoryViewID={KEYBOARD_DONE_ID}
           placeholder="0"
           placeholderTextColor={c.tick}
           autoFocus={!editing}
@@ -315,7 +313,6 @@ export function AddExpense() {
       ) : null}
       </>
       ) : null}
-      <KeyboardDone />
     </ScrollView>
   );
 }

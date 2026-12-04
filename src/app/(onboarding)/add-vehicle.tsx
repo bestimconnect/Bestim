@@ -13,7 +13,6 @@ import { noAutofill } from '@/lib/numberInput';
 import { ColorPicker } from '@/components/ColorPicker';
 import { PlateField, joinPlate } from '@/components/Plate';
 import { OdometerScanner } from '@/components/OdometerScanner';
-import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
 import { OdometerRuler } from '@/components/OdometerRuler';
 import { RollingNumber } from '@/components/RollingNumber';
 import { toast } from '@/components/Toast';
@@ -296,7 +295,7 @@ export default function AddVehicleInfoScreen() {
                       keyboardType="number-pad"
                       {...noAutofill}
                       returnKeyType="done"
-                      inputAccessoryViewID={KEYBOARD_DONE_ID}
+                      inputAccessoryViewButtonLabel={t('common.done')}
                       maxLength={7}
                       className="h-[68px] p-0"
                       style={{ fontFamily: 'Poppins_300Light', fontSize: 54, textAlign: 'center', color: c.ink, width: 250, fontVariant: ['tabular-nums'] }}

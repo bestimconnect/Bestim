@@ -16,7 +16,6 @@ import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 
-import { KeyboardDone } from '@/components/KeyboardDone';
 import { SplashOverlay } from '@/components/SplashOverlay';
 import { Toast } from '@/components/Toast';
 import { UpdateGate } from '@/components/UpdateGate';
@@ -192,7 +191,6 @@ function App() {
         <Stack.Screen name="pick" options={{ presentation: 'modal' }} />
         <Stack.Screen name="notify-permission" options={{ presentation: 'modal' }} />
       </Stack>
-      <KeyboardDone />
       <Toast />
       {splashDone ? <UpdateGate /> : <SplashOverlay onDone={endSplash} />}
     </View>

@@ -10,6 +10,7 @@ import * as Updates from 'expo-updates';
 import ar from '@/locales/ar.json';
 import en from '@/locales/en.json';
 import { useSettings, type Language } from '@/stores/settingsStore';
+import { setDoneLabel } from './numberInput';
 
 i18n.use(initReactI18next).init({
   resources: { ar: { common: ar }, en: { common: en } },
@@ -18,6 +19,9 @@ i18n.use(initReactI18next).init({
   defaultNS: 'common',
   interpolation: { escapeValue: false },
 });
+const syncDone = () => setDoneLabel(i18n.t('common.done'));
+syncDone();
+i18n.on('languageChanged', syncDone);
 
 /** Switch language; flips layout direction and reloads if needed. Dynamic RTL does not work in Expo Go (dev build only). */
 export function applyLanguage(lng: Language) {

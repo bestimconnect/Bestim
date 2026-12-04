@@ -23,7 +23,6 @@ import { useCurrentVehicle, useOdometerReadings, useVehicle, useCarParts, type V
 import { hasReading } from '@/lib/reading';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
-import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
 
 const MAX = 9_999_999;
 
@@ -125,7 +124,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
               keyboardType="number-pad"
               {...noAutofill}
               returnKeyType="done"
-              inputAccessoryViewID={KEYBOARD_DONE_ID}
+              inputAccessoryViewButtonLabel={t('common.done')}
               maxLength={7}
               className="h-[68px] p-0"
               style={{ fontFamily: 'Poppins_300Light', fontSize: 54, textAlign: 'center', color: c.ink, width: 280, fontVariant: ['tabular-nums'] }}
