@@ -11,15 +11,16 @@ import { shadows, useColors } from '@/lib/theme';
  * The top of Money, My cars and Menu: the car pill and the bell on the page, then a large title.
  * `back`: a pushed page gets a round back button first; a tab's own page gets the ☰ menu there instead (Q165).
  */
-export function TabHeader({ title, allCars, back }: { title: string; allCars?: boolean; back?: boolean }) {
+export function TabHeader({ title, allCars, back }: { title: string; allCars?: boolean; back?: boolean | 'home' }) {
   const { t } = useTranslation();
   const c = useColors();
   const Back = I18nManager.isRTL ? ChevronRight : ChevronLeft;
   return (
     <View className="gap-3 pt-2">
       <View className="flex-row items-center gap-3">
-        {!back ? <MenuButton /> : router.canGoBack() ? (
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={router.back} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
+        {!back ? <MenuButton /> : back === 'home' || router.canGoBack() ? (
+          // 'home': opened from a link with nothing behind it (/history, #124), the arrow then goes Home.
+          <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
             <Back size={22} color={c.ink} />
           </PressableScale>
         ) : null}

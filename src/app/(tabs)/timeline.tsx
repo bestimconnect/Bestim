@@ -151,7 +151,7 @@ export default function TimelineScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <View className="gap-3 px-6">
-        <TabHeader title={t('tabs.timeline')} back={!tab} />
+        <TabHeader title={t('tabs.timeline')} back={tab ? false : 'home'} />
         <Segments value={seg} onChange={setSeg} options={[{ value: 'up', label: t('tl.up') }, { value: 'done', label: t('tl.done') }]} />
         <PressableScale scale={0.99} accessibilityRole="button" accessibilityLabel={t('tl.servicesRow')} onPress={() => router.push('/services')} className="min-h-12 flex-row items-center gap-2.5 rounded-2xl bg-white px-3.5" style={{ boxShadow: shadows.ring }}>
           <Wrench size={18} color={c.ink} />
