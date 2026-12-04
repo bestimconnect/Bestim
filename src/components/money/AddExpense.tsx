@@ -4,7 +4,7 @@ import { ar as arLocale, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Calendar, Camera, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Platform, ScrollView, TextInput, UIManager, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { KEYBOARD_DONE_ID, KeyboardDone } from '@/components/KeyboardDone';
@@ -28,6 +28,11 @@ import type { ExpenseCategory } from '@/lib/voiceRecords';
 // ?batch=<key> edits one expense card of the voice review list (capture/review-all) and Save writes back to that list.
 // A big amount, four category pills; fuel adds litres, "full tank" and the reading (other costs keep no reading); the day, the place, a receipt.
 const CATS = ['fuel', 'maintenance', 'parts', 'other'];
+function IosDatePicker({ date, onChange, locale }: { date: string; onChange: (d: Date) => void; locale: string }) {
+  const Picker = require('@react-native-community/datetimepicker').default;
+  return <Picker value={new Date(`${date}T00:00:00`)} mode="date" display="inline" maximumDate={new Date()} locale={locale} onChange={(_: unknown, d?: Date) => d && onChange(d)} />;
+}
+
 const daysAgo = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
@@ -54,6 +59,7 @@ export function AddExpense() {
   const [odo, setOdo] = useState('');
   const [place, setPlace] = useState('');
   const [date, setDate] = useState(daysAgo(0));
+  const [showPicker, setShowPicker] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [filled, setFilled] = useState(!editing); // edit: the form waits for the saved cost
@@ -91,7 +97,18 @@ export function AddExpense() {
   }, [expense, card, filled]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const pickDay = () =>
+  // The phone's own date picker (any past day). A build without the native module falls back to the last-30-days list.
+  const pickDay = () => {
+    let picker: typeof import('@react-native-community/datetimepicker') | null = null;
+    try {
+      if (UIManager.hasViewManagerConfig?.('RNDateTimePicker') || Platform.OS === 'android') picker = require('@react-native-community/datetimepicker');
+    } catch {}
+    if (picker) {
+      const value = new Date(`${date}T00:00:00`);
+      if (Platform.OS === 'android') picker.DateTimePickerAndroid.open({ value, maximumDate: new Date(), onChange: (_: unknown, d?: Date) => d && setDate(d.toLocaleDateString('en-CA')) });
+      else setShowPicker(!showPicker);
+      return;
+    }
     pickOption({
       title: t('expenses.date'),
       allowCustom: false,
@@ -101,6 +118,7 @@ export function AddExpense() {
       }),
       onPick: ({ id }) => setDate(id!),
     });
+  };
 
   const attach = async () => {
     if (blockFeature(ent, 'receipt_photos')) return;
@@ -228,6 +246,7 @@ export function AddExpense() {
           <Text variant="caption" className="text-ink">{when}</Text>
         </PressableScale>
       </View>
+      {showPicker && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={(d) => setDate(d.toLocaleDateString('en-CA'))} locale={arabic ? 'ar' : 'en'} /> : null}
 
       {card ? null : (
         <PressableScale
