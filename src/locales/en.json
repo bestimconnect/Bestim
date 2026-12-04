@@ -196,7 +196,7 @@
         "model": "Model",
         "year": "Year",
         "cta": "Save my car",
-        "nickname": "Your nickname for it",
+        "nickname": "Your name for the car (optional)",
         "type": {
           "pickup": "Pickup",
           "sedan": "Sedan",
