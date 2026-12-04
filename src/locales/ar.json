@@ -1008,7 +1008,15 @@
       "share_history": "سلّم التاريخ كاملاً للمالك التالي.",
       "export": "حمّل سجلك بصيغة PDF أو CSV أو JSON.",
       "widgets": "شاهد الصيانة القادمة دون فتح التطبيق."
-    }
+    },
+    "limitTitleCars": "باقة {{plan}} فيها {{n}} بس",
+    "unlimitedCars": "سيارات بلا حد",
+    "carCount_zero": "ولا سيارة",
+    "carCount_one": "سيارة واحدة",
+    "carCount_two": "سيارتين",
+    "carCount_few": "{{count}} سيارات",
+    "carCount_many": "{{count}} سيارة",
+    "carCount_other": "{{count}} سيارة"
   },
   "notify": {
     "soonTitle": "موعد {{part}} يقترب",

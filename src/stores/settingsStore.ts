@@ -13,7 +13,7 @@ type Settings = {
   langPicked: boolean; // the language screen (first run) was passed once
   notifyAsked: boolean; // screen 45 is shown once per signed-in account (Q39, Q173: reset on sign-out)
   pendingShareToken: string | null; // a share link opened while signed out; used after sign-in (Q44)
-  planTourSeen: string | null; // user id the plans tour (/welcome) was shown to
+  planTourSeen: string | null; // space-separated ids of every account the plans tour (/welcome) was shown to (Q174)
   expensesAll: boolean; // Expenses shows every car (pill choice "All cars"); Home and new logs keep currentVehicleId
   tourSeen: boolean; // the first-run spotlight tour on Home (Idea 4, 2026-11-03)
   setLanguage: (l: Language) => void;

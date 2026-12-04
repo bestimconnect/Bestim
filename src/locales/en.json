@@ -973,7 +973,11 @@
       "share_history": "Hand the full history to the next owner.",
       "export": "Download your history as PDF, CSV or JSON.",
       "widgets": "See the next service without opening the app."
-    }
+    },
+    "limitTitleCars": "{{plan}} includes {{n}}",
+    "unlimitedCars": "Unlimited cars",
+    "carCount_one": "1 car",
+    "carCount_other": "{{count}} cars"
   },
   "notify": {
     "soonTitle": "{{part}} is coming up",

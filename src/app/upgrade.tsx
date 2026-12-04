@@ -25,7 +25,8 @@ export default function Upgrade() {
   const isFeature = kind === 'feature' && !!key;
   const target = isFeature ? planWith(plans, mine?.id, key as Feature) : planRaising(plans, mine, key as Limit | undefined);
 
-  const title = isFeature ? t(`plans.feature.${key}`) : n && mine ? t('plans.limitTitle', { n, plan: planLabel(mine) }) : t('plans.limitTitleShort');
+  // Cars are said in words ("سيارتين", Q174); other limits keep the number.
+  const title = isFeature ? t(`plans.feature.${key}`) : n && mine ? (key === 'max_cars' ? t('plans.limitTitleCars', { plan: planLabel(mine), n: t('plans.carCount', { count: Number(n) }) }) : t('plans.limitTitle', { n, plan: planLabel(mine) })) : t('plans.limitTitleShort');
   const msg = (i18n.language === 'ar' ? lock?.msg_ar : lock?.msg_en) || (isFeature ? t(`plans.featureDesc.${key}`) : t('plans.limitBody'));
   const own = isFeature ? t(`plans.feature.${key}`) : '';
   // features first: they are the reason to upgrade; the limits follow
@@ -81,7 +82,7 @@ export default function Upgrade() {
       {target ? <Text variant="heading">{priceText(t, target)}</Text> : null}
       <View className="gap-2 pt-1">
         {target ? <Button title={ctaText(t, target, ent, true)} loading={busy} onPress={go} /> : null}
-        <Button title={t(target ? 'plans.seeAll' : 'plans.close')} variant="ghost" onPress={target ? seeAll : router.back} />
+        <Button title={t(target ? 'plans.seeAll' : 'plans.close')} variant="secondary" onPress={target ? seeAll : router.back} />
       </View>
     </View>
   );
