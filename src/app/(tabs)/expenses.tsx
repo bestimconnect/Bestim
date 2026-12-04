@@ -2,7 +2,7 @@ import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Banknote, CircleEllipsis, Droplets, Gauge, Fuel, Plus, ParkingCircle, Receipt, Settings, ShieldCheck, Wallet, Wrench } from 'lucide-react-native';
+import { Banknote, CircleEllipsis, Droplets, Gauge, Fuel, ParkingCircle, Receipt, Settings, ShieldCheck, Wallet, Wrench } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,7 @@ import { ErrorState, useShowSavedAction } from '@/components/ErrorState';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { Num } from '@/components/money/Num';
 import { Segment } from '@/components/money/Segment';
-import { Backdrop, Card, Group, Item, PressableScale, Section, Text } from '@/components/ui';
+import { Backdrop, Card, Group, Item, Section, Text } from '@/components/ui';
 import { TabHeader } from '@/components/TabHeader';
 import { changePct, fmt, hasOlder, inPeriod, keyOf, periodTotal, series, shift, stats, sumCats, type Mode } from '@/lib/expensePeriods';
 import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories } from '@/lib/queries';
@@ -71,16 +71,7 @@ export default function Expenses() {
       <Backdrop />
       <ScrollView refreshControl={refresh} contentContainerClassName="gap-4 px-6 grow" contentContainerStyle={{ paddingBottom: space }}>
         <TabHeader title={t('expenses.title')} allCars />
-        <View className="flex-row items-center gap-3">
-          <View className="flex-1">
-            <Segment value={mode} onChange={(v) => setView({ mode: v, key: keyOf(v) })} options={(['month', 'year'] as const).map((v) => ({ value: v, label: t(`expenses.period.${v}`) }))} />
-          </View>
-          {expenses.length ? ( // Q168: while empty, only the big "add first" button
-            <PressableScale accessibilityRole="button" accessibilityLabel={t('expenses.add')} onPress={add} hitSlop={3} className="h-12 w-12 items-center justify-center rounded-full bg-lime">
-              <Plus size={22} color="#171B19" />
-            </PressableScale>
-          ) : null}
-        </View>
+        <Segment value={mode} onChange={(v) => setView({ mode: v, key: keyOf(v) })} options={(['month', 'year'] as const).map((v) => ({ value: v, label: t(`expenses.period.${v}`) }))} />
         {query.isPending && !query.data ? (
           <LoadingState />
         ) : expenses.length === 0 ? (

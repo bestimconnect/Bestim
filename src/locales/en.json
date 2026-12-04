@@ -854,7 +854,6 @@
     "emptyTitle": "Your expenses are clearer from the start",
     "emptyBody": "Add an expense, or log a service with its cost. You'll see the details here.",
     "emptyCta": "Add your first expense",
-    "add": "New expense",
     "chip": {
       "maintenance": "Maintenance",
       "fuel": "Fuel",
