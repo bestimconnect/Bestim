@@ -440,7 +440,8 @@
     "allRecords": "Car log",
     "addRecord": "Add a record",
     "updateReading": "Update reading",
-    "summary": "Cars: {{count}} · {{km}} km in total",
+    "summary": "Cars: {{count}}",
+    "switch": "Switch car",
     "dash": {
       "health": "Car health",
       "counts": "{{late}} late · {{soon}} soon",

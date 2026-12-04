@@ -448,7 +448,8 @@
     "allRecords": "سجل السيارة",
     "addRecord": "أضف سجلاً",
     "updateReading": "حدّث القراءة",
-    "summary": "السيارات: {{count}} · {{km}} كم إجمالاً",
+    "summary": "السيارات: {{count}}",
+    "switch": "بدّل السيارة",
     "dash": {
       "health": "صحة السيارة",
       "counts": "{{late}} متأخر · {{soon}} قريباً",

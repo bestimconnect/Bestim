@@ -76,7 +76,7 @@ export default function VehiclesScreen() {
           <>
             <View>
               <Text variant="caption" className="pb-3 text-muted">
-                {t('vehicles.summary', { count: vehicles.length, km: vehicles.reduce((s, v) => s + (v.current_odometer ?? 0), 0).toLocaleString('en-US') })}
+                {t('vehicles.summary', { count: vehicles.length })}
               </Text>
               <View className="gap-3">
                 {vehicles.map((v, i) => (
