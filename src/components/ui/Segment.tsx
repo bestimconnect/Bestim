@@ -10,7 +10,7 @@ export function Segment<T extends string>({ value, options, onChange }: { value:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} className={`h-10 flex-1 items-center justify-center rounded-xl ${on ? 'bg-paper' : ''}`} style={on ? { boxShadow: shadows.segment } : undefined}>
+          <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} hitSlop={{ top: 7, bottom: 7 }} className={`h-10 flex-1 items-center justify-center rounded-xl ${on ? 'bg-paper' : ''}`} style={on ? { boxShadow: shadows.segment } : undefined}>
             <Text variant="body-sm" className={on ? 'font-medium' : 'text-muted'} numberOfLines={1}>{o.label}</Text>
           </Pressable>
         );
