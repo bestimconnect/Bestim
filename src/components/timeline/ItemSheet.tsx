@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PartArt } from '@/components/PartArt';
 import { toastError } from '@/components/Toast';
-import { Button, Stepper, Text, Toggle } from '@/components/ui';
+import { Button, Stepper, Text, ToggleRow } from '@/components/ui';
 import { errorText } from '@/lib/errors';
 import { lifeFraction } from '@/lib/parts';
 import { type Part } from '@/lib/queries';
@@ -108,13 +108,12 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
       <Text variant="heading" className="font-normal" onPress={onBack}>{t('tl.editTitle', { name })}</Text>
       <Stepper label={t('tl.byKm', { u: unit })} value={km} unit={unit} step={500} min={500} onChange={setKm} />
       <Stepper label={t('tl.byMonths')} value={months} unit={t('tl.months')} step={1} min={1} onChange={setMonths} />
-      <View className="flex-row items-center gap-3 rounded-input bg-paper px-4 py-3">
+      <ToggleRow value={predict} onChange={setPredict} label={t('tl.predict')} className="gap-3 rounded-input bg-paper px-4 py-3">
         <View className="flex-1">
           <Text variant="label" className="font-normal">{t('tl.predict')}</Text>
           <Text variant="caption" className="text-muted">{t('tl.predictSub')}</Text>
         </View>
-        <Toggle value={predict} onChange={setPredict} label={t('tl.predict')} />
-      </View>
+      </ToggleRow>
       <Stepper label={t('tl.remindBefore')} value={remindKm} unit={unit} step={100} min={0} max={5000} onChange={setRemindKm} />
       <Button title={t('tl.save')} loading={busy} onPress={save} />
     </>

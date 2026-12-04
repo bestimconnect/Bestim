@@ -12,7 +12,7 @@ import { KeyboardDone } from '@/components/KeyboardDone';
 import { AddExpense } from '@/components/money/AddExpense';
 import { PartArt } from '@/components/PartArt';
 import { toast } from '@/components/Toast';
-import { Button, Card, Chip, Field, Note, PressableScale, Text, Toggle } from '@/components/ui';
+import { Button, Card, Chip, Field, Note, PressableScale, Text, ToggleRow } from '@/components/ui';
 import { errorText } from '@/lib/errors';
 import { useCurrentVehicle, useExpenses, useRecordCategories, useVehicle } from '@/lib/queries';
 import { expenseChip, topChips } from '@/lib/quickAdd';
@@ -239,13 +239,12 @@ function CaptureSheet() {
               </View>
               {fuel ? (
                 <>
-                  <View className="flex-row items-center gap-3">
+                  <ToggleRow value={fullTank} onChange={setFullTank} label={t('expenses.fullTank')} className="gap-3">
                     <View className="flex-1 gap-0.5">
                       <Text variant="label">{t('expenses.fullTank')}</Text>
                       <Text variant="caption" className="text-muted">{t('expenses.fullTankHint')}</Text>
                     </View>
-                    <Toggle value={fullTank} onChange={setFullTank} label={t('expenses.fullTank')} />
-                  </View>
+                  </ToggleRow>
                   <Field label={t('expenses.reading')} value={odo} onChangeText={(v) => setOdo(clean(v))} keyboardType="number-pad" returnKeyType="done" placeholder={t('expenses.optional')} error={tooLow ? t('errors.lowerReading') : undefined} />
                 </>
               ) : null}

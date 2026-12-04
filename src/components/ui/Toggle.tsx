@@ -1,4 +1,5 @@
-import { I18nManager, Pressable } from 'react-native';
+import type { ReactNode } from 'react';
+import { I18nManager, Pressable, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { EASE_OUT } from '@/lib/motion';
@@ -19,6 +20,18 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
         className={`h-6 w-6 rounded-full ${value ? 'bg-onbtn' : 'bg-white'}`}
         style={{ transform: [{ translateX: value ? shift : 0 }], transitionProperty: 'transform', transitionDuration: still ? '0ms' : '160ms', transitionTimingFunction: EASE_OUT }}
       />
+    </Pressable>
+  );
+}
+
+/** A settings row whose whole area flips the switch (the switch inside is only the picture). At least 48 dp tall. */
+export function ToggleRow({ value, onChange, label, className = '', style, children }: { value: boolean; onChange: (v: boolean) => void; label: string; className?: string; style?: object; children: ReactNode }) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} onPress={() => onChange(!value)} className={`min-h-[48px] flex-row items-center ${className}`} style={style}>
+      {children}
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Toggle value={value} onChange={onChange} label={label} />
+      </View>
     </Pressable>
   );
 }

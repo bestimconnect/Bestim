@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { ErrorState } from '@/components/ErrorState';
 import { openCapture } from '@/lib/reading';
 import { PageHeader } from '@/components/PageHeader';
-import { Button, Chip, FooterBar, Note, PressableScale, Text, Toggle } from '@/components/ui';
+import { Button, Chip, FooterBar, Note, PressableScale, Text, ToggleRow } from '@/components/ui';
 import { toCsv, toHtml, toJson, visitToExportLog, type ExportLabels, type ExportOptions } from '@/lib/export';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { useCurrentVehicle, useProfile, useVehicles, vehicleName } from '@/lib/queries';
@@ -132,12 +132,11 @@ export default function ExportScreen() {
 
 function Row({ title, subtitle, value, onChange }: { title: string; subtitle: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <View className="min-h-[56px] flex-row items-center gap-3 border-t border-line py-2.5">
+    <ToggleRow value={value} onChange={onChange} label={title} className="min-h-[56px] gap-3 border-t border-line py-2.5">
       <View className="flex-1">
         <Text variant="body" style={{ fontSize: 14 }}>{title}</Text>
         <Text variant="caption" className="text-muted" style={{ fontSize: 12 }}>{subtitle}</Text>
       </View>
-      <Toggle value={value} onChange={onChange} label={title} />
-    </View>
+    </ToggleRow>
   );
 }

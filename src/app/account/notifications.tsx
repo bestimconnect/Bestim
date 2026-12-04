@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { toast } from '@/components/Toast';
 import { PageHeader } from '@/components/PageHeader';
-import { Button, FooterBar, Note, PressableScale, Text, Toggle } from '@/components/ui';
+import { Button, FooterBar, Note, PressableScale, Text, ToggleRow } from '@/components/ui';
 import { notificationsAllowed, requestNotifications, syncNotifications } from '@/lib/notifications';
 import { useProfile } from '@/lib/queries';
 import { DEFAULT_PREFS, type Prefs } from '@/lib/reminderPlan.ts';
@@ -75,13 +75,12 @@ export default function NotificationsScreen() {
           </View>
         ) : null}
         {TOGGLES.map((k) => (
-          <View key={k} className="flex-row items-center gap-[13px] rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
+          <ToggleRow key={k} value={p[k]} onChange={(v) => setPrefs({ ...p, [k]: v })} label={t(`notifPrefs.${KEYS[k]}`)} className="gap-[13px] rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
             <View className="flex-1">
               <Text variant="label" style={{ fontSize: 14.5 }}>{t(`notifPrefs.${KEYS[k]}`)}</Text>
               <Text variant="caption" className="text-muted" style={{ fontSize: 12.5 }}>{t(`notifPrefs.${KEYS[k]}Sub`)}</Text>
             </View>
-            <Toggle value={p[k]} onChange={(v) => setPrefs({ ...p, [k]: v })} label={t(`notifPrefs.${KEYS[k]}`)} />
-          </View>
+          </ToggleRow>
         ))}
         <Text variant="body" className="mt-[18px] text-muted" style={{ fontSize: 14 }}>{t('notifPrefs.quiet')}</Text>
         <PressableScale accessibilityRole="button" onPress={() => setOpen(!open)} className="rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
