@@ -108,6 +108,7 @@ export default function VisitScreen() {
           {row(t('services.date'), format(parseISO(v.visit_date), 'd MMMM yyyy', { locale }))}
           {v.odometer != null ? row(t('services.odometer'), `${n(v.odometer)} ${unit}`) : null}
           {v.workshop_name ? row(t('services.workshop'), v.workshop_name) : null}
+          {row(t('services.source'), t(`tl.trust.${trustOf(v)}`))}
           {v.workshop_phone ? row(t('services.phone'), v.workshop_phone) : null}
           {v.notes ? (
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: allNotes }} onPress={() => setAllNotes(!allNotes)}>

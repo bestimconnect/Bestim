@@ -1529,7 +1529,8 @@
     "health": "Health",
     "brand": "Brand",
     "qty": "Qty",
-    "specialist": "Specialist"
+    "specialist": "Specialist",
+    "source": "Source"
   },
   "add": {
     "title": "Add a record",
