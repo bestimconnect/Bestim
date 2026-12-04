@@ -4,6 +4,7 @@ import { ar, enUS } from 'date-fns/locale';
 import { router, type Href } from 'expo-router';
 import { openTarget } from '@/lib/notifications';
 import { BellRing, FileCheck, Gauge, Megaphone, Mic, ShieldCheck, type LucideIcon } from 'lucide-react-native';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -32,9 +33,12 @@ export default function NotificationsScreen() {
   const { items: all, markRead, markAllRead } = useInbox();
   const locale = i18n.language === 'ar' ? ar : enUS;
   // Design flow 11 #8: New (unread, green edge, "Mark all as read") then Earlier. Read state is kept on the phone (persisted), so alerts no longer vanish (#14).
+  // Q173: grouped as the page opened; a tapped row is marked read where it is (no jump under the finger) and moves next time.
+  const [fresh] = useState(() => new Set(all.filter((i) => !i.read).map((i) => i.id)));
+  const isNew = (i: InboxItem) => !i.read || fresh.has(i.id);
   const groups = [
-    { key: 'new', items: all.filter((i) => !i.read) },
-    { key: 'earlier', items: all.filter((i) => i.read) },
+    { key: 'new', items: all.filter(isNew) },
+    { key: 'earlier', items: all.filter((i) => !isNew(i)) },
   ].filter((g) => g.items.length);
   const open = (item: InboxItem) => {
     markRead(item.id);
@@ -63,7 +67,7 @@ export default function NotificationsScreen() {
             <View key={g.key} className="gap-2">
               <View className="min-h-[28px] flex-row items-center justify-between px-1">
                 <Text variant="caption" className="text-muted">{t(g.key === 'new' ? 'inbox.new' : 'inbox.earlier')}</Text>
-                {g.key === 'new' ? (
+                {g.key === 'new' && g.items.some((i) => !i.read) ? (
                   <PressableScale accessibilityRole="button" onPress={markAllRead} className="min-h-[48px] justify-center">
                     <Text variant="caption" className="text-ink">{t('inbox.markAll')}</Text>
                   </PressableScale>

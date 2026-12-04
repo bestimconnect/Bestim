@@ -32,6 +32,7 @@ Notifications.addNotificationReceivedListener(() => {
 /** Admin messages (Q147) are saved in the database, so they reach the bell even when the phone alert was off or missed. Newest 20, language picked here. */
 async function fetchAnnouncements() {
   try {
+    const joined = (await supabase.auth.getSession()).data.session?.user.created_at ?? '';
     const { data } = await supabase.from('announcements').select('id, title_ar, title_en, body_ar, body_en, action, action_value, created_at').order('created_at', { ascending: false }).limit(20);
     const en = i18n.language === 'en';
     useInbox.getState().add(
@@ -42,6 +43,7 @@ async function fetchAnnouncements() {
         body: en && a.body_en ? a.body_en : a.body_ar,
         url: a.action !== 'none' && a.action_value ? a.action_value : '/notifications', // info only: the row just opens the list
         at: a.created_at,
+        read: a.created_at < joined, // UX #23: messages from before the account existed are not "new" (no bell dot on a fresh account)
       })),
     );
   } catch {}

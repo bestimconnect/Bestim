@@ -14,7 +14,7 @@ const MAX_ITEMS = 100;
 type Inbox = {
   items: InboxItem[]; // newest first
   scheduled: Omit<InboxItem, 'read'>[];
-  add: (items: Omit<InboxItem, 'read'>[]) => void;
+  add: (items: (Omit<InboxItem, 'read'> & { read?: boolean })[]) => void;
   /** Move every scheduled alert whose time has passed into the list. */
   deliver: (now?: Date) => void;
   setScheduled: (items: Omit<InboxItem, 'read'>[]) => void;
@@ -31,7 +31,7 @@ export const useInbox = create<Inbox>()(
       add: (fresh) =>
         set(({ items }) => {
           const known = new Set(items.map((i) => i.id));
-          const added = fresh.filter((i) => !known.has(i.id)).map((i) => ({ ...i, read: false }));
+          const added = fresh.filter((i) => !known.has(i.id)).map((i) => ({ ...i, read: i.read ?? false }));
           return { items: [...added, ...items].sort((a, b) => b.at.localeCompare(a.at)).slice(0, MAX_ITEMS) };
         }),
       deliver: (now = new Date()) => {
