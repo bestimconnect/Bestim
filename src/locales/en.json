@@ -355,6 +355,7 @@
     "header": "Update odometer",
     "saved": "Reading saved",
     "fix": "Fix last reading",
+    "same": "That is the last reading. Move the dial or type the new number.",
     "fixHint": "Type the right reading. It can't go below the highest reading in your records.",
     "label": "New reading",
     "last_one": "Last reading: {{value}} {{unit}} · {{count}} day ago",
