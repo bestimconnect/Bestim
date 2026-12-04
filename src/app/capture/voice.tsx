@@ -52,6 +52,11 @@ const DIRECT: RecordingOptions = {
 // BUG-008: a recording whose loudest moment stayed below this never had anyone speaking in it (silence, room hum).
 // It is not sent: the AI would make up a plausible sentence from the car list. ponytail: tune on real phones if quiet speakers get refused.
 const QUIET_DB = -45;
+// The phone's recognizer listens in the app's language only, so Arabic said to an English app (or the other way round)
+// can come back as no text at all. Its level readings (-2 … 10, several a second) still show a voice: room hum stayed
+// under 5 in tests, speech sat above it for seconds. ponytail: tune on real phones if quiet speakers get refused.
+const VOICE_LEVEL = 5;
+const VOICE_FRAMES = 6; // about 0.7 s of voice
 
 const BARS = [14, 26, 40, 22, 54, 34, 18, 46, 60, 30, 16, 42, 28, 12, 36, 20, 10]; // heights from the v2 design
 
@@ -81,6 +86,8 @@ export default function Voice() {
   const audioUri = useRef<string | null>(null);
   const sending = useRef(false); // once sending starts, send() owns the recording file
   const peak = useRef<number | null>(null); // loudest dB of a direct recording (BUG-008)
+  const loudFrames = useRef(0); // recognizer level readings that sounded like a voice (spoke())
+  const spoke = () => loudFrames.current >= VOICE_FRAMES;
   const said = useRef(''); // the latest transcript, for handlers that run after the state they closed over
   const waitingForEnd = useRef(false);
   const doneAt = useRef(0); // when the owner tapped Done, to time the wait in development
@@ -130,6 +137,7 @@ export default function Voice() {
   const start = async () => {
     audioUri.current = null;
     peak.current = null;
+    loudFrames.current = 0;
     // Decide before asking for the microphone, so nobody grants it only to be sent to manual entry.
     // Offline (Q93) the phone's recognizer often needs the network too, so record directly; the recording waits in the queue.
     if (!viaRecognizer()) return startDirect();
@@ -164,7 +172,7 @@ export default function Voice() {
       const fits = !!file && file.size > 0 && file.size <= MAX_AUDIO_BYTES;
       // BUG-008: nobody spoke, so nothing is sent (and no voice credit is used). The phone's recognizer heard nothing,
       // or a direct recording never got louder than room hum. The DEV typed text has neither, so it always goes.
-      const silent = direct ? peak.current != null && peak.current < QUIET_DB : !typed && !text;
+      const silent = direct ? peak.current != null && peak.current < QUIET_DB : !typed && !text && !spoke();
       if ((!fits && !text) || silent) {
         setBusy(false);
         setQuiet(silent);
@@ -237,9 +245,10 @@ export default function Voice() {
   });
   useSpeechRecognitionEvent('volumechange', (e) => {
     level.set(Math.min(1, Math.max(0, (e.value + 2) / 12)));
+    if (e.value >= VOICE_LEVEL) loudFrames.current++;
   });
   useSpeechRecognitionEvent('error', (e) => {
-    if (e.error === 'no-speech') setNoSpeech(true);
+    if (e.error === 'no-speech' && !spoke()) setNoSpeech(true); // a voice in another language than the app's also comes back as no-speech
     else if (e.error === 'not-allowed') setBlocked(true);
     else if (e.error === 'service-not-allowed' || e.error === 'language-not-supported' || e.error === 'network') startDirect();
   });
