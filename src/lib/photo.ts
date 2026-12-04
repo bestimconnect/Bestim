@@ -1,8 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
+import { Linking } from 'react-native';
 
 import i18n from './i18n';
 import { sheet } from './sheet';
-import { toastError } from '@/components/Toast';
 
 /** v2 flow 13 "photo source": Take photo / Choose from library, then the photo's uri (null when cancelled). A denied camera says so instead of failing silently. */
 export function pickPhoto(): Promise<string | null> {
@@ -12,7 +12,11 @@ export function pickPhoto(): Promise<string | null> {
       if (from === 'camera') {
         const ok = await ImagePicker.requestCameraPermissionsAsync();
         if (!ok.granted) {
-          toastError(i18n.t('account.photo.denied'));
+          // A sheet, not a toast: a toast sits behind the capture sheet (P8-I18).
+          sheet(i18n.t('account.photo.denied'), undefined, [
+            { text: i18n.t('notifPrefs.openSettingsGo'), onPress: () => Linking.openSettings() },
+            { text: i18n.t('account.cancel'), style: 'cancel' },
+          ]);
           return resolve(null);
         }
       }
