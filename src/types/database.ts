@@ -67,22 +67,6 @@ export type Database = {
         }
         Relationships: []
       }
-      app_config: {
-        Row: {
-          key: string
-          value: NonNullable<Json>
-        }
-        ComputedFields: never
-        Insert: {
-          key: string
-          value: NonNullable<Json>
-        }
-        Update: {
-          key?: string
-          value?: NonNullable<Json>
-        }
-        Relationships: []
-      }
       admins: {
         Row: {
           created_at: string
@@ -251,6 +235,22 @@ export type Database = {
           sent_by?: string | null
           title_ar?: string
           title_en?: string | null
+        }
+        Relationships: []
+      }
+      app_config: {
+        Row: {
+          key: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -2340,6 +2340,10 @@ export type Database = {
         Args: { changes: Json; log_id: string; reason: string }
         Returns: undefined
       }
+      correct_reading: {
+        Args: { p_km: number; p_vehicle: string }
+        Returns: undefined
+      }
       create_widget_key: { Args: { p_platform: string }; Returns: string }
       delete_my_account: {
         Args: Record<PropertyKey, never>
@@ -2401,11 +2405,15 @@ export type Database = {
       my_deleted_items: {
         Args: Record<PropertyKey, never>
         Returns: {
+          amount: number
           deleted_at: string
           id: string
+          item_date: string
           kind: string
           purge_at: string
           title: string
+          title_ar: string
+          title_en: string
           vehicle_id: string
         }[]
       }
@@ -2455,6 +2463,7 @@ export type Database = {
         Args: { aliases: string[]; name_ar: string; name_en: string }
         Returns: string
       }
+      share_snapshot: { Args: { p: Json; p_costs: boolean }; Returns: Json }
       soft_delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2542,6 +2551,7 @@ export type Database = {
         }[]
       }
       visit_snapshot: { Args: { p_visit_id: string }; Returns: Json }
+      voice_usage_today: { Args: Record<PropertyKey, never>; Returns: number }
       widget_action: {
         Args: {
           p_action: string

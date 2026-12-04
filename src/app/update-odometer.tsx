@@ -75,7 +75,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
     setError('');
     const { error: e } = fixing
       ? // ponytail: cast until `npm run types` runs after the correct_reading migration is pushed
-        await supabase.rpc('correct_reading' as never, { p_vehicle: vehicle.id, p_km: value } as never)
+        await supabase.rpc('correct_reading', { p_vehicle: vehicle.id, p_km: value })
       : await supabase.from('vehicles').update(first ? { current_odometer: value, odometer_updated_at: new Date().toISOString() } : { current_odometer: value }).eq('id', vehicle.id);
     setSaving(false);
     if (e) return setError(errorText(e));
