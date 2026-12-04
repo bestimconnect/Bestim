@@ -90,7 +90,7 @@ export default function ServicesScreen() {
                         : days != null && days <= 0 ? t('services.overdueDays', { n: n(-days) })
                         : t('services.daysLeft', { n: n(days ?? 0) });
                     return (
-                      <Card key={i.id} className="gap-2 p-3.5">
+                      <Card key={i.id} onPress={() => vehicle && router.push({ pathname: '/part', params: { vehicleId: vehicle.id, trackedId: i.id } })} className="gap-2 p-3.5">
                         <View className="flex-row items-center justify-between gap-2">
                           <Text variant="label" className="flex-1" numberOfLines={1}>{bilingual(i, arabic)}</Text>
                           <Text variant="label" className={tone === 'late' ? 'text-late' : tone === 'soon' ? 'text-soon' : 'text-ok'}>{pct}%</Text>
