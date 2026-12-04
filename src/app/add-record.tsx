@@ -322,11 +322,13 @@ export default function AddRecordScreen() {
         <ScrollView className="flex-1" contentContainerClassName="gap-4 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">
           {p.notice && NOTICES[p.notice] ? <Note tone="info" text={t(NOTICES[p.notice])} /> : null}
           {!online ? <Text variant="caption" className="text-muted">{t('add.offline')}</Text> : null}
-          <Field label={t('add.search')} value={q} onChangeText={setQ} autoFocus autoCorrect={false} returnKeyType="search" />
+          {/* No autoFocus: the keyboard waits for a tap on the box, so the shortcuts below stay in view (SC-18.a). */}
+          <Field label={t('add.search')} value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" />
           {q.trim() ? (
             <>
               {hits.filter((h) => h.kind === 'job').length ? <View className="gap-2"><Text variant="caption" className="px-1 text-muted">{t('services.kindJob')}</Text>{hits.filter((h) => h.kind === 'job').map(row)}</View> : null}
               {hits.filter((h) => h.kind === 'item').length ? <View className="gap-2"><Text variant="caption" className="px-1 text-muted">{t('services.kindPart')}</Text>{hits.filter((h) => h.kind === 'item').map(row)}</View> : null}
+              {hits.length === 0 ? <Text variant="caption" className="px-1 text-muted">{t('services.noResult')}</Text> : null}
               {hits.length === 0 ? <Card tone="amber" onPress={fromCustom} className="flex-row items-center gap-2 px-4 py-3"><Plus size={18} color={c.ink} /><Text variant="label" className="flex-1">{t('services.custom', { q: q.trim() })}</Text></Card> : null}
             </>
           ) : (
