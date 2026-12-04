@@ -130,7 +130,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
         ) : (
           <Button title={ctaText(t, target, ent)} loading={busy} onPress={() => run(target)} />
         )}
-        {first ? <Button title={t('plans.welcome.keep', { plan: planLabel(mine) })} variant="ghost" onPress={done} /> : null}
+        {first ? <Button title={t('plans.welcome.keep', { plan: planLabel(mine) })} variant="link" onPress={done} /> : null}
       </FooterBar>
     </View>
   );
