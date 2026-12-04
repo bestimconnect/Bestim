@@ -51,7 +51,7 @@ export default function ReceiveScreen() {
   if (bad || retry)
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-          <PageHeader title={t('receive.header')} />
+          <PageHeader title={t('receive.header')} onBack={home} />
         <View className="flex-1 justify-center px-6">
           <EmptyState
             icon={CloudOff}
@@ -71,7 +71,7 @@ export default function ReceiveScreen() {
   // ponytail: the strip also lists the records and shows km and workshops; get_share only returns the count, so those wait for the backend.
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-      <PageHeader title={t('receive.header')} />
+      <PageHeader title={t('receive.header')} onBack={home} />
       <View className="flex-1 gap-4 px-6 pt-2">
         {s ? (
           <>
