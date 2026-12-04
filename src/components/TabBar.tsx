@@ -73,7 +73,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
                 className="h-[52px] w-full items-center justify-center gap-0.5 overflow-hidden rounded-full">
                 {focused ? <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(100)} className="absolute inset-0 rounded-full bg-lime" /> : null}
                 <Icon size={20} color={focused ? ON_LIME : c.ink} strokeWidth={focused ? 2.2 : 1.6} fill={focused && route.name === 'index' ? ON_LIME : 'none'} />
-                <Text variant="caption" className={`!text-[11px] ${focused ? 'text-[#171B19]' : 'text-ink'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
+                <Text variant="caption" className={`!text-[11px] ${focused ? 'text-[#171B19]' : 'text-ink'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>{label}</Text>
               </PressableScale>
             </View>
           );

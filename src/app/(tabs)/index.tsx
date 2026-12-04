@@ -43,7 +43,7 @@ function TileHead({ icon: Icon, label }: { icon: typeof Gauge; label: string }) 
   return (
     <View className="flex-row items-center gap-2">
       <Icon size={16} color={c.muted} />
-      <Text variant="caption" numberOfLines={1} className="shrink text-muted">{label}</Text>
+      <Text variant="caption" numberOfLines={2} className="shrink text-muted">{label}</Text>
     </View>
   );
 }
