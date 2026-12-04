@@ -72,8 +72,9 @@ export default function DeleteAccount() {
         {failed ? <Note tone="warning" text={t('feedback.deleteAccount.error')} /> : null}
       </ScrollView>
       <View className="gap-2.5 px-6 pb-3 pt-2">
+        {/* Off until the word is typed, and says so (SC-43). */}
         <PressableScale accessibilityRole="button" accessibilityState={{ disabled: !match || busy }} disabled={busy || !match} onPress={run} className={`h-[54px] items-center justify-center rounded-full bg-danger ${match ? '' : 'opacity-40'}`}>
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text variant="label" className="text-[#FFFFFF]" numberOfLines={1}>{t('feedback.deleteAccount.confirm')}</Text>}
+          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text variant="label" className="text-[#FFFFFF]" numberOfLines={1}>{t(match ? 'feedback.deleteAccount.confirm' : 'feedback.deleteAccount.confirmLabel')}</Text>}
         </PressableScale>
         <PressableScale accessibilityRole="button" onPress={router.back} className="min-h-[48px] items-center justify-center">
           <Text variant="caption" className="text-ink" style={{ fontSize: 13.5 }}>{t('feedback.deleteAccount.keep')}</Text>
