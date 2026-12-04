@@ -224,7 +224,7 @@ function CaptureSheet() {
       </View>
       <View className="flex-row flex-wrap gap-[7px]">
         {tiles.map((id) => (
-          <PressableScale key={id} accessibilityRole="button" accessibilityState={{ selected: chip === id }} onPress={id === MORE ? openMore : () => choose(id)} scale={0.97} className={`w-[31.5%] items-center rounded-[20px] pb-2 pt-1.5 ${chip === id ? 'bg-ink' : 'bg-paper'}`}>
+          <PressableScale key={id} accessibilityRole="button" accessibilityLabel={id === MORE ? t('capture.quick.more') : label(id)} accessibilityState={{ selected: chip === id }} onPress={id === MORE ? openMore : () => choose(id)} scale={0.97} className={`w-[31.5%] items-center rounded-[20px] pb-2 pt-1.5 ${chip === id ? 'bg-ink' : 'bg-paper'}`}>
             <PartArt nameEn={id === MORE ? undefined : art(id)} size={40} />
             <Text variant="caption" className={`text-[12.5px] ${chip === id ? 'text-paper' : 'text-ink'}`} numberOfLines={1}>{id === MORE ? t('capture.quick.more') : label(id)}</Text>
           </PressableScale>

@@ -14,7 +14,8 @@ import { vehicleArt } from '@/lib/vehicleArt';
  * The car's picture. When its body type has a 360-degree set it shows a small 360° badge that opens the spinning view,
  * and (without `onPress`) tapping the picture opens it too. `slot` lets the picture fly between pages (lib/carFlight).
  */
-export function CarPhoto({ vehicle, width, height, slot, onPress }: { vehicle: Pick<Vehicle, 'id' | 'vehicle_type'>; width: number; height: number; slot?: Slot; onPress?: () => void }) {
+/** `inCard`: the card around it already opens the same page, so the picture is not a second screen-reader stop. */
+export function CarPhoto({ vehicle, width, height, slot, onPress, inCard }: { vehicle: Pick<Vehicle, 'id' | 'vehicle_type'>; width: number; height: number; slot?: Slot; onPress?: () => void; inCard?: boolean }) {
   const { t } = useTranslation();
   const ref = useRef<View>(null);
   const key = slot ? `${slot}:${vehicle.id}` : '';
@@ -27,7 +28,7 @@ export function CarPhoto({ vehicle, width, height, slot, onPress }: { vehicle: P
     </View>
   );
   const picture = onPress || has360(vehicle.vehicle_type) ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={onPress ? undefined : t('car360.open')} onPress={onPress ?? open360}>{art}</Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={onPress ? t('vehicles.detailsTitle') : t('car360.open')} accessible={!inCard} importantForAccessibility={inCard ? 'no' : 'auto'} onPress={onPress ?? open360}>{art}</Pressable>
   ) : art;
   return (
     <View style={{ opacity: hidden ? 0 : 1 }}>

@@ -206,7 +206,7 @@ export default function IntroScreen() {
         </PressableScale>
       </Animated.View>
       <Animated.View className="absolute inset-x-6 items-center" style={[{ bottom: safe }, chrome]}>
-        <View className="mb-6 flex-row justify-center gap-[7px]" style={{ direction: 'ltr' }}>
+        <View accessible accessibilityLabel={t('onboarding.page', { n: index + 1, total: 3 })} className="mb-6 flex-row justify-center gap-[7px]" style={{ direction: 'ltr' }}>
           {[0, 1, 2].map((i) => <Dot key={i} i={i} pos={pos} c={c} />)}
         </View>
         <PressableScale

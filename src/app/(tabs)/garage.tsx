@@ -47,7 +47,7 @@ function CarCard({ vehicle: v }: { vehicle: Vehicle }) {
           <PlateView plate={v.plate_number} size="sm" />
         </View>
       </View>
-      <CarPhoto vehicle={v} width={136} height={76} slot="list" onPress={() => openDetails(v, 'list')} />
+      <CarPhoto vehicle={v} width={136} height={76} slot="list" inCard onPress={() => openDetails(v, 'list')} />
     </Card>
     </View>
   );

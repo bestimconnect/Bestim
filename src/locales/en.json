@@ -141,6 +141,7 @@
     }
   },
   "onboarding": {
+    "page": "Page {{n}} of {{total}}",
     "next": "Next",
     "start": "Get started",
     "skip": "Skip",
