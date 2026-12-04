@@ -1572,5 +1572,11 @@
     "sameDayBody": "You already logged {{job}} for this car on the same day. Save again?",
     "sameDaySave": "Save again",
     "sameDayCancel": "Cancel"
+  },
+  "receipt": {
+    "total": "Total",
+    "addLine": "Add a line",
+    "footer": "Bestim · your car's record",
+    "stamp": "Done"
   }
 }

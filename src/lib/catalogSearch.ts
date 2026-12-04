@@ -5,7 +5,8 @@ import { fold } from './search.ts';
 // Ranking: exact name/alias, then name/alias starting with the word, then due now on this car, then the user's recents, then jobs before parts, then A-Z.
 
 export type CatalogJob = { id: string; name_en: string; name_ar: string; aliases: string[]; specialist_key: string; system_id: number | null; suggested_items: string[]; tracked: boolean; fuel_types: string[] | null };
-export type CatalogPart = { id: string; name_en: string; name_ar: string; aliases: string[]; system_id: number | null; item_type: string; fuel_types: string[] | null };
+export type CatalogPart = { id: string; name_en: string; name_ar: string; aliases: string[]; system_id: number | null; subsystem?: string | null; subsystem_ar?: string | null; group_name?: string | null; group_ar?: string | null; item_type: string; fuel_types: string[] | null };
+export type CatalogSystem = { id: number; name_en: string; name_ar: string; sort: number };
 export type Hit = { kind: 'job'; row: CatalogJob; alias?: string } | { kind: 'item'; row: CatalogPart; alias?: string };
 
 export type Boost = { due?: Set<string>; recent?: Map<string, number> };
