@@ -15,7 +15,7 @@ import { PartArt } from '@/components/PartArt';
 import { OfflineHome } from '@/components/OfflineHome';
 import { usePlanTour } from '@/components/PlanStrip';
 import { VoiceQueueCard } from '@/components/VoiceQueueCard';
-import { BellButton, Button, Card, PressableScale, Rise, Text } from '@/components/ui';
+import { BellButton, Button, Card, Chip, PressableScale, Rise, Text } from '@/components/ui';
 import { CarPhoto } from '@/components/CarPhoto';
 import { CarPill } from '@/components/CarPill';
 import { AlertRow, AllClear } from '@/components/home/Alerts';
@@ -24,7 +24,7 @@ import { MenuButton } from '@/components/TabHeader';
 import { useTourTarget } from '@/lib/tour';
 import { openDetails } from '@/lib/carFlight';
 import { useFirstRun } from '@/lib/firstRun';
-import { hasReading } from '@/lib/reading';
+import { hasReading, openCapture, openManual } from '@/lib/reading';
 import { lifeFraction } from '@/lib/parts';
 import { needsAttention, useCurrentVehicle, useCarParts, useVehicles, type Part, type Vehicle } from '@/lib/queries';
 import { EASE_OUT, POP } from '@/lib/motion';
@@ -32,6 +32,8 @@ import { useOnline, useShowSaved } from '@/lib/online';
 import { useColors } from '@/lib/theme';
 import { useSettings } from '@/stores/settingsStore';
 
+// Catalog jobs (seed: v2_seed_job_types) the empty card's chips open.
+const CHIP_JOBS = { oil: '92337f3d-989d-4037-2af4-985578ee7aab', brakes: '9884cfe4-b610-a84a-52fb-9a8394780bb0' } as const;
 const partName = (lang: string, p: Part) => (lang === 'ar' ? p.name_ar : p.name_en);
 const fmt = (n: number) => Math.max(0, Math.round(n)).toLocaleString('en-US');
 
@@ -208,14 +210,20 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
               ) : parts.length ? (
                 <AllClear next={next} vehicle={vehicle} name={next ? partName(i18n.language, next) : ''} />
               ) : (
-                // Flow 7: nothing logged yet, so say how to log the first thing.
+                // Flow 7 (Q168): nothing logged yet. The mic starts voice; each chip opens the form on that job (fuel: the expense sheet).
                 <Card className="items-center gap-1 px-5 py-6">
-                  <View className="h-[60px] w-[60px] items-center justify-center rounded-full bg-lime"><Mic size={26} color="#171B19" /></View>
+                  <PressableScale accessibilityRole="button" accessibilityLabel={t('tabs.voice')} onPress={() => openCapture({ vehicleId: vehicle.id })} className="h-[60px] w-[60px] items-center justify-center rounded-full bg-lime">
+                    <Mic size={26} color="#171B19" />
+                  </PressableScale>
                   <Text variant="heading" className="mt-3 text-center">{t('home.noRecords.title')}</Text>
                   <Text variant="caption" className="text-center text-muted">{t('home.noRecords.body')}</Text>
                   <View className="mt-3 flex-row gap-2">
                     {(['oil', 'fuel', 'brakes'] as const).map((k) => (
-                      <View key={k} className="rounded-full bg-paper px-3 py-2"><Text variant="caption">{t(`home.noRecords.${k}`)}</Text></View>
+                      <Chip
+                        key={k}
+                        label={t(`home.noRecords.${k}`)}
+                        onPress={() => (k === 'fuel' ? router.push({ pathname: '/capture', params: { mode: 'expense', vehicleId: vehicle.id } }) : openManual({ vehicleId: vehicle.id, jobId: CHIP_JOBS[k] }))}
+                      />
                     ))}
                   </View>
                 </Card>

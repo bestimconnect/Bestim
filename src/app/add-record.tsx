@@ -36,7 +36,7 @@ import { useColors } from '@/lib/theme';
 // → Quick form (job + total cost + Save) → "Add details" (labor / parts / consumables, suggested items, phone, notes, receipt)
 // → "Add another job" (summary with subtotals and the visit total). Search runs on the phone (lib/catalog.ts), so it is instant and works offline;
 // saving goes through save_visit and, offline, waits in the mutation queue. Target: an oil change in 3 taps.
-// Opened with ?trackedId (a part's "Mark done") or ?serviceTypeId (old links, through service_type_job_map) it starts on that job.
+// Opened with ?trackedId (a part's "Mark done"), ?jobId (Home's empty-card chips) or ?serviceTypeId (old links, through service_type_job_map) it starts on that job.
 // ?visitId edits that visit (free for 24 hours, then with a reason: Q149). ?batch=<key> edits one voice card and Save writes back to
 // the review list (capture/review-all), not the database. ?notice = a voice fallback line shown on top.
 type Step = 'find' | 'quick' | 'details' | 'summary';
@@ -52,7 +52,7 @@ export default function AddRecordScreen() {
   const arabic = i18n.language === 'ar';
   const locale = arabic ? ar : enUS;
   const online = useOnline();
-  const p = useLocalSearchParams<{ vehicleId?: string; serviceTypeId?: string; trackedId?: string; visitId?: string; batch?: string; notice?: keyof typeof NOTICES }>();
+  const p = useLocalSearchParams<{ vehicleId?: string; serviceTypeId?: string; trackedId?: string; jobId?: string; visitId?: string; batch?: string; notice?: keyof typeof NOTICES }>();
   const qc = useQueryClient();
   const { vehicle: current } = useCurrentVehicle();
   const saved = useVisit(p.visitId).data;
@@ -154,6 +154,9 @@ export default function AddRecordScreen() {
       const j = jobById.get(part.jobTypeId ?? '');
       if (j) fromJob(j);
       else setQ(arabic ? part.name_ar : part.name_en);
+    } else if (p.jobId) {
+      const j = jobById.get(p.jobId);
+      if (j) fromJob(j);
     } else if (p.serviceTypeId) {
       if (!jobMap || !oldTypes.length) return;
       const j = jobById.get(jobMap[p.serviceTypeId] ?? '');
@@ -162,7 +165,7 @@ export default function AddRecordScreen() {
       else if (st) setQ(arabic ? st.name_ar : st.name_en);
     }
     setFilled(true);
-  }, [filled, ready, saved, card, carParts, jobMap, oldTypes, jobById, p.visitId, p.trackedId, p.serviceTypeId, arabic, catJobs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filled, ready, saved, card, carParts, jobMap, oldTypes, jobById, p.visitId, p.trackedId, p.jobId, p.serviceTypeId, arabic, catJobs]); // eslint-disable-line react-hooks/exhaustive-deps
   /* eslint-enable react-hooks/set-state-in-effect */
   const pick = (h: Hit) => (h.kind === 'job' ? fromJob(h.row) : fromPart(h.row));
   const browse = () => {

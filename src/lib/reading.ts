@@ -10,7 +10,7 @@ import { useSettings } from '@/stores/settingsStore';
 /** Q105: a car added without its first reading has `odometer_updated_at` null (current_odometer stays 0, so a real 0 is still possible). */
 export const hasReading = (v: Pick<Vehicle, 'odometer_updated_at'>) => v.odometer_updated_at != null;
 
-type CaptureParams = { vehicleId?: string; trackedId?: string; serviceTypeId?: string }; // serviceTypeId: old links, mapped to a job by add-record
+type CaptureParams = { vehicleId?: string; trackedId?: string; jobId?: string; serviceTypeId?: string }; // serviceTypeId: old links, mapped to a job by add-record
 
 /** BUG-003: no car yet, so nothing can be saved: say so and offer Add car (the open form stays underneath). */
 export function askForCar() {
@@ -38,7 +38,7 @@ function withReading(params: CaptureParams | undefined, go: (carId?: string) => 
 /** Every way into a new record: the voice sheet, idle until tapped, with a type-instead link (straight to the form when a part is already chosen). */
 export function openCapture(params?: CaptureParams) {
   withReading(params, (carId) => {
-    if (params?.trackedId || params?.serviceTypeId) return router.push({ pathname: '/add-record', params });
+    if (params?.trackedId || params?.jobId || params?.serviceTypeId) return router.push({ pathname: '/add-record', params });
     useLogDraft.getState().reset({ vehicleId: params?.vehicleId ?? carId ?? null });
     router.push('/capture/voice');
   });

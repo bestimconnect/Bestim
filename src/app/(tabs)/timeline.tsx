@@ -196,7 +196,7 @@ export default function TimelineScreen() {
                 <Text variant="caption" className="text-center text-muted">{t('home.clear.body')}</Text>
               </Card>
             ) : null}
-            {parts.length === 0 && logs.isSuccess ? <EmptyState icon={SearchX} title={t('tl.nothingUp')} body={t('tl.nothingUpBody')} /> : null}
+            {parts.length === 0 && logs.isSuccess ? <EmptyState icon={SearchX} title={t('tl.nothingUp')} body={t('tl.nothingUpBody')} action={t('history.emptyCta')} onAction={() => openCapture()} /> : null}
             {due.map(([label, list]) =>
               list.length ? (
                 <View key={label} className="gap-2">

@@ -78,9 +78,11 @@ export default function Expenses() {
           <View className="flex-1">
             <Segment value={mode} onChange={(v) => setView({ mode: v, key: keyOf(v) })} options={(['month', 'year'] as const).map((v) => ({ value: v, label: t(`expenses.period.${v}`) }))} />
           </View>
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('expenses.add')} onPress={add} hitSlop={3} className="h-12 w-12 items-center justify-center rounded-full bg-lime">
-            <Plus size={22} color="#171B19" />
-          </PressableScale>
+          {expenses.length ? ( // Q168: while empty, only the big "add first" button
+            <PressableScale accessibilityRole="button" accessibilityLabel={t('expenses.add')} onPress={add} hitSlop={3} className="h-12 w-12 items-center justify-center rounded-full bg-lime">
+              <Plus size={22} color="#171B19" />
+            </PressableScale>
+          ) : null}
         </View>
         {query.isPending && !query.data ? (
           <LoadingState />
