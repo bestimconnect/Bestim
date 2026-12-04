@@ -100,6 +100,7 @@ const ARC = [30, 78]; // degrees above the horizontal, bending toward the screen
 
 /** One fan action: fades in at its slot on the arc with a small drift outward. */
 function FanItem({ Icon, label, onPress, lime, deg, i, rtl, go }: { Icon: LucideIcon; label: string; onPress: () => void; lime: boolean; deg: number; i: number; rtl: boolean; go: SharedValue<number> }) {
+  const c = useColors(); // white circles and labels follow the theme (dark: card colour with light ink)
   const dx = Math.cos((deg * Math.PI) / 180) * R * (rtl ? 1 : -1); // the + sits at the screen's start in RTL (left), end in LTR (right)
   const dy = -Math.sin((deg * Math.PI) / 180) * R;
   const style = useAnimatedStyle(() => {
@@ -108,12 +109,12 @@ function FanItem({ Icon, label, onPress, lime, deg, i, rtl, go }: { Icon: Lucide
     return { opacity: p, transform: [{ translateX: dx * reach }, { translateY: dy * reach }, { scale: 0.97 + 0.03 * p }] };
   });
   return (
-    <Animated.View className="absolute items-center" style={[{ width: 76, bottom: 2, start: -6 }, style]}>
+    <Animated.View className="absolute items-center" style={[{ width: 76, bottom: 22, start: -6 }, style]}>
       <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} className={`h-[60px] w-[60px] items-center justify-center rounded-full ${lime ? 'bg-lime' : 'bg-white'}`} style={{ boxShadow: shadows.fab }}>
-        <Icon size={25} color={ON_LIME} strokeWidth={1.9} />
+        <Icon size={25} color={lime ? ON_LIME : c.ink} strokeWidth={1.9} />
       </PressableScale>
       <View className="mt-1.5 rounded-full bg-white px-2.5 py-1" pointerEvents="none">
-        <Text variant="caption" numberOfLines={1} className="text-[#171B19]">{label}</Text>
+        <Text variant="caption" numberOfLines={1} className="text-ink">{label}</Text>
       </View>
     </Animated.View>
   );
