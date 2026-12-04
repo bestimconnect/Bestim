@@ -33,7 +33,7 @@ export default function SitePageScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-      <PageHeader title={t('account.legal')} />
+      <PageHeader title={t(`account.${slug as (typeof PAGES)[number]}`)} />
       <View className="px-6 pt-1">
         <Segment value={slug} onChange={setSlug} options={PAGES.map((p) => ({ value: p, label: t(`account.${p}`) }))} />
       </View>

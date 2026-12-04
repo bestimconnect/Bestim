@@ -6,7 +6,7 @@ import { toast } from '@/components/Toast';
 import { DeleteConfirm } from '@/components/DeleteConfirm';
 import { queryClient } from '@/lib/queryClient';
 import { syncNotifications } from '@/lib/notifications';
-import { useVehicles } from '@/lib/queries';
+import { useVehicles, vehicleName } from '@/lib/queries';
 import { supabase } from '@/lib/supabase';
 import { useSettings } from '@/stores/settingsStore';
 
@@ -32,7 +32,7 @@ export default function DeleteVehicle() {
   return (
     <DeleteConfirm
       header={t('feedback.deleteVehicle.header')}
-      title={vehicle ? t('feedback.deleteVehicle.titleNamed', { name: vehicle.model }) : t('feedback.deleteVehicle.title')}
+      title={vehicle ? t('feedback.deleteVehicle.titleNamed', { name: vehicleName(vehicle) }) : t('feedback.deleteVehicle.title')}
       confirmLabel={t('feedback.deleteVehicle.confirmLabel')}
       word={vehicle?.model ?? ''}
       body={t('feedback.deleteVehicle.body')}

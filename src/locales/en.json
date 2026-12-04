@@ -20,7 +20,7 @@
     "voice": "Voice",
     "manageCars": "Manage cars",
     "home": "Home",
-    "vehicles": "Cars",
+    "vehicles": "Garage",
     "capture": "Log",
     "expenses": "Expenses",
     "account": "Account"
@@ -390,7 +390,7 @@
     "nudge": "Adjust by {{n}}"
   },
   "vehicles": {
-    "title": "My cars",
+    "title": "Garage",
     "heading": "All your cars, together",
     "detailsTitle": "Car details",
     "deleteCar": "Delete car",
@@ -981,7 +981,7 @@
     "currency": "Currency",
     "currencyName": "EGP",
     "expensesSub": "Review your total expenses",
-    "notifications": "Notifications",
+    "notifications": "Notification settings",
     "tour": "Replay the tour",
     "tourSub": "See the 30-second tour of Home again",
     "notificationsSub": "Choose what suits you",
@@ -1056,7 +1056,7 @@
     "recent": "Recently deleted"
   },
   "notifPrefs": {
-    "title": "Notifications",
+    "title": "Notification settings",
     "heading": "Alerts your way",
     "dueSoon": "Maintenance coming up",
     "dueSoonSub": "When the due date is near",
@@ -1096,7 +1096,7 @@
       "sub": "Verification details"
     },
     "identifiers": {
-      "title": "Plate and VIN",
+      "title": "Plate and chassis number (VIN)",
       "sub": "Private information"
     },
     "notes": {
@@ -1118,7 +1118,7 @@
       "notes": "Notes",
       "status": "Status",
       "plate": "Plate",
-      "vin": "VIN",
+      "vin": "Chassis number (VIN)",
       "attached": "Attached",
       "unverified": "Unverified",
       "corrected": "Edited",
@@ -1241,7 +1241,7 @@
     "notify": {
       "title": "Let Bestim remind you",
       "body": "We send an alert before service is due, not months early.",
-      "enable": "Turn on alerts",
+      "enable": "Turn on notifications",
       "later": "Later",
       "sample": "Engine oil",
       "sampleSub": "in 480 km, book a slot"
@@ -1329,7 +1329,7 @@
     "unread": "New",
     "all": "All",
     "unreadOnly": "Unread",
-    "nomore": "No more alerts"
+    "nomore": "No more notifications"
   },
   "voiceQueue": {
     "savedBody": "Your recording is saved on this phone. We will write it up when you are back online, then you review it.",

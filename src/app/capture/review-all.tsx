@@ -16,7 +16,7 @@ import { useAskBeforeLeaving } from '@/lib/sheet';
 import { numField } from '@/lib/numberInput';
 import { useOnce } from '@/lib/useOnce';
 import { afterRecordSaved } from '@/lib/notifications';
-import { useServiceJobMap, useServiceTypes, useVehicles } from '@/lib/queries';
+import { useServiceJobMap, useServiceTypes, useVehicles, vehicleName } from '@/lib/queries';
 import { newLogId } from '@/lib/saveLog';
 import { saveVisit } from '@/lib/saveVisit';
 import { supabase } from '@/lib/supabase';
@@ -199,7 +199,7 @@ export default function ReviewAll() {
                 {r.kind === 'odometer' ? <IconTile icon={Gauge} size={34} /> : <PartArt nameEn={artName(r)} size={34} />}
                 <View className="flex-1">
                   <Text variant="label" className="text-[15px]" numberOfLines={1}>{title(r)}</Text>
-                  {vehicles.length > 1 && vehicle ? <Text variant="caption" className="text-muted" numberOfLines={1}>{vehicle.nickname || `${vehicle.make} ${vehicle.model}`}</Text> : null}
+                  {vehicles.length > 1 && vehicle ? <Text variant="caption" className="text-muted" numberOfLines={1}>{vehicleName(vehicle)}</Text> : null}
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.editTitle')} hitSlop={7} onPress={() => edit(r)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
                   <Settings2 size={15} color={c.ink} />
