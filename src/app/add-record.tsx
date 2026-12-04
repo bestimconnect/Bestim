@@ -411,7 +411,7 @@ export default function AddRecordScreen() {
       <>
         {ask(t('flow.howMuch'))}
         <View className="flex-row items-baseline justify-center gap-2 py-4" style={{ direction: 'ltr' }}>
-          <TextInput {...numField(big, setBig, 'money')} autoFocus placeholder="0" placeholderTextColor={c.muted} accessibilityLabel={t('flow.howMuch')} className="text-ink" style={{ fontSize: 52, fontFamily: 'Poppins_300Light', minWidth: 80, textAlign: 'center' }} />
+          <TextInput {...numField(big, setBig, 'money')} autoFocus placeholder="0" placeholderTextColor={c.muted} accessibilityLabel={t('flow.howMuch')} className="text-ink" style={{ fontSize: big.length > 6 ? 34 : 52, fontFamily: 'Poppins_300Light', minWidth: 80, maxWidth: '80%', textAlign: 'center' }} />
           <Text variant="heading" className="text-muted">{t('expenses.currency')}</Text>
         </View>
         {jobs.length > 1 ? (

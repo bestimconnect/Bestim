@@ -259,7 +259,7 @@ export function AddExpense() {
           autoFocus={!editing}
           accessibilityLabel={t('expenses.sheet.amount')}
           className="min-w-[60px] p-0 text-ink"
-          style={{ fontFamily: 'Poppins_300Light', fontSize: 64, lineHeight: 72, letterSpacing: -2.4, textAlign: 'center', fontVariant: ['tabular-nums'] }}
+          style={{ fontFamily: 'Poppins_300Light', fontSize: amount.length > 6 ? 40 : 64, lineHeight: amount.length > 6 ? 48 : 72, letterSpacing: -2.4, maxWidth: '80%', textAlign: 'center', fontVariant: ['tabular-nums'] }}
         />
         <Text variant="caption" className="pb-3 text-muted">{t('expenses.currency')}</Text>
       </View>
