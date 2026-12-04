@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Camera, ListTree, Plus, Repeat, Wrench } from 'lucide-react-native';
+import { Camera, Fuel, ListTree, Plus, Repeat } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -332,8 +332,8 @@ export default function AddRecordScreen() {
           <PressableScale accessibilityRole="button" onPress={browse} className="min-h-[48px] flex-row items-center gap-2 self-start px-1 py-2">
             <ListTree size={16} color={c.muted} /><Text variant="caption" className="text-ink">{t('services.browse')}</Text>
           </PressableScale>
-          <PressableScale accessibilityRole="button" onPress={() => router.replace('/capture')} className="flex-row items-center gap-2 self-start px-1 py-2">
-            <Wrench size={16} color={c.muted} /><Text variant="caption" className="text-ink">{t('add.runningCost')}</Text>
+          <PressableScale accessibilityRole="button" onPress={() => router.replace('/capture')} className="min-h-[48px] flex-row items-center gap-2 self-start px-1 py-2">
+            <Fuel size={16} color={c.muted} /><Text variant="caption" className="text-ink">{t('add.runningCost')}</Text>
           </PressableScale>
         </ScrollView>
       </SafeAreaView>

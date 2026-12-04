@@ -52,7 +52,7 @@ export default function Expenses() {
   if (query.isError && !query.data) return <ErrorState onRetry={query.refetch} retrying={query.isRefetching} onShowSaved={onShowSaved} />;
   const { mode, key } = view;
   const locale = i18n.language === 'ar' ? ar : enUS;
-  const add = () => router.push({ pathname: '/capture', params: { mode: 'expense', vehicleId: car?.id } });
+  const add = () => router.push({ pathname: '/capture', params: { vehicleId: car?.id } });
   const scoped = inPeriod(expenses, key);
   const total = periodTotal(expenses, key);
   const points = series(expenses, mode, key);

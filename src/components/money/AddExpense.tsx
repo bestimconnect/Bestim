@@ -2,29 +2,32 @@ import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ar as arLocale, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Calendar, Camera, Gauge, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { Calendar, Camera, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
+import { KEYBOARD_DONE_ID, KeyboardDone } from '@/components/KeyboardDone';
 import { toast } from '@/components/Toast';
-import { Button, Note, OptionPill, PressableScale, Text, useSheetBottom } from '@/components/ui';
+import { Button, Field, Note, OptionPill, PressableScale, Text, ToggleRow, useSheetBottom } from '@/components/ui';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
 import { num, numField } from '@/lib/numberInput';
 import { useOnce } from '@/lib/useOnce';
 import { useOnline } from '@/lib/online';
-import { useCurrentVehicle, useVehicle } from '@/lib/queries';
-import { refreshRecords } from '@/lib/removeRecord';
+import { useCurrentVehicle, useExpenses, useVehicle } from '@/lib/queries';
+import { refreshRecords, removeRecord } from '@/lib/removeRecord';
 import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { shadows, useColors } from '@/lib/theme';
+import { useVoiceBatch } from '@/stores/voiceBatch';
+import type { ExpenseCategory } from '@/lib/voiceRecords';
 
-// "New expense" sheet (design-v2 flow 7, #3): a big amount, four category pills, the reading and the day, a receipt photo, Save.
-// Opened as /capture?mode=expense (the registered bottom sheet). Editing an existing expense still uses the full capture sheet.
-const CATS = ['fuel', 'maintenance', 'parts', 'other'] as const;
+// The one expense sheet (Q171), at /capture: + › يدوي › بنزين أو مصروف تاني, the Expenses +, and tapping a cost (?expenseId, with Delete).
+// ?batch=<key> edits one expense card of the voice review list (capture/review-all) and Save writes back to that list.
+// A big amount, four category pills; fuel adds litres, "full tank" and the reading (other costs keep no reading); the day, the place, a receipt.
+const CATS = ['fuel', 'maintenance', 'parts', 'other'];
 const daysAgo = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
@@ -36,26 +39,57 @@ export function AddExpense() {
   const c = useColors();
   const bottom = useSheetBottom();
   const qc = useQueryClient();
-  const { vehicleId } = useLocalSearchParams<{ vehicleId?: string }>();
+  const { vehicleId, expenseId, batch } = useLocalSearchParams<{ vehicleId?: string; expenseId?: string; batch?: string }>();
+  const [card] = useState(() => useVoiceBatch.getState().records.find((r) => r.key === batch && r.kind === 'expense'));
+  const expense = (useExpenses().data ?? []).find((e) => e.id === expenseId);
   const current = useCurrentVehicle().vehicle;
-  const vehicle = useVehicle(vehicleId).vehicle ?? current;
+  const vehicle = useVehicle(vehicleId ?? expense?.vehicle_id ?? card?.vehicleId).vehicle ?? current;
   const ent = useEntitlements().data;
   const online = useOnline();
+  const editing = !!(expenseId || card);
   const [amount, setAmount] = useState('');
-  const [cat, setCat] = useState<(typeof CATS)[number]>('fuel');
+  const [cat, setCat] = useState('fuel');
+  const [liters, setLiters] = useState('');
+  const [fullTank, setFullTank] = useState(true); // consumption is measured between full tanks (Q91)
   const [odo, setOdo] = useState('');
+  const [place, setPlace] = useState('');
   const [date, setDate] = useState(daysAgo(0));
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [filled, setFilled] = useState(!editing); // edit: the form waits for the saved cost
   const once = useOnce();
-  const pass = useAskBeforeLeaving(useEdited([amount, odo, photo])); // Q167
+  const pass = useAskBeforeLeaving(useEdited([amount, liters, odo, place, photo], filled)); // Q167: only what was typed counts
   const [error, setError] = useState<string | null>(null);
   const arabic = i18n.language === 'ar';
   const locale = arabic ? arLocale : enUS;
-  const reading = odo.trim() ? Math.round(Number(odo)) : null;
-  const tooLow = reading != null && date === daysAgo(0) && cat === 'fuel' && reading < (vehicle?.current_odometer ?? 0);
-  const valid = !!vehicle && num(amount) > 0 && !tooLow;
+  const fuel = cat === 'fuel';
+  const reading = fuel && odo.trim() ? Math.round(num(odo)) : null;
+  // A new cost dated today can't carry a reading below the car's (older dates are history; an edit may fix the record that set it).
+  const tooLow = !editing && reading != null && date === daysAgo(0) && reading < (vehicle?.current_odometer ?? 0);
+  const valid = filled && !!vehicle && num(amount) > 0 && !tooLow;
   const when = date === daysAgo(0) ? t('capture.quick.today') : date === daysAgo(1) ? t('capture.quick.yesterday') : format(new Date(`${date}T00:00:00`), 'd MMM', { locale });
+  const cats = CATS.includes(cat) ? CATS : [...CATS, cat]; // an older cost (wash, insurance …) keeps its own category
+
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (filled) return;
+    const s = (n: number | null | undefined) => (n != null ? String(n) : '');
+    const x = expense
+      ? { cat: expense.category, amount: expense.amount, date: expense.expense_date, liters: expense.liters, full: expense.full_tank, odo: expense.odometer_reading, place: expense.description }
+      : card?.kind === 'expense'
+        ? { cat: card.category, amount: card.amount, date: card.date, liters: card.liters, full: true, odo: card.odometer, place: card.place }
+        : null;
+    if (!x) return;
+    setCat(x.cat ?? 'other');
+    setAmount(s(x.amount));
+    setDate(x.date ?? daysAgo(0));
+    setLiters(s(x.liters));
+    setFullTank(x.full ?? true);
+    setOdo(s(x.odo));
+    setPlace(x.place ?? '');
+    setFilled(true);
+  }, [expense, card, filled]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const pickDay = () =>
     pickOption({
@@ -74,8 +108,24 @@ export function AddExpense() {
     if (uri) setPhoto(uri);
   };
 
+  const leave = () => {
+    pass();
+    router.back();
+  };
+
+  const remove = () => {
+    leave();
+    removeRecord(qc, 'expenses', expenseId!); // "Deleted · Undo"
+  };
+
   const save = async () => {
     if (!vehicle || !valid) return;
+    const l = fuel && num(liters) > 0 ? num(liters) : null;
+    if (card) {
+      pass();
+      useVoiceBatch.getState().update(card.key, { category: cat as ExpenseCategory, amount: num(amount), date, place: place.trim(), liters: l, odometer: reading, error: undefined });
+      return router.back();
+    }
     setBusy(true);
     setError(null);
     try {
@@ -89,22 +139,24 @@ export function AddExpense() {
           receipt = path;
         }
       }
-      const { data, error: failed } = await supabase
-        .from('expenses')
-        .insert({
-          vehicle_id: vehicle.id,
-          category: cat,
-          amount: num(amount),
-          expense_date: date,
-          odometer_reading: cat === 'fuel' ? reading : null, // a reading on a fuel stop feeds the consumption maths; elsewhere it is not kept
-          receipt_url: receipt,
-        })
-        .select('id')
-        .single();
+      const row = {
+        category: cat,
+        amount: num(amount),
+        expense_date: date,
+        description: place.trim() || null,
+        liters: l,
+        odometer_reading: reading, // only a fuel stop keeps a reading: it feeds the consumption maths and raises the car's (Q158)
+        full_tank: fuel ? fullTank : true,
+        ...(receipt ? { receipt_url: receipt } : {}),
+      };
+      const { data, error: failed } = await (expenseId
+        ? supabase.from('expenses').update(row).eq('id', expenseId)
+        : supabase.from('expenses').insert({ vehicle_id: vehicle.id, ...row })
+      ).select('id').single();
       if (failed) throw failed;
       refreshRecords(qc);
-      pass();
-      router.back();
+      leave();
+      if (expenseId) return toast(t('capture.quick.saved'));
       toast(t('capture.quick.saved'), {
         label: t('capture.quick.undo'),
         onPress: async () => {
@@ -123,7 +175,7 @@ export function AddExpense() {
     <ScrollView className="flex-1 bg-white" contentContainerClassName="gap-3 px-5 pt-3" contentContainerStyle={{ paddingBottom: bottom + 16 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View className="h-1 w-[38px] self-center rounded-full bg-tick" />
       <View className="flex-row items-center justify-between">
-        <Text variant="heading">{t('expenses.sheet.title')}</Text>
+        <Text variant="heading">{t(editing ? 'capture.quick.editTitle' : 'expenses.sheet.title')}</Text>
         <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} hitSlop={7} className="h-10 w-10 items-center justify-center rounded-full bg-paper">
           <X size={18} color={c.ink} />
         </PressableScale>
@@ -140,7 +192,7 @@ export function AddExpense() {
             inputAccessoryViewID={KEYBOARD_DONE_ID}
             placeholder="0"
             placeholderTextColor={c.tick}
-            autoFocus
+            autoFocus={!editing}
             accessibilityLabel={t('expenses.sheet.amount')}
             className="min-w-[60px] p-0 text-ink"
             style={{ fontFamily: 'Poppins_300Light', fontSize: 56, lineHeight: 64, letterSpacing: -2.2, textAlign: 'right', fontVariant: ['tabular-nums'] }}
@@ -149,49 +201,59 @@ export function AddExpense() {
       </View>
 
       <View className="flex-row flex-wrap gap-2">
-        {CATS.map((k) => (
+        {cats.map((k) => (
           <OptionPill key={k} size="sm" className="px-4" label={t(`expenses.chip.${k}`)} selected={cat === k} onPress={() => setCat(k)} />
         ))}
       </View>
 
+      {fuel ? (
+        <>
+          <View className="flex-row gap-2.5">
+            <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, setLiters, 'liters')} returnKeyType="done" />
+            <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" error={tooLow ? t('errors.lowerReading') : undefined} />
+          </View>
+          <ToggleRow value={fullTank} onChange={setFullTank} label={t('expenses.fullTank')} className="gap-3 px-1">
+            <View className="flex-1 gap-0.5">
+              <Text variant="label">{t('expenses.fullTank')}</Text>
+              <Text variant="caption" className="text-muted">{t('expenses.fullTankHint')}</Text>
+            </View>
+          </ToggleRow>
+        </>
+      ) : null}
+
       <View className="flex-row gap-2.5">
-        <View className="h-[52px] flex-1 flex-row items-center gap-2 rounded-[18px] bg-paper px-3.5">
-          <Gauge size={16} color={c.muted} />
-          <TextInput
-            {...numField(odo, setOdo)}
-            returnKeyType="done"
-            inputAccessoryViewID={KEYBOARD_DONE_ID}
-            placeholder={t('expenses.sheet.reading', { n: (vehicle?.current_odometer ?? 0).toLocaleString('en-US') })}
-            placeholderTextColor={c.muted}
-            accessibilityLabel={t('expenses.reading')}
-            className="min-w-0 flex-1 p-0 text-ink"
-            style={{ fontSize: 14, textAlign: 'auto', fontFamily: arabic ? 'Tajawal_500Medium' : 'Poppins_500Medium' }}
-          />
-        </View>
-        <PressableScale accessibilityRole="button" onPress={pickDay} className="h-[52px] flex-row items-center gap-2 rounded-[18px] bg-paper px-3.5">
+        <Field className="flex-1" label={t('expenses.place')} value={place} onChangeText={setPlace} maxLength={200} />
+        <PressableScale accessibilityRole="button" accessibilityLabel={`${t('expenses.date')}: ${when}`} onPress={pickDay} className="min-h-[52px] flex-row items-center gap-2 rounded-[18px] bg-paper px-3.5">
           <Calendar size={16} color={c.muted} />
           <Text variant="caption" className="text-ink">{when}</Text>
         </PressableScale>
       </View>
-      {tooLow ? <Text variant="caption" className="px-1 text-danger">{t('errors.lowerReading')}</Text> : null}
 
-      <PressableScale
-        accessibilityRole="button"
-        onPress={attach}
-        disabled={!online}
-        className={`min-h-[64px] flex-row items-center gap-3 rounded-[24px] bg-paper px-4 py-3 ${online ? '' : 'opacity-50'}`}
-        style={{ boxShadow: shadows.hair }}>
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-white">
-          <Camera size={20} color={c.ink} />
-        </View>
-        <View className="flex-1">
-          <Text variant="label" numberOfLines={1}>{t('expenses.sheet.receipt')}</Text>
-          <Text variant="caption" className="text-muted" numberOfLines={2}>{t(!online ? 'toast.photoOffline' : photo ? 'capture.manual.attached' : 'expenses.sheet.receiptSub')}</Text>
-        </View>
-      </PressableScale>
+      {card ? null : (
+        <PressableScale
+          accessibilityRole="button"
+          onPress={attach}
+          disabled={!online}
+          className={`min-h-[64px] flex-row items-center gap-3 rounded-[24px] bg-paper px-4 py-3 ${online ? '' : 'opacity-50'}`}
+          style={{ boxShadow: shadows.hair }}>
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-white">
+            <Camera size={20} color={c.ink} />
+          </View>
+          <View className="flex-1">
+            <Text variant="label" numberOfLines={1}>{t('expenses.sheet.receipt')}</Text>
+            <Text variant="caption" className="text-muted" numberOfLines={2}>{t(!online ? 'toast.photoOffline' : photo || expense?.receipt_url ? 'capture.manual.attached' : 'expenses.sheet.receiptSub')}</Text>
+          </View>
+        </PressableScale>
+      )}
 
       {error ? <Note tone="warning" text={error} /> : null}
       <Button title={t('capture.quick.save')} onPress={() => once(save)} disabled={!valid} loading={busy} />
+      {expenseId && filled ? (
+        <PressableScale accessibilityRole="button" onPress={remove} className="h-[48px] items-center justify-center">
+          <Text variant="label" className="text-danger">{t('capture.quick.delete')}</Text>
+        </PressableScale>
+      ) : null}
+      <KeyboardDone />
     </ScrollView>
   );
 }
