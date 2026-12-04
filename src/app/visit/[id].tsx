@@ -84,6 +84,7 @@ export default function VisitScreen() {
       </SafeAreaView>
     );
   const totals = visitTotals(v);
+  const money = (x: number) => `${n(x)} ${t('expenses.currency')}`; // every amount says ج.م (SC-24.a)
   const row = (label: string, value: string, lines: number | undefined = 2) => (
     <View className="flex-row items-center justify-between gap-3 py-1.5">
       <Text variant="body-sm" className="text-muted">{label}</Text>
@@ -133,10 +134,10 @@ export default function VisitScreen() {
                 <Text variant="label">{jt ? bilingual(jt, arabic) : (j.custom_name ?? '—')}</Text>
                 <Text variant="caption" className="text-muted">{sp ? bilingual(sp, arabic) : (j.specialist_name ?? '')}</Text>
                 <View className="my-1.5 h-px bg-line" />
-                {j.line_items.map((li) => (
+                {j.line_items.filter((li) => li.type !== 'labor' || Number(li.total) > 0).map((li) => ( // a total-only job's "labour 0" line says nothing
                   <View key={li.id} className="flex-row items-center justify-between gap-3 py-1">
                     <Text variant="body-sm" className="flex-1" numberOfLines={2}>{li.name}{li.qty > 1 ? ` × ${n(li.qty)}` : ''}</Text>
-                    <Text variant="body-sm">{n(Number(li.total))}</Text>
+                    <Text variant="body-sm">{money(Number(li.total))}</Text>
                   </View>
                 ))}
               </Card>
@@ -144,14 +145,14 @@ export default function VisitScreen() {
           })}
         {totals.total > 0 ? (
           <Card className="px-4 py-2.5">
-            {totals.labor ? row(t('services.labor'), n(totals.labor)) : null}
-            {totals.parts ? row(t('services.parts'), n(totals.parts)) : null}
-            {totals.consumables ? row(t('services.consumables'), n(totals.consumables)) : null}
-            {totals.other ? row(t('services.other'), n(totals.other)) : null}
+            {totals.labor ? row(t('services.labor'), money(totals.labor)) : null}
+            {totals.parts ? row(t('services.parts'), money(totals.parts)) : null}
+            {totals.consumables ? row(t('services.consumables'), money(totals.consumables)) : null}
+            {totals.other ? row(t('services.other'), money(totals.other)) : null}
             <View className="my-1.5 h-px bg-line" />
             <View className="flex-row items-center justify-between py-1.5">
               <Text variant="label">{t('services.total')}</Text>
-              <Text variant="label">{n(totals.total)}</Text>
+              <Text variant="label">{money(totals.total)}</Text>
             </View>
           </Card>
         ) : null}
@@ -175,7 +176,7 @@ export default function VisitScreen() {
           </View>
         ) : null}
         <Button title={t('tl.fix')} variant="secondary" onPress={() => router.push({ pathname: '/add-record', params: { visitId: id } })} />
-        <Button title={t('services.deleteVisit')} variant="soft" onPress={confirm} />
+        <Button title={t('services.deleteVisit')} variant="danger" onPress={confirm} />
       </ScrollView>
     </SafeAreaView>
   );
