@@ -1127,6 +1127,8 @@
     "prepare": "Prepare the file",
     "empty": "No records to export yet.",
     "error": "We couldn't prepare the file. Try again.",
+    "emptyPeriod": "No records in this period. Pick a longer one.",
+    "ready": "Your file is ready",
     "file": {
       "title": "Bestim · Car log",
       "date": "Date",

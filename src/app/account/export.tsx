@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState } from '@/components/ErrorState';
+import { toast } from '@/components/Toast';
 import { openCapture } from '@/lib/reading';
 import { PageHeader } from '@/components/PageHeader';
 import { Button, Chip, FooterBar, Note, PressableScale, Text, ToggleRow } from '@/components/ui';
@@ -36,7 +37,8 @@ export default function ExportScreen() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId?: string }>();
   const current = useCurrentVehicle().vehicle;
   const vehicles = useVehicles();
-  const vehicle = vehicles.data?.find((v) => v.id === vehicleId) ?? current;
+  const [picked, setPicked] = useState(vehicleId);
+  const vehicle = vehicles.data?.find((v) => v.id === picked) ?? current;
   const logs = useAllVisits(vehicle?.id);
   const currency = useProfile().data?.currency ?? 'EGP';
   const [fmt, setFmt] = useState<Format>('pdf');
@@ -47,6 +49,9 @@ export default function ExportScreen() {
   const ent = useEntitlements().data;
 
   const empty = logs.isSuccess && logs.data.length === 0;
+  const since = period === 'all' ? null : format(subMonths(new Date(), period === 'year' ? 12 : 6), 'yyyy-MM-dd');
+  const inPeriod = (logs.data ?? []).filter((v) => !since || v.visit_date >= since);
+  const emptyPeriod = !empty && logs.isSuccess && inPeriod.length === 0; // records exist, just none in this period (UX #147)
   const prepare = async () => {
     if (!vehicle || !logs.data || blockFeature(ent, 'export')) return;
     setBusy(true);
@@ -60,8 +65,7 @@ export default function ExportScreen() {
         // keep the {{n}} placeholder: lib/export fills it
         excluded: t('export.file.excluded', { n: '{{n}}', interpolation: { escapeValue: false } }), rtl,
       };
-      const since = period === 'all' ? null : format(subMonths(new Date(), period === 'year' ? 12 : 6), 'yyyy-MM-dd');
-      const rows = logs.data.filter((v) => !since || v.visit_date >= since).map((v) => visitToExportLog(v, {
+      const rows = inPeriod.map((v) => visitToExportLog(v, {
         arabic: rtl, currency, needsReview: k('unverified'), corrected: k('corrected'),
         date: (d) => (fmt === 'pdf' ? format(parseISO(d), 'd MMM yyyy', { locale: rtl ? ar : enUS }) : d),
       }));
@@ -82,6 +86,7 @@ export default function ExportScreen() {
         uri = f.uri;
       }
       await Sharing.shareAsync(uri, { mimeType: { pdf: 'application/pdf', csv: 'text/csv', json: 'application/json' }[fmt] });
+      toast(t('export.ready'));
     } catch {
       setError(true);
     } finally {
@@ -95,7 +100,12 @@ export default function ExportScreen() {
       <PageHeader title={t('export.header')} />
       <ScrollView refreshControl={refresh} className="flex-1" contentContainerClassName="px-6 pb-6 pt-2" showsVerticalScrollIndicator={false}>
         <Text variant="body" className="mx-1 text-muted">{t('export.intro')}</Text>
-        {(vehicles.data?.length ?? 0) > 1 && vehicle ? <Text variant="caption" className="mx-1 mt-1 text-muted">{vehicleName(vehicle)}</Text> : null}
+        {/* With 2+ cars, pick which one (Q176). */}
+        {(vehicles.data?.length ?? 0) > 1 ? (
+          <View className="mt-3 flex-row flex-wrap gap-[7px]">
+            {vehicles.data!.map((v) => <Chip key={v.id} label={vehicleName(v)} selected={v.id === vehicle?.id} onPress={() => setPicked(v.id)} />)}
+          </View>
+        ) : null}
         <Text variant="body" className="mt-[18px] text-muted" style={{ fontSize: 14 }}>{t('export.format')}</Text>
         <View className="mt-2 flex-row gap-[9px]">
           {FORMATS.map((f) => (
@@ -117,13 +127,14 @@ export default function ExportScreen() {
         </View>
         <Text variant="caption" className="mx-1.5 mt-2 text-muted">{t('export.footnote')}</Text>
         {empty ? <Text variant="caption" className="mt-3 text-muted">{t('export.empty')}</Text> : null}
+        {emptyPeriod ? <View className="mt-3"><Note tone="info" text={t('export.emptyPeriod')} /></View> : null}
         {error ? <View className="mt-3"><Note tone="warning" text={t('export.error')} /></View> : null}
       </ScrollView>
       <FooterBar>
         {empty ? (
           <Button title={t('history.emptyCta')} onPress={() => openCapture()} />
         ) : (
-          <Button title={t('export.now')} icon={<Download size={18} color={c.onbtn} />} loading={busy} disabled={!vehicle || !logs.isSuccess} onPress={prepare} />
+          <Button title={t('export.now')} icon={<Download size={18} color={c.onbtn} />} loading={busy} disabled={!vehicle || !logs.isSuccess || emptyPeriod} onPress={prepare} />
         )}
       </FooterBar>
     </SafeAreaView>
