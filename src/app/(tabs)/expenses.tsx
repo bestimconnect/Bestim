@@ -78,7 +78,7 @@ export default function Expenses() {
           <View className="flex-1">
             <Segment value={mode} onChange={(v) => setView({ mode: v, key: keyOf(v) })} options={(['month', 'year'] as const).map((v) => ({ value: v, label: t(`expenses.period.${v}`) }))} />
           </View>
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('expenses.add')} onPress={add} className="h-12 w-12 items-center justify-center rounded-full bg-lime">
+          <PressableScale accessibilityRole="button" accessibilityLabel={t('expenses.add')} onPress={add} hitSlop={3} className="h-12 w-12 items-center justify-center rounded-full bg-lime">
             <Plus size={22} color="#171B19" />
           </PressableScale>
         </View>
@@ -160,6 +160,7 @@ export default function Expenses() {
                               accessibilityRole="button"
                               accessibilityLabel={t('capture.quick.delete')}
                               onPress={() => confirmRemove(queryClient, 'expenses', e.id)}
+                              hitSlop={5}
                               className="h-11 w-11 items-center justify-center">
                               <Trash2 size={20} color={c.muted} />
                             </Pressable>

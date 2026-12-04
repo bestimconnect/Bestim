@@ -110,7 +110,9 @@ export function ExpenseChart({
           accessibilityRole="button"
           accessibilityLabel={t('expenses.earlier')}
           accessibilityState={{ disabled: !canOlder }}
+          accessibilityHint={canOlder ? undefined : t('expenses.noEarlier')}
           disabled={!canOlder}
+          hitSlop={5}
           onPress={() => step(-1)}
           className={`h-11 w-11 items-center justify-center rounded-full bg-white ${canOlder ? '' : 'opacity-30'}`}
           style={{ boxShadow: shadows.ring }}>
@@ -121,7 +123,9 @@ export function ExpenseChart({
           accessibilityRole="button"
           accessibilityLabel={t('expenses.later')}
           accessibilityState={{ disabled: !canNewer }}
+          accessibilityHint={canNewer ? undefined : t('expenses.noLater')}
           disabled={!canNewer}
+          hitSlop={5}
           onPress={() => step(1)}
           className={`h-11 w-11 items-center justify-center rounded-full bg-white ${canNewer ? '' : 'opacity-30'}`}
           style={{ boxShadow: shadows.ring }}>

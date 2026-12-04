@@ -114,7 +114,7 @@ export default function TimelineScreen() {
     return f ? t('fuel.perFill', { n: f.lPer100.toLocaleString('en-US', { maximumFractionDigits: 1 }) }) : null;
   };
   const trash = (table: 'visits' | 'expenses', id: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.delete')} hitSlop={13} onPress={() => confirmRemove(qc, table, id)}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.delete')} hitSlop={15} onPress={() => confirmRemove(qc, table, id)}>
       <Trash2 size={18} color={c.muted} />
     </Pressable>
   );
@@ -220,6 +220,7 @@ export default function TimelineScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('history.filter')}
+                hitSlop={5}
                 onPress={() => pickOption({ title: t('history.filter'), options, allowCustom: false, onPick: ({ id }) => { setFilterId(id); setShown(PAGE); } })}
                 className={`h-11 w-11 items-center justify-center rounded-full ${chip ? 'bg-lime' : 'bg-white'}`}
                 style={{ boxShadow: shadows.ring }}>

@@ -196,7 +196,7 @@ export default function ReviewAll() {
                   <Text variant="label" className="text-[15px]" numberOfLines={1}>{title(r)}</Text>
                   {vehicles.length > 1 && vehicle ? <Text variant="caption" className="text-muted" numberOfLines={1}>{vehicle.nickname || `${vehicle.make} ${vehicle.model}`}</Text> : null}
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={t('capture.batch.tapHint')} hitSlop={6} onPress={() => edit(r)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
+                <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.editTitle')} hitSlop={7} onPress={() => edit(r)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
                   <Settings2 size={15} color={c.ink} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={t('capture.batch.remove')} hitSlop={7} onPress={() => remove(r.key)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">

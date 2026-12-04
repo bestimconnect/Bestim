@@ -866,6 +866,8 @@
     "periodTotal": "Total",
     "earlier": "Earlier",
     "later": "Later",
+    "noEarlier": "No earlier spending to show",
+    "noLater": "This is the latest period",
     "emptyPeriod": "No expenses in this period.",
     "sheet": {
       "title": "New expense",

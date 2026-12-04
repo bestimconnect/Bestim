@@ -61,7 +61,7 @@ export default function ServicesScreen() {
       <PageHeader
         title={t('services.title')}
         right={
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('services.search')} onPress={search} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+          <PressableScale accessibilityRole="button" accessibilityLabel={t('services.search')} onPress={search} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white">
             <Search size={20} color={c.ink} />
           </PressableScale>
         }

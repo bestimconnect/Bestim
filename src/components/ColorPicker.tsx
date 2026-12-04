@@ -20,6 +20,7 @@ export function ColorPicker({ value, onChange }: { value: string | null; onChang
               accessibilityLabel={t(`vehicles.color.${c.id}`)}
               accessibilityState={{ selected: on }}
               onPress={() => onChange(on ? null : c.id)}
+              hitSlop={5}
               className={`h-11 w-11 items-center justify-center rounded-full border-2 ${on ? 'border-teal' : 'border-line'}`}>
               <View className="h-8 w-8 rounded-full border border-line" style={{ backgroundColor: c.hex }} />
             </Pressable>
