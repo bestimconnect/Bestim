@@ -33,7 +33,7 @@ export const Field = forwardRef<TextInput, Props>(function Field({ label, error,
           returnKeyType={rest.multiline ? undefined : 'done'}
           placeholderTextColor={c.muted}
           className="p-0 text-ink"
-          style={[{ fontSize: 16, lineHeight: 22, textAlign: 'auto', fontFamily: i18n.language === 'en' ? 'Poppins_500Medium' : 'Tajawal_500Medium' }, style]}
+          style={[{ fontSize: 16, lineHeight: 22, textAlign: i18n.dir() === 'rtl' ? 'right' : 'left', fontFamily: i18n.language === 'en' ? 'Poppins_500Medium' : 'Tajawal_500Medium' }, style]}
           onFocus={(e) => { setFocused(true); onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           {...rest}

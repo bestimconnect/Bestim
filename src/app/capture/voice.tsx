@@ -344,7 +344,7 @@ export default function Voice() {
           inputAccessoryViewID={KEYBOARD_DONE_ID}
           placeholderTextColor={c.muted}
           className="min-h-[80px] rounded-field bg-paper p-4 text-body text-ink"
-          style={{ textAlign: 'auto' }}
+          style={{ textAlign: i18n.dir() === 'rtl' ? 'right' : 'left' }}
         />
       ) : (
         <Text variant="caption" className="text-center text-muted">{t(seconds >= HINT_SECONDS ? 'capture.batch.longHint' : 'logv2.hint')}</Text>
