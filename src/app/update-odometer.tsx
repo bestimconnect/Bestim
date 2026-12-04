@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { differenceInCalendarDays, parseISO } from 'date-fns';
+import { differenceInCalendarDays, differenceInMinutes, parseISO } from 'date-fns';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Camera } from 'lucide-react-native';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { runOnJS, useAnimatedReaction, useReducedMotion, useSharedValue, withTim
 import { useTranslation } from 'react-i18next';
 
 import { Nudge } from '@/components/OdometerExtras';
+import { toast } from '@/components/Toast';
 import { OdometerRuler } from '@/components/OdometerRuler';
 import { OdometerScanner } from '@/components/OdometerScanner';
 import { RollingNumber } from '@/components/RollingNumber';
@@ -40,6 +41,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [fixing, setFixing] = useState(false); // Q170: correcting the last reading typed by hand
   const pass = useAskBeforeLeaving(reading !== vehicle.current_odometer && !saving); // Q167
 
   useAnimatedReaction(
@@ -59,16 +61,21 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const shortUnit = t(`home.${unit}`);
   const last = vehicle.current_odometer.toLocaleString('en-US');
   const delta = reading - vehicle.current_odometer;
-  const lower = !first && delta < 0;
+  const lower = !first && !fixing && delta < 0;
   const avg = dailyAverage(useOdometerReadings(vehicle.id).data ?? []);
   const next = nextServiceIn(useCarParts(vehicle).parts, Math.max(0, delta));
   const days = vehicle.odometer_updated_at ? differenceInCalendarDays(new Date(), parseISO(vehicle.odometer_updated_at)) : 0;
+  // Q170: within 24 hours of the last reading it can be corrected (the server keeps it at or above the highest saved record).
+  const canFix = !first && !!vehicle.odometer_updated_at && differenceInMinutes(new Date(), parseISO(vehicle.odometer_updated_at)) < 24 * 60;
 
   /** `value`: the camera's confirmed number saves straight away, before the rolling number has caught up. */
   const save = async (value = reading) => {
     setSaving(true);
     setError('');
-    const { error: e } = await supabase.from('vehicles').update(first ? { current_odometer: value, odometer_updated_at: new Date().toISOString() } : { current_odometer: value }).eq('id', vehicle.id);
+    const { error: e } = fixing
+      ? // ponytail: cast until `npm run types` runs after the correct_reading migration is pushed
+        await supabase.rpc('correct_reading' as never, { p_vehicle: vehicle.id, p_km: value } as never)
+      : await supabase.from('vehicles').update(first ? { current_odometer: value, odometer_updated_at: new Date().toISOString() } : { current_odometer: value }).eq('id', vehicle.id);
     setSaving(false);
     if (e) return setError(errorText(e));
     qc.invalidateQueries({ queryKey: ['vehicles'] });
@@ -76,6 +83,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
     qc.invalidateQueries({ queryKey: ['expenses'] });
     pass();
     router.back();
+    toast(t('odometer.saved'));
   };
 
   const fact = (v: number | null) => (v == null ? '—' : `${v.toLocaleString('en-US')} ${shortUnit}`);
@@ -131,7 +139,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
         {[-10, -1, 1, 10].map((n) => <Nudge key={n} shown={shown} step={n} max={MAX} />)}
       </View>
       {/* a lower reading is refused: the reason sits right under the dial, where you are looking */}
-      {lower ? <Text variant="caption" className="text-center text-late">{t('errors.lowerReading')}</Text> : first ? <Text variant="caption" className="text-center text-muted">{t('odometer.first')}</Text> : null}
+      {fixing ? <Text variant="caption" className="text-center text-muted">{t('odometer.fixHint')}</Text> : lower ? <Text variant="caption" className="text-center text-late">{t('errors.lowerReading')}</Text> : first ? <Text variant="caption" className="text-center text-muted">{t('odometer.first')}</Text> : null}
       {first ? null : (
         <View className="gap-0.5">
           {rows.map(([k, v]) => <Kv key={k} k={k} v={v} />)}
@@ -144,6 +152,11 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
         </PressableScale>
         <Button className="flex-1" title={t('odometer.cta')} onPress={() => save()} loading={saving} disabled={lower} />
       </View>
+      {canFix && !fixing ? (
+        <PressableScale accessibilityRole="button" onPress={() => setFixing(true)} className="min-h-[48px] items-center justify-center">
+          <Text variant="label" className="text-ink">{t('odometer.fix')}</Text>
+        </PressableScale>
+      ) : null}
       {scanning ? (
         <OdometerScanner
           current={first ? undefined : vehicle.current_odometer}

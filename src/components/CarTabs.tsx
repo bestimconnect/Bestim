@@ -18,9 +18,9 @@ import { useColors } from '@/lib/theme';
 const n = (x: number) => x.toLocaleString('en-US');
 
 /** A read-only info tile (v2): small label, a big thin number or word. Editing happens only from the pencil at the top of the page. */
-function Tile({ label, value, unit, children, className = '' }: { label: string; value?: string; unit?: string; children?: ReactNode; className?: string }) {
+function Tile({ label, value, unit, children, className = '', onPress }: { label: string; value?: string; unit?: string; children?: ReactNode; className?: string; onPress?: () => void }) {
   return (
-    <Card className={`min-h-[92px] flex-1 gap-1 p-4 ${className}`}>
+    <Card onPress={onPress} className={`min-h-[92px] flex-1 gap-1 p-4 ${className}`}>
       <Text variant="caption" className="text-muted">{label}</Text>
       {value != null ? <Num value={value} unit={unit} size={30} /> : null}
       {children}
@@ -41,7 +41,8 @@ export function OverviewTab({ vehicle, parts, unit }: { vehicle: Vehicle; parts:
     <>
       <View className="flex-row gap-3">
         <Tile label={t('vehicles.facts.year')} value={String(vehicle.year)} />
-        <Tile label={t('vehicles.odometer', { unit })} value={hasReading(vehicle) ? n(vehicle.current_odometer) : '—'}>
+        {/* Q170: the reading card opens the same update sheet as Home. */}
+        <Tile onPress={() => router.push({ pathname: '/update-odometer', params: { vehicleId: vehicle.id } })} label={t('vehicles.odometer', { unit })} value={hasReading(vehicle) ? n(vehicle.current_odometer) : '—'}>
           <Text variant="caption" className="text-muted" numberOfLines={1}>{days == null ? t('odometer.first') : days === 0 ? t('vehicles.facts.updatedToday') : t('vehicles.facts.updated', { count: days })}</Text>
         </Tile>
       </View>
