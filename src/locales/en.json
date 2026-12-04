@@ -25,6 +25,10 @@
     "expenses": "Expenses",
     "account": "Account"
   },
+  "deadEnd": {
+    "title": "This page isn't available",
+    "body": "The link may be old, or the page is no longer there."
+  },
   "language": {
     "ar": "العربية",
     "en": "English"

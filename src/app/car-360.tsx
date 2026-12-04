@@ -8,9 +8,10 @@ import { PartRow } from '@/components/PartStatus';
 import { PlateView } from '@/components/Plate';
 import { Car3D } from '@/components/Car3D';
 import { LoadingState } from '@/components/EmptyState';
+import { DeadEnd } from '@/components/ErrorState';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Chip, Text } from '@/components/ui';
-import { frames360, groupOfPart, type Marker } from '@/lib/car360';
+import { frames360, groupOfPart, has360, type Marker } from '@/lib/car360';
 import { STATE_COLOR } from '@/lib/health';
 import { useCarParts, useVehicle, vehicleName, type Part } from '@/lib/queries';
 
@@ -20,7 +21,7 @@ const ORDER = { overdue: 0, soon: 1, ok: 2 } as const;
 export default function Car360Screen() {
   const { t, i18n } = useTranslation();
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
-  const { vehicle } = useVehicle(vehicleId);
+  const { vehicle, isLoading } = useVehicle(vehicleId);
   const { parts } = useCarParts(vehicle);
   const [group, setGroup] = useState<Marker['group'] | null>(null);
   const frames = vehicle ? frames360(vehicle.vehicle_type) : undefined;
@@ -42,6 +43,8 @@ export default function Car360Screen() {
   const shown = group ? (byGroup.get(group) ?? []) : loose;
   const open = (p: Part) => router.push({ pathname: '/part', params: { vehicleId: vehicle!.id, trackedId: p.id } });
 
+  // Q179: switched off (has360) or no such car: the error page with a way back, not a spinner.
+  if (!isLoading && (!vehicle || !has360(vehicle.vehicle_type))) return <DeadEnd />;
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <PageHeader title={vehicle ? vehicleName(vehicle) : ''} sub={vehicle ? `${vehicle.year}` : undefined} />
