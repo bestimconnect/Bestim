@@ -289,7 +289,7 @@
     "empty": {
       "title": "A simple start. A big difference.",
       "heading": "Start with one car",
-      "body": "Add your car, then log your first service. Everything will be ready for your next trip.",
+      "body": "Add your car and log your first service. After that we remind you of every service on time.",
       "cta": "Add my car"
     },
     "perKm": "{{n}} EGP per km",
