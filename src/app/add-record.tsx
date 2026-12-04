@@ -285,9 +285,11 @@ export default function AddRecordScreen() {
 
   // ═════ FIND ═════
   if (step === 'find') {
+    // Each job is offered once (#73, SC-18): due first, then recent, then the most common, always by its catalog name.
     const dueJobs = [...due].map((id) => nameOfJob(id)).filter(Boolean).slice(0, 4) as CatalogJob[];
-    const recentJobs = [...recent.keys()].map((id) => nameOfJob(id)).filter(Boolean).slice(0, 6) as CatalogJob[];
-    const common = catJobs.filter((j) => j.tracked && (!fuel || !j.fuel_types || j.fuel_types.includes(fuel))).slice(0, 8);
+    const recentJobs = [...recent.keys()].filter((id) => !due.has(id)).map((id) => nameOfJob(id)).filter(Boolean).slice(0, 6) as CatalogJob[];
+    const offered = new Set([...dueJobs, ...recentJobs].map((j) => j.id));
+    const common = catJobs.filter((j) => j.tracked && !offered.has(j.id) && (!fuel || !j.fuel_types || j.fuel_types.includes(fuel))).slice(0, 8);
     const row = (h: Hit) => (
       <Card key={`${h.kind}-${h.row.id}`} onPress={() => pick(h)} className="px-4 py-3">
         <Text variant="label" numberOfLines={2}>{bilingual(h.row, arabic)}</Text>
@@ -296,10 +298,11 @@ export default function AddRecordScreen() {
     );
     const group = (label: string, list: CatalogJob[]) =>
       list.length ? (
-        <View className="gap-2">
-          <Text variant="caption" className="px-1 text-muted">{label}</Text>
+        // On a white card, so the paper chips read as chips (#71).
+        <Card className="gap-2.5 p-3.5">
+          <Text variant="caption" className="text-muted">{label}</Text>
           <View className="flex-row flex-wrap gap-2">{list.map((j) => <Chip key={j.id} label={bilingual(j, arabic)} onPress={() => fromJob(j)} />)}</View>
-        </View>
+        </Card>
       ) : null;
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
@@ -403,9 +406,10 @@ export default function AddRecordScreen() {
   }
 
   // ═════ QUICK FORM ═════
-  // The specialist as tags: the job's own, the ones used lately, me, the dealer, other; "More…" opens the full list.
+  // The specialist as tags: the job's own, the ones used lately, me, the dealer; "+ غيرهم" opens the full list.
   const lately = visits.flatMap((v) => v.jobs.map((j) => j.specialist_key));
-  const whoOptions = [...new Set([job.specialist, ...lately.slice(0, 6), 'self_diy', 'dealer_authorized_service_center', 'other'])].slice(0, 5);
+  // One "other" only: "+ غيرهم" (#75); the "other" tag shows only when it is this job's choice.
+  const whoOptions = [...new Set([job.specialist, ...lately.slice(0, 6), 'self_diy', 'dealer_authorized_service_center'])].filter((k) => k !== 'other' || k === job.specialist).slice(0, 5);
   const isToday = date === today();
   const isYesterday = date === format(addDays(new Date(), -1), 'yyyy-MM-dd');
   return (
