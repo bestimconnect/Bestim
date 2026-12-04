@@ -9,7 +9,7 @@ import { Num } from '@/components/home/Num';
 import { Ring } from '@/components/Ring';
 import { PlateView } from '@/components/Plate';
 import { Card, Group, Item, Text } from '@/components/ui';
-import { consumption, fuelGap } from '@/lib/fuel';
+import { consumption } from '@/lib/fuel';
 import { carHealth, STATE_COLOR } from '@/lib/health';
 import { useFuelFills, type Part, type Vehicle } from '@/lib/queries';
 import { hasReading } from '@/lib/reading';
@@ -51,13 +51,13 @@ export function OverviewTab({ vehicle, parts, unit }: { vehicle: Vehicle; parts:
         <Tile label={t('vehicles.vin.label')}>
           <Text variant="label" selectable={!!vehicle.vin} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{vehicle.vin || '—'}</Text>
         </Tile>
-        <Tile label={t('plate.label')}>
+        <Tile label={t('vehicles.facts.plate')}>
           {vehicle.plate_number?.trim() ? <View className="flex-row"><PlateView plate={vehicle.plate_number} size="sm" /></View> : <Text variant="label">—</Text>}
         </Tile>
       </View>
       <View className="flex-row gap-3">
         <Tile label={t('fuel.title')} value={fuel ? fuel.average.lPer100.toLocaleString('en-US', { maximumFractionDigits: 1 }) : undefined} unit={fuel ? t('fuel.lPer100') : undefined}>
-          {fuel ? null : <Text variant="caption" className="text-muted">{t(`fuel.gap.${fuelGap(fills)}`)}</Text>}
+          {fuel ? null : <Text variant="caption" className="text-muted">{t('vehicles.facts.fuelSoon')}</Text>}
         </Tile>
         <Tile label={t('vehicles.dash.health')}>
           {health.score != null ? (

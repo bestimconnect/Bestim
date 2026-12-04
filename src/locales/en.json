@@ -464,6 +464,8 @@
       "updated_few": "Updated {{count}} days ago",
       "updated_other": "Updated {{count}} days ago",
       "updatedToday": "Updated today",
+      "plate": "Plate number",
+      "fuelSoon": "Shows after two full fill-ups",
       "partsHint": "Parts with records are lit. Tap any part to see or add records."
     },
     "color": {
