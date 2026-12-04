@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Image } from 'expo-image';
-import { ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -34,6 +35,7 @@ export default function VisitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
   const visit = useVisit(id);
+  const [allNotes, setAllNotes] = useState(false); // long notes show 2 lines until tapped (C#26)
   const v = visit.data;
   const { vehicle } = useVehicle(v?.vehicle_id);
   const jobTypes = useJobTypes().data ?? [];
@@ -82,10 +84,10 @@ export default function VisitScreen() {
       </SafeAreaView>
     );
   const totals = visitTotals(v);
-  const row = (label: string, value: string) => (
+  const row = (label: string, value: string, lines: number | undefined = 2) => (
     <View className="flex-row items-center justify-between gap-3 py-1.5">
       <Text variant="body-sm" className="text-muted">{label}</Text>
-      <Text variant="body-sm" className="flex-1 text-end" numberOfLines={2}>{value}</Text>
+      <Text variant="body-sm" className="flex-1 text-end" numberOfLines={lines}>{value}</Text>
     </View>
   );
   const changes = corrections.flatMap((r) => r.changes.map((x) => ({ ...x, key: `${r.id}${x.field}`, at: r.at })));
@@ -107,7 +109,11 @@ export default function VisitScreen() {
           {v.odometer != null ? row(t('services.odometer'), `${n(v.odometer)} ${unit}`) : null}
           {v.workshop_name ? row(t('services.workshop'), v.workshop_name) : null}
           {v.workshop_phone ? row(t('services.phone'), v.workshop_phone) : null}
-          {v.notes ? row(t('services.notes'), v.notes) : null}
+          {v.notes ? (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: allNotes }} onPress={() => setAllNotes(!allNotes)}>
+              {row(t('services.notes'), v.notes, allNotes ? undefined : 2)}
+            </Pressable>
+          ) : null}
         </Card>
         {receipt.data?.length ? (
           <Card className="flex-row flex-wrap items-center gap-3.5 p-4">
