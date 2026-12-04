@@ -85,7 +85,7 @@ export default function AccountScreen() {
           )}
           <Row icon={Trash2} label={t('account.recent')} onPress={() => router.push('/account/deleted')} />
           <Row icon={CircleHelp} label={t('account.help')} onPress={() => router.push({ pathname: '/page/[slug]', params: { slug: 'terms' } })} />
-          <Row icon={Compass} label={t('account.tour')} onPress={() => { useTourReplay.setState({ on: true }); router.navigate('/'); }} last />
+          <Row icon={Compass} label={t('account.tour')} onPress={() => { useTourReplay.setState({ on: true }); router.dismissTo('/'); }} last />
         </View>
 
         <PressableScale accessibilityRole="button" onPress={confirmSignOut} className="h-[50px] items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
