@@ -35,10 +35,14 @@ export const clean = (s: string, kind: NumKind = 'reading', prev = '') => {
 /** A typed amount as a number: a comma before exactly 3 digits groups thousands ("1,000" = 1000), any other comma is the decimal point ("12,5" = 12.5). Junk = 0. */
 export const num = (s: string) => Number(onePoint(s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/٫/g, '.').replace(/،/g, ',').replace(/[^\d.,]/g, '').replace(/,(?=\d{3}(?!\d))/g, '').replace(/,/g, '.'))) || 0;
 
-/** The props of a number field: grouped while typing, cleaned and capped. `set` gets the clean value (no grouping commas). */
+/** No phone-number or one-time-code suggestion over a number keyboard (#83, C#6). */
+export const noAutofill = { autoComplete: 'off', textContentType: 'none' } as const;
+
+/** The props of a number field: grouped while typing, cleaned and capped, no autofill. `set` gets the clean value (no grouping commas). */
 export const numField = (value: string, set: (v: string) => void, kind: NumKind = 'reading') =>
   ({
     value: shown(value),
     onChangeText: (v: string) => set(clean(v, kind, value)),
     keyboardType: kind === 'reading' ? 'number-pad' : 'decimal-pad',
+    ...noAutofill,
   }) as const;

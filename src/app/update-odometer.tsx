@@ -13,6 +13,7 @@ import { OdometerScanner } from '@/components/OdometerScanner';
 import { RollingNumber } from '@/components/RollingNumber';
 import { Button, Kv, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { errorText } from '@/lib/errors';
+import { noAutofill } from '@/lib/numberInput';
 import { easeOut } from '@/lib/motion';
 import { dailyAverage, nextServiceIn } from '@/lib/odometerFacts';
 import { maxJump } from '@/lib/odometerScan';
@@ -110,6 +111,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
               }}
               onBlur={() => setTyping(null)}
               keyboardType="number-pad"
+              {...noAutofill}
               returnKeyType="done"
               inputAccessoryViewID={KEYBOARD_DONE_ID}
               maxLength={7}

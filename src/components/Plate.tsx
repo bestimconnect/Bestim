@@ -65,6 +65,8 @@ export function PlateField({ letters, digits, onChange }: { letters: string; dig
           placeholder="١٢٣٤"
           placeholderTextColor="#DEE5DF"
           keyboardType="number-pad"
+          autoComplete="off"
+          textContentType="none"
           maxLength={4}
           style={{ ...input, width: 96 }}
         />

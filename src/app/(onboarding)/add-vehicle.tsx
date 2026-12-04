@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { cleanVin, vinOk } from '@/lib/vin';
+import { noAutofill } from '@/lib/numberInput';
 import { ColorPicker } from '@/components/ColorPicker';
 import { PlateField, joinPlate } from '@/components/Plate';
 import { OdometerScanner } from '@/components/OdometerScanner';
@@ -246,6 +247,7 @@ export default function AddVehicleInfoScreen() {
                       }}
                       onBlur={() => setTyping(null)}
                       keyboardType="number-pad"
+                      {...noAutofill}
                       returnKeyType="done"
                       inputAccessoryViewID={KEYBOARD_DONE_ID}
                       maxLength={7}
