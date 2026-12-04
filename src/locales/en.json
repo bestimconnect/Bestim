@@ -1092,7 +1092,9 @@
     "saved": "Preferences saved",
     "bannerOff": "Notifications are off for Bestim on this device.",
     "bannerAction": "Turn on notifications",
-    "saveError": "We couldn't save your choices. Try again."
+    "saveError": "We couldn't save your choices. Try again.",
+    "openSettings": "We'll open your phone's settings",
+    "openSettingsGo": "Open settings"
   },
   "export": {
     "header": "Export history",

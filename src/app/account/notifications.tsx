@@ -13,6 +13,7 @@ import { notificationsAllowed, requestNotifications, syncNotifications } from '@
 import { useProfile } from '@/lib/queries';
 import { DEFAULT_PREFS, type Prefs } from '@/lib/reminderPlan.ts';
 import { useSession } from '@/lib/session';
+import { sheet } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -59,8 +60,13 @@ export default function NotificationsScreen() {
 
   const enable = async () => {
     const ok = await requestNotifications();
-    if (!ok) Linking.openSettings();
     setAllowed(ok);
+    // After a denial only the phone's settings can turn them on: say so before leaving the app (Q173).
+    if (!ok)
+      sheet(t('notifPrefs.openSettings'), undefined, [
+        { text: t('account.cancel'), style: 'cancel' },
+        { text: t('notifPrefs.openSettingsGo'), onPress: () => Linking.openSettings() },
+      ]);
   };
 
   return (
