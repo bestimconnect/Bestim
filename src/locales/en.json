@@ -45,6 +45,7 @@
       "createAccount": "Create one",
       "heading": "Welcome back",
       "passwordUpdated": "Password updated. You can sign in now.",
+      "accountDeleted": "Your account was deleted. Sign in within 30 days to bring it back.",
       "linkExpired": "This link doesn't work. Open it on the same phone you asked from, or request a new one."
     },
     "register": {

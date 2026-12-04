@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/PageHeader';
-import { toast } from '@/components/Toast';
 import { signOut } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { shadows, useColors } from '@/lib/theme';
@@ -29,8 +28,10 @@ export default function DeleteAccount() {
   const remove = async () => {
     const { error } = await supabase.rpc('soft_delete_my_account');
     if (error) throw error;
+    // #166: land on Sign in with a lasting note (a toast was lost in the jump to the intro). Sign in is a signed-out screen,
+    // so the root gate leaves it there once the sign-out lands.
+    router.replace({ pathname: '/login', params: { notice: 'accountDeleted' } });
     await signOut();
-    toast(t('toast.accountDeleted'));
   };
 
   const run = async () => {

@@ -69,6 +69,7 @@ export default function LoginScreen() {
       <AuthTitle title={t('auth.v2.signTitle')} sub={t('splash.promise')} />
 
       {notice === 'passwordUpdated' ? <AuthBanner ok text={t('auth.login.passwordUpdated')} /> : null}
+      {notice === 'accountDeleted' ? <AuthBanner ok text={t('auth.login.accountDeleted')} /> : null}
       {notice === 'linkExpired' ? <AuthBanner text={t('auth.login.linkExpired')} /> : null}
       {wrong ? <AuthBanner text={t('auth.v2.wrongBanner')} /> : error ? <AuthBanner text={error} /> : null}
 
