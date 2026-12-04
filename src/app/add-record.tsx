@@ -280,7 +280,8 @@ export default function AddRecordScreen() {
       <Text variant="label">{n(total)}</Text>
     </View>
   );
-  const back = () => (step === 'find' || (step === 'quick' && jobs.length <= 1) ? router.back() : setStep(step === 'details' ? 'quick' : jobs.length > 1 ? 'summary' : 'find'));
+  // Q167 (#33): one way back, the top arrow, one step at a time; leaving the form itself asks first when something was typed.
+  const back = () => (step === 'find' || step === 'summary' || (step === 'quick' && jobs.length <= 1) ? router.back() : setStep(step === 'details' ? 'quick' : jobs.length > 1 ? 'summary' : 'find'));
 
   // ═════ FIND ═════
   if (step === 'find') {
@@ -344,7 +345,7 @@ export default function AddRecordScreen() {
   if (step === 'summary')
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-        <PageHeader title={t('add.review')} />
+        <PageHeader title={t('add.review')} onBack={back} />
         <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2">
           {jobs.map((j, i) => (
             <Card key={j.key} onPress={() => { setAt(i); setStep('quick'); }} className="flex-row items-center gap-3 px-4 py-3">
@@ -369,7 +370,7 @@ export default function AddRecordScreen() {
     const suggested = (nameOfJob(job.jobTypeId ?? null)?.suggested_items ?? []).map((id) => catParts.find((x) => x.id === id)).filter(Boolean) as CatalogPart[];
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-        <PageHeader title={jobName(job)} sub={t('add.details')} />
+        <PageHeader title={jobName(job)} sub={t('add.details')} onBack={back} />
         <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
           <Field label={t('services.labor')} {...numField(job.detailed ? job.labor : '', (v) => patch({ detailed: true, labor: v, partsAmt: job.detailed ? job.partsAmt : job.cost }), 'money')} />
@@ -409,7 +410,7 @@ export default function AddRecordScreen() {
   const isYesterday = date === format(addDays(new Date(), -1), 'yyyy-MM-dd');
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-      <PageHeader title={jobName(job)} sub={specialistName(job.specialist)} />
+      <PageHeader title={jobName(job)} sub={specialistName(job.specialist)} onBack={back} />
       {/* Keeps حفظ above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
       <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
@@ -442,7 +443,6 @@ export default function AddRecordScreen() {
       </ScrollView>
       <FooterBar inset={false}>
         <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : once(submit))} />
-        <Button title={t('back')} variant="link" onPress={back} />
       </FooterBar>
       </KeyboardAvoidingView>
     </SafeAreaView>
