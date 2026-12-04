@@ -19,7 +19,7 @@ import { Button, PressableScale, Text } from '@/components/ui';
 
 // v2 your name (design-v2 flow 9, screen 5): step counter and bar, the photo (same sheet as Edit profile) and the name.
 // ponytail: the optional phone field is left out: profiles has no phone column yet.
-const schema = (t: (k: string) => string) => z.object({ fullName: z.string().min(1, t('auth.common.errors.fullNameRequired')) });
+const schema = (t: (k: string) => string) => z.object({ fullName: z.string().trim().min(1, t('auth.common.errors.fullNameRequired')) });
 type Form = z.infer<ReturnType<typeof schema>>;
 
 export default function ProfileSetupScreen() {
