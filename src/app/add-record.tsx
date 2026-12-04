@@ -16,6 +16,7 @@ import { searchCatalog, type CatalogJob, type CatalogPart, type Hit } from '@/li
 import { afterRecordSaved } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
 import { num, numField, shown } from '@/lib/numberInput';
+import { useOnce } from '@/lib/useOnce';
 import { pickPhoto } from '@/lib/photo';
 import { askForCar } from '@/lib/reading';
 import { useCarParts, useCurrentVehicle, useServiceJobMap, useServiceTypes, useVehicle, useVisit } from '@/lib/queries';
@@ -77,6 +78,7 @@ export default function AddRecordScreen() {
   const [notes, setNotes] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const once = useOnce();
   const [error, setError] = useState('');
   const [filled, setFilled] = useState(false); // a start (visit, card, part) is applied once
   const [needsReason, setNeedsReason] = useState(false); // the server said the visit is older than it looked
@@ -348,7 +350,7 @@ export default function AddRecordScreen() {
           {reasonField}
           {error ? <Text variant="caption" className="text-danger">{error}</Text> : null}
         </ScrollView>
-        <FooterBar inset={false}>{total$}<Button title={t('add.saveVisit')} loading={busy} onPress={submit} /></FooterBar>
+        <FooterBar inset={false}>{total$}<Button title={t('add.saveVisit')} loading={busy} onPress={() => once(submit)} /></FooterBar>
       </SafeAreaView>
     );
 
@@ -383,7 +385,7 @@ export default function AddRecordScreen() {
         </ScrollView>
         <FooterBar inset={false}>
           {total$}
-          <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : submit())} />
+          <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : once(submit))} />
         </FooterBar>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -430,7 +432,7 @@ export default function AddRecordScreen() {
         {error ? <Text variant="caption" className="text-danger">{error}</Text> : null}
       </ScrollView>
       <FooterBar inset={false}>
-        <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : submit())} />
+        <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : once(submit))} />
         <Button title={t('back')} variant="link" onPress={back} />
       </FooterBar>
       </KeyboardAvoidingView>

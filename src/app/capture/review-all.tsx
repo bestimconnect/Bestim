@@ -13,6 +13,7 @@ import { TextLink } from '@/components/VoiceSheet';
 import { Button, Card, Field, IconTile, Note, Text, useSheetBottom } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
 import { numField } from '@/lib/numberInput';
+import { useOnce } from '@/lib/useOnce';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useServiceJobMap, useServiceTypes, useVehicles } from '@/lib/queries';
 import { newLogId } from '@/lib/saveLog';
@@ -41,6 +42,7 @@ export default function ReviewAll() {
   const clientIds = useRef(new Map<string, string>()); // one id per visit, kept across retries, so a retry can't save it twice
   const [understood] = useState(records.length > 0); // Q63: nothing understood vs Q62: the user removed every card
   const [editing, setEditing] = useState<string | null>(null); // the odometer card being typed into
+  const once = useOnce();
   const [partial, setPartial] = useState<{ saved: number; total: number } | null>(null);
   const today = new Date().toLocaleDateString('en-CA');
   const arabic = i18n.language === 'ar';
@@ -242,7 +244,7 @@ export default function ReviewAll() {
             <Button
               title={records.length === 1 ? t('capture.batch.saveOne') : records.length === 2 ? t('logv2.saveBoth') : t('capture.batch.saveMany', { count: records.length })}
               icon={<ArrowRight size={17} color={c.onbtn} strokeWidth={2} style={{ transform: [{ scaleX: arabic ? -1 : 1 }] }} />}
-              onPress={() => save.mutate()}
+              onPress={() => once(() => save.mutateAsync())} // mutationFn never throws
               disabled={!!blocked}
               loading={save.isPending || (!mapping && !jobMap.isError)}
             />

@@ -17,6 +17,7 @@ import { useCurrentVehicle, useExpenses, useRecordCategories, useVehicle } from 
 import { expenseChip, topChips } from '@/lib/quickAdd';
 import { refreshRecords, removeRecord } from '@/lib/removeRecord';
 import { num, numField } from '@/lib/numberInput';
+import { useOnce } from '@/lib/useOnce';
 import { pickOption } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -68,6 +69,7 @@ function CaptureSheet() {
   const [workshop, setWorkshop] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const once = useOnce();
   const [filled, setFilled] = useState(!editing); // edit mode: the form waits for the record
 
   const code = chip?.startsWith('x:') ? chip.slice(2) : null; // a running cost's expense code
@@ -199,7 +201,7 @@ function CaptureSheet() {
   const day = date === daysAgo(0) ? 'today' : date === daysAgo(1) ? 'yesterday' : 'other';
 
   const saveButton = (
-    <Button title={t('capture.quick.save')} onPress={submit} disabled={!valid} loading={busy} />
+    <Button title={t('capture.quick.save')} onPress={() => once(submit)} disabled={!valid} loading={busy} />
   );
   const MORE = '__more';
   const art = (id: string) => costs.find((k) => expenseChip(k.expense_code!) === id)?.name_en;

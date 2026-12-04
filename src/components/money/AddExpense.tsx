@@ -14,6 +14,7 @@ import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
 import { num, numField } from '@/lib/numberInput';
+import { useOnce } from '@/lib/useOnce';
 import { useOnline } from '@/lib/online';
 import { useCurrentVehicle, useVehicle } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
@@ -46,6 +47,7 @@ export function AddExpense() {
   const [date, setDate] = useState(daysAgo(0));
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const once = useOnce();
   const [error, setError] = useState<string | null>(null);
   const arabic = i18n.language === 'ar';
   const locale = arabic ? arLocale : enUS;
@@ -187,7 +189,7 @@ export function AddExpense() {
       </PressableScale>
 
       {error ? <Note tone="warning" text={error} /> : null}
-      <Button title={t('capture.quick.save')} onPress={save} disabled={!valid} loading={busy} />
+      <Button title={t('capture.quick.save')} onPress={() => once(save)} disabled={!valid} loading={busy} />
     </ScrollView>
   );
 }
