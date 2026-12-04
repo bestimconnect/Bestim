@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { useRef, useState } from 'react';
-import { I18nManager, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { BackHandler, I18nManager, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedReaction, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +75,7 @@ export default function AddVehicleInfoScreen() {
   const created = useRef<string | null>(null); // a retry after a half-failed save reuses the car instead of adding another
   const [scanning, setScanning] = useState(false);
   const [typePicked, setTypePicked] = useState(false); // a tile tapped: the model list shows that type only (#94)
+  const [entered, setEntered] = useState(false); // a reading was typed, even "0" (PT-B2)
 
   // The draft keeps the English names; the rows show the catalog name in the app language (a typed car shows as typed).
   const brand = catalog.find((b) => b.name_en === draft.make);
@@ -188,9 +189,20 @@ export default function AddVehicleInfoScreen() {
   const Arrow = I18nManager.isRTL ? ArrowLeft : ArrowRight;
   const tile = (width - 48 - 16) / 3;
   const canBack = step === 2 || router.canGoBack();
-  const done = (km: number | null) => !save.isPending && save.mutate(km);
-  const hasReading = reading > 0;
+  const done = (km: number | null) => vinOk(draft.vin) && !save.isPending && save.mutate(km); // Later checks the VIN too (PT-B2)
+  const hasReading = entered || reading > 0;
 
+  // PT-B3: Android back on step 2 goes to step 1, not out of adding the car.
+  useFocusEffect(
+    useCallback(() => {
+      if (step !== 2) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setStep(1);
+        return true;
+      });
+      return () => sub.remove();
+    }, [step]),
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
@@ -265,6 +277,7 @@ export default function AddVehicleInfoScreen() {
                         const digits = v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, '');
                         setTyping(digits);
                         if (digits) shown.set(Math.min(MAX_KM, Number(digits)));
+                        if (digits) setEntered(true);
                       }}
                       onBlur={() => setTyping(null)}
                       keyboardType="number-pad"
@@ -312,7 +325,7 @@ export default function AddVehicleInfoScreen() {
         <FooterBar inset={false}>
           <Button title={t('onboarding.addVehicle.odo.done')} disabled={!vinOk(draft.vin)} loading={save.isPending} onPress={() => done(hasReading ? reading : null)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
           {hasReading ? (
-            <PressableScale accessibilityRole="button" onPress={() => done(null)} className="min-h-[48px] items-center justify-center">
+            <PressableScale accessibilityRole="button" disabled={!vinOk(draft.vin)} onPress={() => done(null)} className="min-h-[48px] items-center justify-center">
               <Text className="!text-[13.5px] text-ink">{t('onboarding.addVehicle.odo.skip')}</Text>
             </PressableScale>
           ) : null}
@@ -325,6 +338,7 @@ export default function AddVehicleInfoScreen() {
           confirmLabel={t('odometer.scan.use')}
           onConfirm={(v) => {
             setScanning(false);
+            setEntered(true);
             rollTo(v);
           }}
           onType={() => setScanning(false)}
