@@ -227,8 +227,14 @@ export default function Voice() {
     level.set(0);
     if (waitingForEnd.current) send(); // the recording file is complete only now
   });
-  // ponytail: latest result replaces the transcript; if Android continuous mode splits segments, accumulate finals here.
-  useSpeechRecognitionEvent('result', (e) => say(e.results[0]?.transcript ?? ''));
+  // Continuous mode sends one final result per pause (iOS 18+, Android), and iOS then closes with an EMPTY final result.
+  // Keeping only the latest one wiped the transcript, so every recording ended as "I didn't catch that" (P8-15).
+  // Append each piece, skip empty ones and a repeat of the last piece.
+  useSpeechRecognitionEvent('result', (e) => {
+    const piece = (e.results[0]?.transcript ?? '').trim();
+    if (!piece || said.current.trim().endsWith(piece)) return;
+    say(said.current ? `${said.current.trim()} ${piece}` : piece);
+  });
   useSpeechRecognitionEvent('volumechange', (e) => {
     level.set(Math.min(1, Math.max(0, (e.value + 2) / 12)));
   });
