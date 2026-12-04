@@ -199,7 +199,7 @@ export default function ReviewAll() {
                 <Pressable accessibilityRole="button" accessibilityLabel={t('capture.batch.tapHint')} hitSlop={6} onPress={() => edit(r)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
                   <Settings2 size={15} color={c.ink} />
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={t('capture.batch.remove')} hitSlop={6} onPress={() => remove(r.key)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
+                <Pressable accessibilityRole="button" accessibilityLabel={t('capture.batch.remove')} hitSlop={7} onPress={() => remove(r.key)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
                   <X size={15} color={c.muted} />
                 </Pressable>
               </View>

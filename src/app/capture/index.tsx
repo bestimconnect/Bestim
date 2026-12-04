@@ -218,7 +218,7 @@ function CaptureSheet() {
       <View className="h-1 w-[38px] self-center rounded-full bg-tick" />
       <View className="flex-row items-center justify-between">
         <Text variant="heading">{t(editing ? 'capture.quick.editTitle' : 'capture.newRecord')}</Text>
-        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} className="h-10 w-10 items-center justify-center rounded-full bg-paper">
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} hitSlop={7} className="h-10 w-10 items-center justify-center rounded-full bg-paper">
           <X size={18} color={c.ink} />
         </PressableScale>
       </View>

@@ -45,7 +45,7 @@ export default function PartLogs() {
           <Text variant="heading" numberOfLines={1}>{st ? (arabic ? st.name_ar : st.name_en) : ''}</Text>
           <Text variant="caption" className="text-muted">{t('history.count', { count: logs.length })} · {n(total)} {t('vehicles.currency')}</Text>
         </View>
-        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.lift }}>
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.lift }}>
           <X size={20} color={c.ink} />
         </PressableScale>
       </View>

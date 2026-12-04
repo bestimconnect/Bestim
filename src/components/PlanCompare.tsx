@@ -27,7 +27,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
   const list = plans.data ?? [];
 
   const close = (
-    <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={done} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
+    <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={done} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
       <X size={20} color={c.ink} />
     </PressableScale>
   );
