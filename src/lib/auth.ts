@@ -119,7 +119,7 @@ export async function signOut() {
   }
   import('@react-native-google-signin/google-signin').then(({ GoogleSignin }) => GoogleSignin.signOut()).catch(() => {});
   useSettings.getState().setCurrentVehicle(null);
-  useSettings.getState().set({ pendingShareToken: null, expensesAll: false });
+  useSettings.getState().set({ pendingShareToken: null, expensesAll: false, notifyAsked: false }); // the reminders question belongs to the account (Q173)
   syncNotifications(); // no user → cancels every scheduled reminder
   const { useVoiceQueue } = await import('@/stores/voiceQueue');
   const { dropVoice } = await import('./voiceSend');
