@@ -16,7 +16,7 @@ import { useSettings } from '@/stores/settingsStore';
 
 // Screen 42 — Receive vehicle history (decisions Q44, Q49); ar-light 42/استلام تاريخ سيارة.png
 export default function ReceiveScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const { token } = useLocalSearchParams<{ token?: string }>();
   const share = useQuery({
@@ -27,6 +27,16 @@ export default function ReceiveScreen() {
       const { data, error } = await supabase.rpc('get_share', { token: token! });
       if (error) throw error;
       return data[0] ?? null; // plain JSON only (query data is persisted)
+    },
+  });
+  // get_share sends the English make/model; the catalog gives the names in the app's language (the catalog is public).
+  const names = useQuery({
+    queryKey: ['catalog-name', share.data?.make, share.data?.model],
+    enabled: !!share.data,
+    queryFn: async () => {
+      const d = share.data!;
+      const { data } = await supabase.from('car_models').select('name_ar, name_en, car_makes!inner(name_ar, name_en)').eq('name_en', d.model).eq('car_makes.name_en', d.make).limit(1).maybeSingle();
+      return data ?? null;
     },
   });
   const accept = useMutation({
@@ -77,7 +87,7 @@ export default function ReceiveScreen() {
           <>
             <View className="items-center"><Image source={vehicleArt(s.vehicle_type)} contentFit="contain" style={{ width: 260, height: 130 }} /></View>
             <View className="gap-0.5">
-              <Text variant="title" numberOfLines={2}>{s.nickname?.trim() || `${s.make} ${s.model}`}</Text>
+              <Text variant="title" numberOfLines={2}>{s.nickname?.trim() || (names.data ? (i18n.language === 'ar' ? `${names.data.car_makes.name_ar} ${names.data.name_ar}` : `${names.data.car_makes.name_en} ${names.data.name_en}`) : `${s.make} ${s.model}`)}</Text>
               <Text variant="caption" className="text-muted">{t('receive.fromOwner', { name: s.shared_by_name || t('receive.fallbackName') })}</Text>
             </View>
             <View className="flex-row gap-3">

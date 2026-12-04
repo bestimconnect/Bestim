@@ -69,8 +69,11 @@ export default function ExportScreen() {
         arabic: rtl, currency, needsReview: k('unverified'), corrected: k('corrected'),
         date: (d) => (fmt === 'pdf' ? format(parseISO(d), 'd MMM yyyy', { locale: rtl ? ar : enUS }) : d),
       }));
-      const body = fmt === 'pdf' ? toHtml(vehicle, rows, opts, labels) : fmt === 'csv' ? toCsv(vehicle, rows, opts, labels) : toJson(vehicle, rows, opts);
-      const base = `Bestim_${vehicle.make}_${vehicle.model}_${new Date().toLocaleDateString('en-CA')}`.replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_-]/gu, '');
+      // The file names the car in the app's language (catalog names), like the rest of the app.
+      const m = vehicle.car_models;
+      const car = m?.car_makes ? { ...vehicle, make: m.car_makes[rtl ? 'name_ar' : 'name_en'], model: m[rtl ? 'name_ar' : 'name_en'] } : vehicle;
+      const body = fmt === 'pdf' ? toHtml(car, rows, opts, labels) : fmt === 'csv' ? toCsv(car, rows, opts, labels) : toJson(car, rows, opts);
+      const base = `Bestim_${car.make}_${car.model}_${new Date().toLocaleDateString('en-CA')}`.replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_-]/gu, '');
       let uri: string;
       if (fmt === 'pdf') {
         // printToFileAsync names the file itself; copy it to the Q42 name.
