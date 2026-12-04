@@ -1592,5 +1592,15 @@
     "done": "Done",
     "edit": "Edit",
     "delete": "Delete"
+  },
+  "expenseFlow": {
+    "what": "What did you spend on?",
+    "howMuch": "How much?",
+    "step": "{{n}} of 2",
+    "back": "Back",
+    "service": "A service? Log it here",
+    "reading": "Odometer?",
+    "voiceTitle": "Saved from your voice",
+    "ok": "OK"
   }
 }

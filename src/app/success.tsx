@@ -4,16 +4,18 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
-import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { ScrollView, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { PartArt } from '@/components/PartArt';
+import { Receipt } from '@/components/receipt/Receipt';
 import { Button, Card, FooterBar, Rise, Text } from '@/components/ui';
 import { openCapture } from '@/lib/reading';
 import { POP } from '@/lib/motion';
-import { useCarPart, useProfile, useVehicle } from '@/lib/queries';
+import { partArt } from '@/lib/partArt';
+import { useCarPart, useProfile, useVehicle, vehicleName } from '@/lib/queries';
 
 type Params = {
   kind?: 'log' | 'batch'; // batch = several records from one voice recording (Q67)
@@ -28,6 +30,15 @@ type Params = {
   review?: string;
   nophoto?: string;
   queued?: string; // a voice recording kept for later (Q93)
+  lines?: string; // batch: JSON of the saved records ({ name, amount, art, sub }), shown as the printed receipt (UX-6B-2)
+};
+type Line = { name: string; amount?: number | null; art?: string | null; sub?: string };
+const parse = (json?: string): Line[] | null => {
+  try {
+    return json ? JSON.parse(json) : null;
+  } catch {
+    return null;
+  }
 };
 
 // Log saved, v2 (design-v2 flow 4 #5): a lime check, the title, and the next date card with the part picture.
@@ -39,9 +50,11 @@ export default function Success() {
   const first = useProfile().data?.full_name?.trim().split(/\s+/)[0];
 
   // The one place with a celebration (decisions Q57): the badge pops, the lines rise, one success vibration.
+  const lines = parse(p.lines);
+  const receipt = !!lines?.length;
   useEffect(() => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }, []);
+    if (!receipt) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); // the receipt buzzes when its stamp lands
+  }, [receipt]);
 
   const home = () => {
     router.dismissAll();
@@ -74,6 +87,45 @@ export default function Success() {
         : t(next ? 'feedback.success.logBody' : 'feedback.success.logBodyPlain');
 
   const another = () => openCapture({ vehicleId: p.vehicleId });
+  const locale = i18n.language === 'ar' ? ar : enUS;
+  const amounts = (lines ?? []).map((l) => l.amount).filter((x): x is number => x != null);
+  const nextCard = next ? (
+    <Card
+      className="flex-row items-center gap-3 p-4"
+      onPress={() => p.vehicleId && p.trackedId && router.push({ pathname: '/part', params: { vehicleId: p.vehicleId, trackedId: p.trackedId } })}>
+      <View className="flex-1 gap-1">
+        <Text variant="label" className="text-[15px]">{t('feedback.success.nextTitle')}</Text>
+        <Text variant="caption" className="text-muted">{next}</Text>
+      </View>
+      <PartArt nameEn={service?.art} size={46} />
+    </Card>
+  ) : null;
+
+  // Voice batch (record-flow v3): the printed receipt and its "تم" stamp; what else there is fades in after the stamp.
+  if (receipt)
+    return (
+      <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pb-4 pt-6">
+          <Receipt
+            title={t('expenseFlow.voiceTitle')}
+            refNo={vehicle ? vehicleName(vehicle) : undefined}
+            meta={p.date ? [{ label: t('expenses.date'), value: format(parseISO(p.date), 'd MMMM yyyy', { locale }) }] : []}
+            lines={(lines ?? []).map((l, i) => ({ key: String(i), name: l.name, sub: l.sub, amount: l.amount, art: l.art ? partArt(l.art) : undefined }))}
+            total={amounts.length ? amounts.reduce((a, b) => a + b, 0) : null}
+            stamp
+          />
+          <Animated.View entering={FadeInDown.delay(1700)} className="gap-4">
+            <Text variant="caption" className="text-center text-muted">{body}</Text>
+            {nextCard}
+          </Animated.View>
+        </ScrollView>
+        <FooterBar inset={false}>
+          <Button title={t('expenseFlow.ok')} onPress={home} />
+          <Button title={t('feedback.success.another')} variant="ghost" onPress={another} />
+        </FooterBar>
+      </SafeAreaView>
+    );
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
@@ -88,19 +140,7 @@ export default function Success() {
           </Text>
         </Rise>
         <Rise index={2}><Text variant="caption" className="text-center text-muted">{body}</Text></Rise>
-        {next ? (
-          <Rise index={3}>
-            <Card
-              className="flex-row items-center gap-3 p-4"
-              onPress={() => p.vehicleId && p.trackedId && router.push({ pathname: '/part', params: { vehicleId: p.vehicleId, trackedId: p.trackedId } })}>
-              <View className="flex-1 gap-1">
-                <Text variant="label" className="text-[15px]">{t('feedback.success.nextTitle')}</Text>
-                <Text variant="caption" className="text-muted">{next}</Text>
-              </View>
-              <PartArt nameEn={service?.art} size={46} />
-            </Card>
-          </Rise>
-        ) : null}
+        {nextCard ? <Rise index={3}>{nextCard}</Rise> : null}
       </View>
       <FooterBar inset={false}>
         <Button title={t('logv2.done')} onPress={home} />

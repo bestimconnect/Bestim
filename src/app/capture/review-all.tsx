@@ -8,6 +8,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/EmptyState';
+import { categoryArtName } from '@/components/money/categoryArt';
 import { PartArt } from '@/components/PartArt';
 import { TextLink } from '@/components/VoiceSheet';
 import { Button, Card, Field, IconTile, Note, Text, useSheetBottom } from '@/components/ui';
@@ -75,7 +76,7 @@ export default function ReviewAll() {
         ? [r.amount != null && { icon: Banknote, text: money(r.amount) }, r.liters != null && { icon: Banknote, text: t('capture.batch.liters', { value: n(r.liters) }) }, r.odometer != null && { icon: Gauge, text: reading(r, r.odometer) }, r.place && { icon: Banknote, text: r.place }, { icon: CalendarDays, text: day(r.date) }]
         : [{ icon: Gauge, text: reading(r, r.reading) }]
     ).filter((x): x is { icon: LucideIcon; text: string } => !!x);
-  const artName = (r: BatchRecord) => (r.kind === 'maintenance' ? typeOf(r)?.name_en : r.kind === 'expense' && r.category === 'fuel' ? 'Fuel' : undefined);
+  const artName = (r: BatchRecord) => (r.kind === 'maintenance' ? typeOf(r)?.name_en : r.kind === 'expense' ? categoryArtName(r.category) : undefined);
 
   // What stops a card from being saved as it is (Q61). A lower reading is never written silently (Q9).
   const problem = (r: BatchRecord) => {
@@ -162,7 +163,15 @@ export default function ReviewAll() {
         saved.forEach(remove);
         return setPartial(saved.length ? { saved: saved.length, total } : null);
       }
-      const params = { kind: 'batch', vehicleId, count: String(total), ...(review ? { review: '1' } : {}) };
+      // The success receipt (UX-6B-2): one line per saved record, from the cards as they were saved.
+      const all = useVoiceBatch.getState().records;
+      const lines = all.map((r) => ({
+        name: title(r),
+        amount: r.kind === 'maintenance' ? r.cost : r.kind === 'expense' ? r.amount : null,
+        art: artName(r) ?? (r.kind === 'maintenance' ? 'General Repair' : null),
+        sub: r.kind === 'odometer' ? reading(r, r.reading) : undefined,
+      }));
+      const params = { kind: 'batch', vehicleId, count: String(total), date: all.map((r) => ('date' in r ? r.date : null)).find(Boolean) ?? today, lines: JSON.stringify(lines), ...(review ? { review: '1' } : {}) };
       pass();
       router.dismissAll();
       afterRecordSaved(params, () => router.push({ pathname: '/success', params })); // Q151: asked once, after the first saved record

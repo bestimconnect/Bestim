@@ -2,14 +2,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ar as arLocale, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Calendar, Camera, X } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, Calendar, Camera, Gauge, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, TextInput, UIManager, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { KEYBOARD_DONE_ID, KeyboardDone } from '@/components/KeyboardDone';
 import { toast } from '@/components/Toast';
-import { Button, Field, Note, OptionPill, PressableScale, Text, ToggleRow, useSheetBottom } from '@/components/ui';
+import { PartArt } from '@/components/PartArt';
+import { Button, Chip, Field, Note, PressableScale, Progress, Text, ToggleRow, useSheetBottom } from '@/components/ui';
+import { categoryArtName } from './categoryArt';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
@@ -26,8 +28,9 @@ import type { ExpenseCategory } from '@/lib/voiceRecords';
 
 // The one expense sheet (Q171), at /capture: + › يدوي › بنزين أو مصروف تاني, the Expenses +, and tapping a cost (?expenseId, with Delete).
 // ?batch=<key> edits one expense card of the voice review list (capture/review-all) and Save writes back to that list.
-// A big amount, four category pills; fuel adds litres, "full tank" and the reading (other costs keep no reading); the day, the place, a receipt.
-const CATS = ['fuel', 'maintenance', 'parts', 'other'];
+// Add = two steps (UX-6B-2, record-flow e1–e2): 1. what (picture tiles), 2. how much (one big amount; date and reading as tags).
+// Edit opens on step 2. Fuel adds litres, "full tank" and the reading (other costs keep no reading); the place, a receipt.
+const CATS = ['fuel', 'parking', 'tolls', 'insurance', 'registration', 'wash', 'parts', 'other']; // a service goes through /add-record
 function IosDatePicker({ date, onChange, locale }: { date: string; onChange: (d: Date) => void; locale: string }) {
   const Picker = require('@react-native-community/datetimepicker').default;
   return <Picker value={new Date(`${date}T00:00:00`)} mode="date" display="inline" maximumDate={new Date()} locale={locale} onChange={(_: unknown, d?: Date) => d && onChange(d)} />;
@@ -63,6 +66,8 @@ export function AddExpense() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [filled, setFilled] = useState(!editing); // edit: the form waits for the saved cost
+  const [step, setStep] = useState(editing ? 2 : 1);
+  const [showOdo, setShowOdo] = useState(false);
   const once = useOnce();
   const pass = useAskBeforeLeaving(useEdited([amount, liters, odo, place, photo], filled)); // Q167: only what was typed counts
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +79,7 @@ export function AddExpense() {
   const tooLow = !editing && reading != null && date === daysAgo(0) && reading < (vehicle?.current_odometer ?? 0);
   const valid = filled && !!vehicle && num(amount) > 0 && !tooLow;
   const when = date === daysAgo(0) ? t('capture.quick.today') : date === daysAgo(1) ? t('capture.quick.yesterday') : format(new Date(`${date}T00:00:00`), 'd MMM', { locale });
+  const BackIcon = arabic ? ArrowRight : ArrowLeft;
   const cats = CATS.includes(cat) ? CATS : [...CATS, cat]; // an older cost (wash, insurance …) keeps its own category
 
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -126,6 +132,12 @@ export function AddExpense() {
     if (uri) setPhoto(uri);
   };
 
+  const toService = () => {
+    pass();
+    router.back(); // a sheet is closed with back()
+    router.push({ pathname: '/add-record', params: { vehicleId: vehicle?.id } });
+  };
+
   const leave = () => {
     pass();
     router.back();
@@ -173,6 +185,10 @@ export function AddExpense() {
       ).select('id').single();
       if (failed) throw failed;
       refreshRecords(qc);
+      if (!expenseId && online) {
+        pass();
+        return router.replace({ pathname: '/expense/[id]', params: { id: data.id, stamp: '1' } }); // the receipt, with the "تم" stamp
+      }
       leave();
       if (expenseId) return toast(t('capture.quick.saved'));
       toast(t('capture.quick.saved'), {
@@ -192,43 +208,75 @@ export function AddExpense() {
     // A formSheet lays out one scroll view as its root; a header or footer beside it gets hidden under it.
     <ScrollView className="flex-1 bg-white" contentContainerClassName="gap-3 px-5 pt-3" contentContainerStyle={{ paddingBottom: bottom + 16 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View className="h-1 w-[38px] self-center rounded-full bg-tick" />
+      {editing ? null : <Progress value={step / 2} />}
       <View className="flex-row items-center justify-between">
-        <Text variant="heading">{t(editing ? 'capture.quick.editTitle' : 'expenses.sheet.title')}</Text>
+        {step === 2 && !editing ? (
+          <PressableScale accessibilityRole="button" accessibilityLabel={t('expenseFlow.back')} onPress={() => setStep(1)} hitSlop={7} className="h-10 w-10 items-center justify-center rounded-full bg-paper">
+            <BackIcon size={18} color={c.ink} />
+          </PressableScale>
+        ) : <View className="h-10 w-10" />}
+        <Text variant="caption" className="text-muted">{editing ? '' : t('expenseFlow.step', { n: step })}</Text>
         <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} hitSlop={7} className="h-10 w-10 items-center justify-center rounded-full bg-paper">
           <X size={18} color={c.ink} />
         </PressableScale>
       </View>
+      <Text variant="title" className="text-center">{t(editing ? 'capture.quick.editTitle' : step === 1 ? 'expenseFlow.what' : 'expenseFlow.howMuch')}</Text>
 
-      {/* The amount: big and thin, the currency beside it. */}
-      <View className="gap-1 rounded-[24px] bg-paper px-4 pb-4 pt-3.5">
-        <Text variant="caption" className="text-muted">{t('expenses.sheet.amount')}</Text>
-        <View className="flex-row items-end justify-end gap-2" style={{ direction: 'ltr' }}>
-          <Text variant="caption" className="pb-3 text-muted">{t('expenses.currency')}</Text>
-          <TextInput
-            {...numField(amount, setAmount, 'money')}
-            returnKeyType="done"
-            inputAccessoryViewID={KEYBOARD_DONE_ID}
-            placeholder="0"
-            placeholderTextColor={c.tick}
-            autoFocus={!editing}
-            accessibilityLabel={t('expenses.sheet.amount')}
-            className="min-w-[60px] p-0 text-ink"
-            style={{ fontFamily: 'Poppins_300Light', fontSize: 56, lineHeight: 64, letterSpacing: -2.2, textAlign: 'right', fontVariant: ['tabular-nums'] }}
-          />
-        </View>
+      {step === 1 ? (
+        <>
+          <View className="flex-row flex-wrap justify-between" style={{ rowGap: 10 }}>
+            {cats.map((k) => (
+              <PressableScale
+                key={k}
+                accessibilityRole="button"
+                accessibilityState={{ selected: cat === k }}
+                onPress={() => { setCat(k); setStep(2); }}
+                className={`min-h-[108px] items-center justify-center gap-1.5 rounded-[20px] bg-paper px-1 py-3 ${cat === k ? 'border-2 border-ink' : ''}`}
+                style={{ width: '31.5%' }}>
+                <PartArt nameEn={categoryArtName(k)} size={52} />
+                <Text variant="caption" className="text-center text-ink" numberOfLines={1}>{t(`expenses.chip.${k}`)}</Text>
+              </PressableScale>
+            ))}
+          </View>
+          {editing ? null : (
+          <PressableScale accessibilityRole="link" onPress={toService} className="min-h-[48px] items-center justify-center">
+            <Text variant="label" className="text-muted">{t('expenseFlow.service')}</Text>
+          </PressableScale>
+          )}
+        </>
+      ) : null}
+
+      {step === 2 ? (
+      <>
+      {/* The amount: one big thin number, the currency beside it. */}
+      <View className="flex-row items-end justify-center gap-2 py-2" style={{ direction: 'ltr' }}>
+        <TextInput
+          {...numField(amount, setAmount, 'money')}
+          returnKeyType="done"
+          inputAccessoryViewID={KEYBOARD_DONE_ID}
+          placeholder="0"
+          placeholderTextColor={c.tick}
+          autoFocus={!editing}
+          accessibilityLabel={t('expenses.sheet.amount')}
+          className="min-w-[60px] p-0 text-ink"
+          style={{ fontFamily: 'Poppins_300Light', fontSize: 64, lineHeight: 72, letterSpacing: -2.4, textAlign: 'center', fontVariant: ['tabular-nums'] }}
+        />
+        <Text variant="caption" className="pb-3 text-muted">{t('expenses.currency')}</Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-2">
-        {cats.map((k) => (
-          <OptionPill key={k} size="sm" className="px-4" label={t(`expenses.chip.${k}`)} selected={cat === k} onPress={() => setCat(k)} />
-        ))}
+      {/* What is already known, as tags: tap one to change it. */}
+      <View className="flex-row flex-wrap justify-center gap-2">
+        <Chip label={t(`expenses.chip.${cat}`)} onPress={() => setStep(1)} />
+        <Chip icon={Calendar} label={when} onPress={pickDay} a11y={`${t('expenses.date')}: ${when}`} />
+        {fuel ? <Chip icon={Gauge} label={odo.trim() ? `${odo} ${t(`home.${vehicle?.odometer_unit ?? 'km'}`)}` : t('expenseFlow.reading')} onPress={() => setShowOdo(!showOdo)} a11y={t('expenses.reading')} /> : null}
       </View>
+      {showPicker && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={(d) => setDate(d.toLocaleDateString('en-CA'))} locale={arabic ? 'ar' : 'en'} /> : null}
 
       {fuel ? (
         <>
           <View className="flex-row gap-2.5">
             <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, setLiters, 'liters')} returnKeyType="done" />
-            <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" error={tooLow ? t('errors.lowerReading') : undefined} />
+            {showOdo || tooLow ? <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" autoFocus={showOdo && !odo} error={tooLow ? t('errors.lowerReading') : undefined} /> : null}
           </View>
           <ToggleRow value={fullTank} onChange={setFullTank} label={t('expenses.fullTank')} className="gap-3 px-1">
             <View className="flex-1 gap-0.5">
@@ -239,14 +287,7 @@ export function AddExpense() {
         </>
       ) : null}
 
-      <View className="flex-row gap-2.5">
-        <Field className="flex-1" label={t('expenses.place')} value={place} onChangeText={setPlace} maxLength={200} />
-        <PressableScale accessibilityRole="button" accessibilityLabel={`${t('expenses.date')}: ${when}`} onPress={pickDay} className="min-h-[52px] flex-row items-center gap-2 rounded-[18px] bg-paper px-3.5">
-          <Calendar size={16} color={c.muted} />
-          <Text variant="caption" className="text-ink">{when}</Text>
-        </PressableScale>
-      </View>
-      {showPicker && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={(d) => setDate(d.toLocaleDateString('en-CA'))} locale={arabic ? 'ar' : 'en'} /> : null}
+      <Field label={t('expenses.place')} value={place} onChangeText={setPlace} maxLength={200} />
 
       {card ? null : (
         <PressableScale
@@ -271,6 +312,8 @@ export function AddExpense() {
         <PressableScale accessibilityRole="button" onPress={remove} className="h-[48px] items-center justify-center">
           <Text variant="label" className="text-danger">{t('capture.quick.delete')}</Text>
         </PressableScale>
+      ) : null}
+      </>
       ) : null}
       <KeyboardDone />
     </ScrollView>
