@@ -1,6 +1,6 @@
 import { useRefresh } from '@/components/Refresh';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { I18nManager, Linking, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,6 +30,7 @@ export default function NotificationsScreen() {
   const userId = useSession()?.user.id;
   const [edits, setEdits] = useState<Partial<Prefs>>({});
   const [open, setOpen] = useState(false);
+  const scroll = useRef<ScrollView>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [allowed, setAllowed] = useState(true);
@@ -67,7 +68,7 @@ export default function NotificationsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <PageHeader title={t('notifPrefs.title')} />
-      <ScrollView refreshControl={refresh} className="flex-1" contentContainerClassName="gap-2 px-6 pb-6 pt-2" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} refreshControl={refresh} className="flex-1" contentContainerClassName="gap-2 px-6 pb-6 pt-2" showsVerticalScrollIndicator={false}>
         {!allowed ? (
           <View className="mb-2 gap-3">
             <Note tone="alert" text={t('notifPrefs.bannerOff')} />
@@ -83,7 +84,7 @@ export default function NotificationsScreen() {
           </ToggleRow>
         ))}
         <Text variant="body" className="mt-[18px] text-muted" style={{ fontSize: 14 }}>{t('notifPrefs.quiet')}</Text>
-        <PressableScale accessibilityRole="button" onPress={() => setOpen(!open)} className="rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
+        <PressableScale accessibilityRole="button" onPress={() => { setOpen(!open); if (!open) setTimeout(() => scroll.current?.scrollToEnd(), 50); }} className="rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
           <View className="min-h-[24px] flex-row items-center">
             <Text variant="label" className="flex-1" style={{ fontSize: 15 }}>{opts[quietIdx]}</Text>
             {open ? <ChevronDown size={16} color={c.muted} /> : I18nManager.isRTL ? <ChevronLeft size={16} color={c.muted} /> : <ChevronRight size={16} color={c.muted} />}

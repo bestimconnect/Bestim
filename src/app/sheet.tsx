@@ -1,10 +1,9 @@
 import { router } from 'expo-router';
 import { Camera, Image as ImageIcon, Trash2, X } from 'lucide-react-native';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Card, Grabber, IconCircle, PressableScale, Text } from '@/components/ui';
+import { Button, Card, Grabber, IconCircle, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { useSheet, type SheetAction } from '@/lib/sheet';
 import { useColors } from '@/lib/theme';
 
@@ -12,7 +11,7 @@ import { useColors } from '@/lib/theme';
 export default function Sheet() {
   const c = useColors();
   const { t } = useTranslation();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const { title, body, actions } = useSheet();
   const choices = actions.filter((a) => a.style !== 'cancel');
   const cancel = actions.find((a) => a.style === 'cancel');

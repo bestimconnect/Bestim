@@ -5,14 +5,13 @@ import { Camera } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { runOnJS, useAnimatedReaction, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { Nudge } from '@/components/OdometerExtras';
 import { OdometerRuler } from '@/components/OdometerRuler';
 import { OdometerScanner } from '@/components/OdometerScanner';
 import { RollingNumber } from '@/components/RollingNumber';
-import { Button, Kv, PressableScale, Text } from '@/components/ui';
+import { Button, Kv, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { errorText } from '@/lib/errors';
 import { easeOut } from '@/lib/motion';
 import { dailyAverage, nextServiceIn } from '@/lib/odometerFacts';
@@ -30,7 +29,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const c = useColors();
   const qc = useQueryClient();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const still = useReducedMotion();
   // One moving value drives the rolling number and the ruler; `reading` is what it currently says, for React.
   const shown = useSharedValue(vehicle.current_odometer);

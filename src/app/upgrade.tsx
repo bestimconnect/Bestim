@@ -2,10 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Lock, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { Button, PressableScale, Text } from '@/components/ui';
+import { Button, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import {
   ctaText, FEATURES, planLabel, planLines, planRaising, planWith, priceText, subscribe, useEntitlements, useFeatureLocks, usePlans, type Feature, type Limit,
 } from '@/lib/entitlements';
@@ -16,7 +15,7 @@ import { shadows, useColors } from '@/lib/theme';
 export default function Upgrade() {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const { kind, key, n } = useLocalSearchParams<{ kind: 'feature' | 'limit'; key?: string; n?: string }>();
   const ent = useEntitlements().data;
   const plans = usePlans().data ?? [];

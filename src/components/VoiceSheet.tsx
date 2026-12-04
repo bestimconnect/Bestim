@@ -1,10 +1,9 @@
 import { Check, Mic, MicOff } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { Button, PressableScale, Text } from '@/components/ui';
+import { Button, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { shadows, useColors } from '@/lib/theme';
 
 // The pieces of the v2 voice sheet (design-v2 flow 4, flow 8 failed states, flow 13). capture/voice.tsx picks one per state.
@@ -12,7 +11,7 @@ import { shadows, useColors } from '@/lib/theme';
 
 /** The sheet's frame: grabber, then the content with the bottom inset. */
 export function SheetBody({ children, gap = 16 }: { children: ReactNode; gap?: number }) {
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   return (
     <View className="bg-white px-5 pt-3" style={{ gap, paddingBottom: bottom + 14 }}>
       <View className="h-1 w-[38px] self-center rounded-full bg-tick" />

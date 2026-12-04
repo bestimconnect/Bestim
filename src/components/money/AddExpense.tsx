@@ -5,12 +5,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Calendar, Camera, Gauge, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
 import { toast } from '@/components/Toast';
-import { Button, Note, OptionPill, PressableScale, Text } from '@/components/ui';
+import { Button, Note, OptionPill, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
@@ -34,7 +33,7 @@ const daysAgo = (n: number) => {
 export function AddExpense() {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const qc = useQueryClient();
   const { vehicleId } = useLocalSearchParams<{ vehicleId?: string }>();
   const current = useCurrentVehicle().vehicle;

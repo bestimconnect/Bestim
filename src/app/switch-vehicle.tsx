@@ -3,10 +3,9 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Car, Check, Plus } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { Item, PressableScale, Rise, Text } from '@/components/ui';
+import { Item, PressableScale, Rise, Text, useSheetBottom } from '@/components/ui';
 import { blockLimit, useEntitlements } from '@/lib/entitlements';
 import { needsAttention, useCarParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
 import { useVehiclePick } from '@/lib/sheet';
@@ -66,7 +65,7 @@ function VehicleRow({ vehicle, current, onPress }: { vehicle: Vehicle; current: 
 export default function SwitchVehicle() {
   const { t } = useTranslation();
   const c = useColors();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const vehicles = useVehicles().data ?? [];
   const ent = useEntitlements().data;
   const { currentId, onPick, all } = useVehiclePick();

@@ -3,14 +3,13 @@ import { ar, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { History, X } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/EmptyState';
 import { PartArt } from '@/components/PartArt';
 import { Row } from '@/components/timeline/Row';
 import { Trust, trustOf } from '@/components/timeline/Trust';
-import { PressableScale, Text } from '@/components/ui';
+import { PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { useCarPart, useVehicle } from '@/lib/queries';
 import { partVisits, useVisits, visitTotals } from '@/lib/services';
 import { shadows, useColors } from '@/lib/theme';
@@ -21,7 +20,7 @@ const n = (x: number) => x.toLocaleString('en-US');
 export default function PartLogs() {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const params = useLocalSearchParams<{ vehicleId: string; trackedId?: string; serviceTypeId?: string }>();
   const { vehicle } = useVehicle(params.vehicleId);
   const { part: st } = useCarPart(vehicle, params);

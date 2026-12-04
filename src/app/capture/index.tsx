@@ -5,14 +5,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronDown, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, UIManager, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { KeyboardDone } from '@/components/KeyboardDone';
 import { AddExpense } from '@/components/money/AddExpense';
 import { PartArt } from '@/components/PartArt';
 import { toast } from '@/components/Toast';
-import { Button, Card, Chip, Field, Note, PressableScale, Text, ToggleRow } from '@/components/ui';
+import { Button, Card, Chip, Field, Note, PressableScale, Text, ToggleRow, useSheetBottom } from '@/components/ui';
 import { errorText } from '@/lib/errors';
 import { useCurrentVehicle, useExpenses, useRecordCategories, useVehicle } from '@/lib/queries';
 import { expenseChip, topChips } from '@/lib/quickAdd';
@@ -42,7 +41,7 @@ const daysAgo = (n: number) => {
 function CaptureSheet() {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const queryClient = useQueryClient();
   const { vehicleId, expenseId, batch } = useLocalSearchParams<{ vehicleId?: string; expenseId?: string; batch?: string }>();
   const [card] = useState(() => useVoiceBatch.getState().records.find((r) => r.key === batch && r.kind === 'expense')); // maintenance cards open add-record; odometer cards are edited in the list

@@ -5,13 +5,12 @@ import { router } from 'expo-router';
 import { ArrowRight, Banknote, CalendarDays, Gauge, Mic, Settings2, X, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/EmptyState';
 import { PartArt } from '@/components/PartArt';
 import { TextLink } from '@/components/VoiceSheet';
-import { Button, Card, Field, IconTile, Note, Text } from '@/components/ui';
+import { Button, Card, Field, IconTile, Note, Text, useSheetBottom } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
 import { clean } from '@/lib/numberInput';
 import { afterRecordSaved } from '@/lib/notifications';
@@ -32,7 +31,7 @@ const n = (v: number) => v.toLocaleString('en-US');
 export default function ReviewAll() {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const queryClient = useQueryClient();
   const { transcript, records, update, remove } = useVoiceBatch();
   const vehicles = useVehicles().data ?? [];

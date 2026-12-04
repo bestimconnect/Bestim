@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { shadows } from '@/lib/theme';
+
+/**
+ * Bottom padding for content in a native form sheet: a tall sheet on Android reports no bottom inset, so its last button
+ * sat under the gesture bar. The window's own inset is the floor.
+ */
+export const useSheetBottom = () => Math.max(useSafeAreaInsets().bottom, initialWindowMetrics?.insets.bottom ?? 0);
 
 /** The sheet handle (v2 `.grab`): 38×4, tick colour. */
 export const Grabber = () => <View className="h-1 w-[38px] self-center rounded-full bg-tick" />;
