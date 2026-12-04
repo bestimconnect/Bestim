@@ -86,6 +86,23 @@ export function VoiceIdle({ onStart, onType }: { onStart: () => void; onType: ()
   );
 }
 
+/** #105 (Q55): our own short note before the phone's microphone question; the phone asks once, after "OK". */
+export function VoiceAsk({ onAllow, onType }: { onAllow: () => void; onType: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <SheetBody gap={12}>
+      <View className="h-[60px] w-[60px] items-center justify-center rounded-full bg-paper">
+        <Mic size={28} color={c.ink} strokeWidth={1.9} />
+      </View>
+      <Text variant="heading">{t('logv2.askTitle')}</Text>
+      <Text className="leading-[26px] text-ink">{t('logv2.askBody')}</Text>
+      <Button title={t('logv2.askOk')} onPress={onAllow} />
+      <PaperButton title={t('logv2.typeInstead')} onPress={onType} />
+    </SheetBody>
+  );
+}
+
 /** Flow 13, "Log: understanding": three steps while the recording is turned into records. `step` = how many are done. */
 export function VoiceUnderstanding({ step, onCancel }: { step: number; onCancel: () => void }) {
   const { t } = useTranslation();

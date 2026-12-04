@@ -1,6 +1,7 @@
 import {
   AudioQuality,
   IOSOutputFormat,
+  getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
@@ -18,7 +19,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValu
 import { useTranslation } from 'react-i18next';
 
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
-import { SheetBody, StopButton, TextLink, VoiceBlocked, VoiceIdle, VoiceNotHeard, VoiceUnderstanding } from '@/components/VoiceSheet';
+import { SheetBody, StopButton, TextLink, VoiceAsk, VoiceBlocked, VoiceIdle, VoiceNotHeard, VoiceUnderstanding } from '@/components/VoiceSheet';
 import { Text } from '@/components/ui';
 import { showUpgrade } from '@/lib/entitlements';
 import { useServiceTypes, useVehicles } from '@/lib/queries';
@@ -95,6 +96,7 @@ export default function Voice() {
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false); // nothing records until the owner taps the button
   const [blocked, setBlocked] = useState(false); // microphone permission refused
+  const [asking, setAsking] = useState(false); // our note before the phone's own microphone question (#105)
   const [step, setStep] = useState(0); // processing progress, for the three-step view
   const gone = useRef(false); // the sheet was closed: a late answer is ignored
 
@@ -119,13 +121,19 @@ export default function Voice() {
     }
   };
 
+  const viaRecognizer = () => onlineManager.isOnline() && ExpoSpeechRecognitionModule.isRecognitionAvailable() && !(Platform.OS === 'android' && Platform.Version < 33);
+  // The one permission the chosen path needs: the recognizer's (mic + speech on iOS) or the recorder's.
+  const micPermission = (ask: boolean) =>
+    viaRecognizer()
+      ? ask ? ExpoSpeechRecognitionModule.requestPermissionsAsync() : ExpoSpeechRecognitionModule.getPermissionsAsync()
+      : ask ? requestRecordingPermissionsAsync() : getRecordingPermissionsAsync();
+
   const start = async () => {
     audioUri.current = null;
     peak.current = null;
     // Decide before asking for the microphone, so nobody grants it only to be sent to manual entry.
     // Offline (Q93) the phone's recognizer often needs the network too, so record directly; the recording waits in the queue.
-    if (!onlineManager.isOnline() || !ExpoSpeechRecognitionModule.isRecognitionAvailable() || (Platform.OS === 'android' && Platform.Version < 33))
-      return startDirect();
+    if (!viaRecognizer()) return startDirect();
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!perm.granted) return setBlocked(true);
     ExpoSpeechRecognitionModule.start({
@@ -240,7 +248,20 @@ export default function Voice() {
     start();
   };
 
-  const begin = () => {
+  // #105: nothing records until the microphone is allowed; a first-time owner sees our note, then the phone asks once.
+  const begin = async () => {
+    const p = await micPermission(false);
+    if (p.granted) {
+      setStarted(true);
+      return start();
+    }
+    if (!p.canAskAgain) return setBlocked(true);
+    setAsking(true);
+  };
+  const allow = async () => {
+    const p = await micPermission(true);
+    setAsking(false);
+    if (!p.granted) return setBlocked(true);
     setStarted(true);
     start();
   };
@@ -301,6 +322,7 @@ export default function Voice() {
   if (blocked) return <VoiceBlocked onSettings={() => Linking.openSettings()} onType={() => toManual()} />;
   if (noSpeech) return <VoiceNotHeard quiet={quiet} onRetry={retry} onType={() => toManual()} />;
   if (busy) return <VoiceUnderstanding step={step} onCancel={() => cancel()} />;
+  if (asking) return <VoiceAsk onAllow={allow} onType={() => toManual()} />;
   if (!started) return <VoiceIdle onStart={begin} onType={() => toManual()} />;
 
   return (

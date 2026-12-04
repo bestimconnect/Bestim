@@ -1426,6 +1426,9 @@
     "showOther": "show other parts"
   },
   "logv2": {
+    "askTitle": "We need the microphone",
+    "askBody": "So we can hear what you had done. Your phone asks once, and nothing records until you allow it.",
+    "askOk": "OK, continue",
     "listen": "Listening",
     "hint": "Say the type, odometer and cost",
     "typeIn": "Type instead",
