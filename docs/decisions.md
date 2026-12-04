@@ -1495,3 +1495,83 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 ### Q160 — "Predict" and "remind me before" reset once after the record book move (PM decision, 2026-12-03; NEW-21)
 - **Accept the one-time reset; no migration.** These two settings live only on the phone, change only how the Timeline estimates weeks (reminders don't use them), and fall back to the defaults (predict on, 500 km). Few users changed them, and mapping old service types to tracked parts on each phone costs more than setting them again.
 - **Why:** Smallest change with no real loss; the user can set them again from the part's sheet.
+
+### Q161 — Language screen reacts to the pick at once (PM decision, 2026-12-04; UX #1, #159, #2, SC-01)
+- **Decision:** The moment a language card is tapped, the screen's title, sub-line and Continue button switch to that language (the app language itself still changes on Continue). The preselected card stays the phone's language.
+- **Why:** An Arabic reader who taps "العربية" must see Arabic straight away as proof the tap worked; preselecting by region adds logic for no gain when Arabic phones already get Arabic.
+
+### Q162 — Intro slides: three slides, Start goes to Create account (PM decision, 2026-12-04; UX #5, #6, #7, #8, #160, #161)
+- **Decision:** The intro stays at three slides (this updates Q125's "4 slides"). "ابدأ" opens Create account; "تخطّي" and "عندي حساب" open Sign in (adjusts Q104, which ended every path on Sign in). Skip is hidden on the last slide (Q104). Page dots run right to left in Arabic. Slide 2's bars use the app's colour rule (green = fine, amber = soon, red = due) with one word under each; slide 3's grey placeholder bars become two real lines (e.g. "12 سجل صيانة", "آخر تحديث للعداد").
+- **Why:** A new person who taps Start expects to start, not to be asked for an account they don't have. The slides must look finished and explain themselves.
+
+### Q163 — One voice: Egyptian Arabic on every app screen (PM decision, 2026-12-04; UX #12, #24, #28, #45, #90, #106, SC-38.d)
+- **Decision:** Every app screen, sheet and toast uses the same short Egyptian wording as the slides ("معندكش حساب؟ اعمل حساب", "اتحفظ", "إمبارح", "اكتب بدل كده"). Inside Arabic text the brand is written "بستيم", never "Bestim". Legal pages and the promise line (Q125) stay as they are.
+- **Why:** The switch from Egyptian slides to formal sign-in and edit sheets feels like two different apps. BRAND.md asks for friendly and plain.
+
+### Q164 — One name for each thing (PM decision, 2026-12-04; UX #30, #38, #49, #70, #73, #100, #114, SC-47.b, SC-51)
+- **Decision:** Garage = "الجراج" everywhere (no "الكراج" or "سياراتي"). Inbox = "الإشعارات"; its settings page = "إعدادات الإشعارات". Labels say "سيارة". VIN = "رقم الشاسيه (VIN)" everywhere, export included. In Arabic the car's make and model show in Arabic ("هيونداي إلنترا") on every screen. A menu row has the same name as the page it opens. Skip is "تخطّي" everywhere. A job has one name (the catalog name) in shortcuts, search and history; the two parts both called "Oil drain plug" get distinct names in the catalog.
+- **Why:** Two names for one thing make people think they are two things.
+
+### Q165 — Tab bar, menu and Services entry (PM decision, 2026-12-04; UX #21, #22, #26, #29, #79, C#16, DEC-4)
+- **Decision:** Every tab shows a short label under its icon, and tabs keep a fixed width (no growing pill). The menu is a ☰ icon in the same corner on every tab's top row, replacing the avatar letter. A tab's own page has no back arrow. Services stays a separate page (Q145), opened from a full-width row under the القادم / تم switch that says what it holds ("الخدمات والقطع ›"); it is not added to Home.
+- **Why:** New users could not guess the icons or find the menu, and a back arrow on a tab made them think they were inside something. Fixed tab widths stop taps from landing on the wrong tab.
+
+### Q166 — Menu and settings: one row per setting (PM decision, 2026-12-04; UX #41, #42, #44, #46, #47, #48, #135, DEC-5)
+- **Decision:** One row "المظهر واللغة". A "الباقة" row shows the current plan and opens Plans (the pill stays as decoration). "الوحدات" becomes plain text, not a card. Locked rows show a small "برو" tag (as Q121 already says). Appearance keeps only the two preview cards (no extra switch). Notification settings save the moment a toggle changes; the "احفظ تفضيلاتي" button goes.
+- **Why:** Every other app applies toggles at once, and people left without saving and lost changes. Two controls for one choice and fake-tappable cards confuse.
+
+### Q167 — Leaving a form with typed data asks first (PM decision, 2026-12-04; UX #33, #34, #108, #118, #128, C#12, C#18)
+- **Decision:** Forms have one way back: the top arrow (the bottom "رجوع" goes). If anything was typed or found (voice results), back, X, swipe-down and Android back ask "تتجاهل التغييرات؟" (تجاهل / كمّل). Nothing typed = closes at once. No drafts are kept after the app is killed.
+- **Why:** Silently losing typed data or found voice records breaks trust; drafts for a rare system kill are not worth the code.
+
+### Q168 — Empty screens lead to the first action (PM decision, 2026-12-04; UX #25, #27, #62)
+- **Decision:** On Home's empty card the mic starts voice and each chip (زيت / بنزين / فرامل) opens the manual form with that job picked. Timeline with nothing shows the same kind of empty card with one button. Expenses with nothing shows only its "أضف أول مصروف" button (the small + is hidden until there is a cost).
+- **Why:** Q106 rule 4: an empty screen says what to do next. Things that look like buttons must act like buttons.
+
+### Q169 — Adding and editing a car (PM decision, 2026-12-04; UX #52, #53, #57, #58, #95, #101)
+- **Decision:** The brand search also finds models ("إلنترا ← هيونداي"). When the next list opens on its own, it ignores taps for a short moment so a stray tap can't pick. "تخطي" becomes "بعدين"; with no reading typed, step 2 shows one button only. After saving, the user lands on Home with "تمت إضافة سيارتك". Edit car can change make, model and year (not the reading, Q101). Delete in Edit car is red, as everywhere.
+- **Why:** A wrong model picked by accident should not force delete and re-add, and a new car deserves a clear "done".
+
+### Q170 — Odometer: one sheet from everywhere, and fixing a typo (PM decision, 2026-12-04; UX #81, #84, #85, DEC-3)
+- **Decision:** Car details' "العداد" card opens the same update sheet as Home. Saving shows "اتحفظت القراءة". A reading typed by hand can be corrected from that sheet for 24 hours ("صحّح آخر قراءة"), to any value not below the highest reading on a saved record; after 24 hours Q101 stands (fix the record that set it).
+- **Why:** A typo like an extra zero otherwise blocks every later record. 24 hours matches the record edit rule (Q99/Q149).
+
+### Q171 — Money: one expense form for add and edit (PM decision, 2026-12-04; UX #74, #80, #87, #88, #89, #92, #113, #119, #120, DEC-2)
+- **Decision:** One expense sheet everywhere (+ › يدوي › بنزين أو مصروف تاني, the Expenses +, tapping a cost). Categories: وقود / صيانة / قطع غيار / أخرى (car wash gone). Fuel shows litres, "فوّلت التانك للآخر" (on by default) and the reading; other categories show no reading. The reading box is empty with a label, never a grey number that looks saved. Tapping a cost opens it; delete moves inside the sheet (no trash on the card). The voice edit sheet stays until voice uses the shared form (Q146).
+- **Why:** Three forms with different fields meant litres could only be added afterwards and readings looked saved when they weren't.
+
+### Q172 — Record form details (PM decision, 2026-12-04; UX #71, #75, #78, #112, #133, C#19, C#20)
+- **Decision:** Job shortcuts are real chips. "مين عمل الخدمة" keeps one "+ غيرهم" (no "أخرى"). The "تسجيل ذاتي" tag becomes "سجّلته بنفسك". A job form opens with an empty total ("كرر آخر زيارة" fills it only when tapped). When labour is above the total, a short line says the total became the labour. An empty total stays allowed (Q146). Same-day duplicates get Q157's question.
+- **Why:** A silently pre-filled 150 logged duplicates; two "other" choices and an ambiguous tag confused testers.
+
+### Q173 — Notifications inbox and permission (PM decision, 2026-12-04; UX #23, #37, PT-B8, SC-38.a)
+- **Decision:** Tapping a notification marks it read where it is and runs its action (Q148); the list regroups next time it opens. No red dot on the bell when there is nothing new to read. The "turn on reminders" question is remembered per account, not per phone. Before sending the user to phone settings, the app says "هنفتح إعدادات الموبايل".
+- **Why:** Cards jumping under the finger cause wrong taps, and a dot on an empty account distracts from adding the car.
+
+### Q174 — Plans screens and tour (PM decision, 2026-12-04; UX #96, #115, #144, #154, SC-44, SC-50)
+- **Decision:** The plans tour shows after the success screen, never before it. It shows once per account on a phone (every account that saw it is remembered). The limit sheet says the limit in words ("سيارتين") and Pro lists "سيارات بلا حد". The current plan's tile is clearly highlighted; the two compare tables get "أساسي / برو" headers. A billing note waits until payments exist (Q121).
+- **Why:** The reward moment comes first; seeing the tour again after every account switch feels like nagging.
+
+### Q175 — Passport only says "ready to sell" when there is something to show (PM decision, 2026-12-04; UX #104, #134, SC-35.a)
+- **Decision:** With no records the passport says "ابدأ سجلّها" and shows no score or 0%; "جاهزة للبيع" appears only with at least one record. The two grey placeholder bars become real lines (records count, last reading date).
+- **Why:** "Ready to sell" with nothing in it reads as broken and undermines trust.
+
+### Q176 — Export, share and receive (PM decision, 2026-12-04; UX #146, #147, #148, #149, #156, #165, PT-B6, PT-B9, SC-41)
+- **Decision:** Export has a car picker when there are 2+ cars; an empty period shows a message, not an empty file; after export a toast says the file is ready. Share: "بدون" stays (10 years is no expiry in practice); the car picker only picks (no edit/delete); add "انسخ الرابط"; "وصلك رابط؟" stays on the screen under its own heading. Receive: "اكتفي بالعرض" opens the shared history page (Q84 web link). Opening your own link says "دي مشاركتك", not "invalid".
+- **Why:** Each change removes a dead end or a wrong message; no new screens.
+
+### Q177 — Deleting and switching cars (PM decision, 2026-12-04; UX #66, #67, #97, #99)
+- **Decision:** Deleting a car asks the user to type "حذف" (as Delete account), not the model name. "احذف السيارة" is a red text button at the end of the car page, not a big button where + usually is. The switch-car sheet only switches (edit and delete live on the car page). The "deleted" toast says it can be brought back from المحذوفات within 30 days.
+- **Why:** The English model name blocked Arabic users; destructive actions should never sit where people expect "add".
+
+### Q178 — Home and Timeline numbers say something true (PM decision, 2026-12-04; UX #86, #93, #121, #122, #125)
+- **Decision:** An overdue part reads "متأخر 500 كم", never "0 كم". A snoozed part shows as "مؤجّلة" on Timeline, not overdue. Fuel averages appear after two full-tank fill-ups. Garage drops the km total across cars. The Expenses chart is hidden until a period has two costs.
+- **Why:** Numbers with no meaning or that contradict each other make people distrust the rest.
+
+### Q179 — 360° view stays off; no dead-end links (PM decision, 2026-12-04; UX #130, #142)
+- **Decision:** The 360° view stays switched off (no artwork yet). Any link to a missing or off screen shows the error page with a back button instead of a spinner; `bestim://upgrade` with no or unknown feature opens Plans.
+- **Why:** A spinner with no exit traps the user.
+
+### Q180 — Reset email says to open it on the phone (PM decision, 2026-12-04; UX #19)
+- **Decision:** The reset-password email (Arabic and English) adds one line: "افتح الرابط من نفس الموبايل اللي طلبت منه". No code switch.
+- **Why:** The link only works on the same phone; a one-line note is far smaller than changing to 6-digit codes.
