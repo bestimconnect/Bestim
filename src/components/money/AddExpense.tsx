@@ -13,7 +13,7 @@ import { Button, Note, OptionPill, PressableScale, Text, useSheetBottom } from '
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
-import { clean, num } from '@/lib/numberInput';
+import { num, numField } from '@/lib/numberInput';
 import { useOnline } from '@/lib/online';
 import { useCurrentVehicle, useVehicle } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
@@ -131,9 +131,7 @@ export function AddExpense() {
         <View className="flex-row items-end justify-end gap-2" style={{ direction: 'ltr' }}>
           <Text variant="caption" className="pb-3 text-muted">{t('expenses.currency')}</Text>
           <TextInput
-            value={amount}
-            onChangeText={(v) => setAmount(clean(v, true))}
-            keyboardType="decimal-pad"
+            {...numField(amount, setAmount, 'money')}
             returnKeyType="done"
             inputAccessoryViewID={KEYBOARD_DONE_ID}
             placeholder="0"
@@ -156,9 +154,7 @@ export function AddExpense() {
         <View className="h-[52px] flex-1 flex-row items-center gap-2 rounded-[18px] bg-paper px-3.5">
           <Gauge size={16} color={c.muted} />
           <TextInput
-            value={odo}
-            onChangeText={(v) => setOdo(clean(v))}
-            keyboardType="number-pad"
+            {...numField(odo, setOdo)}
             returnKeyType="done"
             inputAccessoryViewID={KEYBOARD_DONE_ID}
             placeholder={t('expenses.sheet.reading', { n: (vehicle?.current_odometer ?? 0).toLocaleString('en-US') })}

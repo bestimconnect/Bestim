@@ -16,7 +16,7 @@ import { errorText } from '@/lib/errors';
 import { useCurrentVehicle, useExpenses, useRecordCategories, useVehicle } from '@/lib/queries';
 import { expenseChip, topChips } from '@/lib/quickAdd';
 import { refreshRecords, removeRecord } from '@/lib/removeRecord';
-import { clean, num } from '@/lib/numberInput';
+import { num, numField } from '@/lib/numberInput';
 import { pickOption } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -233,8 +233,8 @@ function CaptureSheet() {
           <>
             <Card className="gap-4 p-4">
               <View className="flex-row gap-4">
-                <Field className="flex-1" label={t('expenses.amount')} value={amount} onChangeText={(v) => setAmount(clean(v, true))} keyboardType="decimal-pad" returnKeyType="done" placeholder="0" autoFocus />
-                {fuel ? <Field className="flex-1" label={t('expenses.liters')} value={liters} onChangeText={(v) => setLiters(clean(v, true))} keyboardType="decimal-pad" returnKeyType="done" placeholder={t('expenses.optional')} /> : null}
+                <Field className="flex-1" label={t('expenses.amount')} {...numField(amount, setAmount, 'money')} returnKeyType="done" placeholder="0" autoFocus />
+                {fuel ? <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, setLiters, 'liters')} returnKeyType="done" placeholder={t('expenses.optional')} /> : null}
               </View>
               {fuel ? (
                 <>
@@ -244,7 +244,7 @@ function CaptureSheet() {
                       <Text variant="caption" className="text-muted">{t('expenses.fullTankHint')}</Text>
                     </View>
                   </ToggleRow>
-                  <Field label={t('expenses.reading')} value={odo} onChangeText={(v) => setOdo(clean(v))} keyboardType="number-pad" returnKeyType="done" placeholder={t('expenses.optional')} error={tooLow ? t('errors.lowerReading') : undefined} />
+                  <Field label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" placeholder={t('expenses.optional')} error={tooLow ? t('errors.lowerReading') : undefined} />
                 </>
               ) : null}
               <View className="gap-2">

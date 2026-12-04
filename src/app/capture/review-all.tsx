@@ -12,7 +12,7 @@ import { PartArt } from '@/components/PartArt';
 import { TextLink } from '@/components/VoiceSheet';
 import { Button, Card, Field, IconTile, Note, Text, useSheetBottom } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
-import { clean } from '@/lib/numberInput';
+import { numField } from '@/lib/numberInput';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useServiceJobMap, useServiceTypes, useVehicles } from '@/lib/queries';
 import { newLogId } from '@/lib/saveLog';
@@ -220,9 +220,7 @@ export default function ReviewAll() {
               {r.kind === 'odometer' && editing === r.key ? (
                 <Field
                   label={t('capture.batch.odometerTitle')}
-                  value={r.reading ? String(r.reading) : ''}
-                  onChangeText={(v) => update(r.key, { reading: Number(clean(v)) || 0, error: undefined })}
-                  keyboardType="number-pad"
+                  {...numField(r.reading ? String(r.reading) : '', (v) => update(r.key, { reading: Number(v) || 0, error: undefined }))}
                   autoFocus
                 />
               ) : null}

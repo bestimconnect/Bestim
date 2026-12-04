@@ -15,7 +15,7 @@ import { useCatalog } from '@/lib/catalog';
 import { searchCatalog, type CatalogJob, type CatalogPart, type Hit } from '@/lib/catalogSearch';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
-import { clean, num } from '@/lib/numberInput';
+import { num, numField, shown } from '@/lib/numberInput';
 import { pickPhoto } from '@/lib/photo';
 import { askForCar } from '@/lib/reading';
 import { useCarParts, useCurrentVehicle, useServiceJobMap, useServiceTypes, useVehicle, useVisit } from '@/lib/queries';
@@ -361,9 +361,9 @@ export default function AddRecordScreen() {
         <PageHeader title={jobName(job)} sub={t('add.details')} />
         <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
-          <Field label={t('services.labor')} value={job.detailed ? job.labor : ''} onChangeText={(v) => patch({ detailed: true, labor: clean(v, true), partsAmt: job.detailed ? job.partsAmt : job.cost })} keyboardType="decimal-pad" />
-          <Field label={t('services.parts')} value={job.partsAmt} onChangeText={(v) => patch({ detailed: true, partsAmt: clean(v, true) })} keyboardType="decimal-pad" />
-          <Field label={t('services.consumables')} value={job.consumables} onChangeText={(v) => patch({ detailed: true, consumables: clean(v, true) })} keyboardType="decimal-pad" />
+          <Field label={t('services.labor')} {...numField(job.detailed ? job.labor : '', (v) => patch({ detailed: true, labor: v, partsAmt: job.detailed ? job.partsAmt : job.cost }), 'money')} />
+          <Field label={t('services.parts')} {...numField(job.partsAmt, (v) => patch({ detailed: true, partsAmt: v }), 'money')} />
+          <Field label={t('services.consumables')} {...numField(job.consumables, (v) => patch({ detailed: true, consumables: v }), 'money')} />
           {suggested.length ? (
             <View className="gap-2">
               <Text variant="caption" className="px-1 text-muted">{t('add.suggested')}</Text>
@@ -402,8 +402,8 @@ export default function AddRecordScreen() {
       {/* Keeps حفظ above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
       <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
-        <Field label={t('add.cost')} value={job.detailed ? String(jobTotal(job) || '') : job.cost} onChangeText={(v) => patch({ cost: clean(v, true), detailed: false })} keyboardType="decimal-pad" editable={!job.detailed} />
-        <Field label={t('add.labor')} value={job.labor} onChangeText={(v) => patch({ labor: clean(v, true) })} keyboardType="decimal-pad" editable={!job.detailed} />
+        <Field label={t('add.cost')} {...numField(job.cost, (v) => patch({ cost: v, detailed: false }), 'money')} value={shown(job.detailed ? String(jobTotal(job) || '') : job.cost)} editable={!job.detailed} />
+        <Field label={t('add.labor')} {...numField(job.labor, (v) => patch({ labor: v }), 'money')} editable={!job.detailed} />
         <Card className="gap-2.5 p-3.5">
           <Text variant="caption" className="text-muted">{t('add.when')}</Text>
           <View className="flex-row flex-wrap gap-2">
@@ -419,7 +419,7 @@ export default function AddRecordScreen() {
             <Chip label={t('add.more')} icon={Plus} onPress={choosePerson} />
           </View>
         </Card>
-        <Field label={`${t('add.odometer')} (${unit})`} value={km} onChangeText={(v) => setKm(clean(v))} keyboardType="number-pad" />
+        <Field label={`${t('add.odometer')} (${unit})`} {...numField(km, setKm)} />
         <Field label={t('add.workshop')} value={workshop} onChangeText={setWorkshop} maxLength={200} />
         <View className="flex-row flex-wrap gap-2 pt-1">
           <Chip label={t('add.details')} onPress={() => setStep('details')} />
