@@ -3,9 +3,9 @@ import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { type Mutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
-import { Check, Clock, Gauge, Wrench, ListFilter, SearchX, Trash2, TriangleAlert, WifiOff, X } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Clock, Gauge, Wrench, ListFilter, SearchX, Trash2, TriangleAlert, WifiOff, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { I18nManager, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +23,7 @@ import { pace, weeksLeft } from '@/components/timeline/pace';
 import { confirmRemove } from '@/components/timeline/confirmRemove';
 import { DEFAULT_PREF, prefKey, useSchedulePrefs } from '@/components/timeline/schedulePrefs';
 import { useOnline } from '@/lib/online';
-import { Button, Card, Chip, Choice, FooterBar, Text } from '@/components/ui';
+import { Button, Card, Chip, Choice, FooterBar, PressableScale, Text } from '@/components/ui';
 import { openCapture } from '@/lib/reading';
 import { carLog, scopeOf, type Kind } from '@/lib/carLog';
 import { consumption } from '@/lib/fuel';
@@ -156,7 +156,11 @@ export default function TimelineScreen() {
       <View className="gap-3 px-6">
         <TabHeader title={t('tabs.timeline')} back={!tab} />
         <Segments value={seg} onChange={setSeg} options={[{ value: 'up', label: t('tl.up') }, { value: 'done', label: t('tl.done') }]} />
-        <View className="flex-row"><Chip label={t('services.title')} icon={Wrench} onPress={() => router.push('/services')} /></View>
+        <PressableScale scale={0.99} accessibilityRole="button" accessibilityLabel={t('tl.servicesRow')} onPress={() => router.push('/services')} className="min-h-12 flex-row items-center gap-2.5 rounded-2xl bg-white px-3.5" style={{ boxShadow: shadows.ring }}>
+          <Wrench size={18} color={c.ink} />
+          <Text variant="label" className="flex-1">{t('tl.servicesRow')}</Text>
+          {I18nManager.isRTL ? <ChevronLeft size={18} color={c.muted} /> : <ChevronRight size={18} color={c.muted} />}
+        </PressableScale>
       </View>
       <ScrollView refreshControl={refresh} className="flex-1" contentContainerClassName="gap-2 px-6 pb-6 pt-3" contentContainerStyle={tab ? { paddingBottom: space } : undefined} showsVerticalScrollIndicator={false}>
         {!online ? (
