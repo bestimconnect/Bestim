@@ -163,8 +163,13 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                   accessibilityLabel={t(hasReading(vehicle) ? 'home.updateOdometer' : 'reading.card.cta')}
                   onPress={() => router.push({ pathname: '/update-odometer', params: { vehicleId: vehicle.id } })}>
                   <Card className="gap-3 px-4 py-4">
-                    <TileHead icon={Gauge} label={hasReading(vehicle) ? (days > 0 ? t('home.lastReading', { count: days }) : t('home.lastReadingToday')) : t('home.odometer')} />
-                    {hasReading(vehicle) ? <Num value={vehicle.current_odometer.toLocaleString('en-US')} unit={unit} size={34} /> : <Text variant="label">{t('reading.card.cta')}</Text>}
+                    <TileHead icon={Gauge} label={t(hasReading(vehicle) ? 'home.lastReadingLabel' : 'home.odometer')} />
+                    {hasReading(vehicle) ? (
+                      <View className="flex-row flex-wrap items-baseline gap-x-2">
+                        <Num value={vehicle.current_odometer.toLocaleString('en-US')} unit={unit} size={34} />
+                        <Text variant="caption" className="text-muted">{days > 0 ? t('home.lastReading', { count: days }) : t('home.lastReadingToday')}</Text>
+                      </View>
+                    ) : <Text variant="label">{t('reading.card.cta')}</Text>}
                   </Card>
                 </PressableScale>
               </View>
