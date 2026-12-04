@@ -16,7 +16,8 @@ import { OdometerScanner } from '@/components/OdometerScanner';
 import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
 import { OdometerRuler } from '@/components/OdometerRuler';
 import { RollingNumber } from '@/components/RollingNumber';
-import { Button, Card, Field, Note, PressableScale, Text } from '@/components/ui';
+import { toast } from '@/components/Toast';
+import { Button, Card, Field, FooterBar, Note, PressableScale, Text } from '@/components/ui';
 import { upgradeOnLimitError } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { easeOut, SWAP } from '@/lib/motion';
@@ -73,6 +74,7 @@ export default function AddVehicleInfoScreen() {
   const queryClient = useQueryClient();
   const created = useRef<string | null>(null); // a retry after a half-failed save reuses the car instead of adding another
   const [scanning, setScanning] = useState(false);
+  const [typePicked, setTypePicked] = useState(false); // a tile tapped: the model list shows that type only (#94)
 
   // The draft keeps the English names; the rows show the catalog name in the app language (a typed car shows as typed).
   const brand = catalog.find((b) => b.name_en === draft.make);
@@ -94,10 +96,12 @@ export default function AddVehicleInfoScreen() {
       onPick: ({ label }) => draft.set({ year: Number(label) }),
     });
 
-  const pickModel = (b = brand) =>
+  const pickModel = (b = brand) => {
+    const all = b?.car_models ?? [];
+    const ofType = typePicked ? all.filter((m) => m.body_type === draft.vehicleType) : [];
     pickOption({
       title: t('onboarding.addVehicle.info.model'),
-      options: (b?.car_models ?? []).map((m) => option(m, ar)),
+      options: (ofType.length ? ofType : all).map((m) => option(m, ar)),
       allowCustom: true,
       onPick: ({ id, label }) => {
         const m = b?.car_models.find((x) => x.id === id);
@@ -105,13 +109,24 @@ export default function AddVehicleInfoScreen() {
         if (!useVehicleDraft.getState().year) setTimeout(pickYear, CHAIN_DELAY);
       },
     });
+  };
 
   const pickBrand = () =>
     pickOption({
       title: t('onboarding.addVehicle.info.make'),
-      options: catalog.map((b) => option(b, ar)),
+      // #52: typing a model ("elan…") finds it too, shown as "إلنترا · هيونداي", and picks both.
+      options: [
+        ...catalog.map((b) => option(b, ar)),
+        ...catalog.flatMap((b) => b.car_models.map((m) => ({ id: `m:${m.id}`, label: ar ? m.name_ar : m.name_en, hint: ar ? b.name_ar : b.name_en, also: ar ? m.name_en : m.name_ar, searchOnly: true }))),
+      ],
       allowCustom: true,
       onPick: ({ id, label }) => {
+        const hit = id?.startsWith('m:') ? catalog.flatMap((b) => b.car_models.map((m) => ({ b, m }))).find(({ m }) => `m:${m.id}` === id) : undefined;
+        if (hit) {
+          draft.set({ make: hit.b.name_en, model: hit.m.name_en, carModelId: hit.m.id, vehicleType: hit.m.body_type as VehicleType });
+          if (!useVehicleDraft.getState().year) setTimeout(pickYear, CHAIN_DELAY);
+          return;
+        }
         const picked = catalog.find((b) => b.id === id);
         const make = picked?.name_en ?? label;
         const changed = make !== draft.make;
@@ -159,9 +174,10 @@ export default function AddVehicleInfoScreen() {
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       await queryClient.invalidateQueries({ queryKey: ['vehicles'] }); // Home shows this car
-      if (extra) router.dismissTo('/garage');
+      if (extra) router.dismissTo('/');
       else router.replace('/');
       draft.reset();
+      toast(t('onboarding.addVehicle.added')); // #58: land on Home with a clear "done"
     },
   });
 
@@ -173,6 +189,8 @@ export default function AddVehicleInfoScreen() {
   const tile = (width - 48 - 16) / 3;
   const canBack = step === 2 || router.canGoBack();
   const done = (km: number | null) => !save.isPending && save.mutate(km);
+  const hasReading = reading > 0;
+
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
@@ -201,7 +219,10 @@ export default function AddVehicleInfoScreen() {
                       key={type}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
-                      onPress={() => draft.set({ vehicleType: type })}
+                      onPress={() => {
+                        draft.set({ vehicleType: type });
+                        setTypePicked(true);
+                      }}
                       className="items-center rounded-[18px] bg-white px-1 py-2"
                       style={{ width: tile, boxShadow: on ? `0 0 0 2px ${c.ink}` : '0 0 0 1px rgba(0,0,0,0.03)' }}>
                       <Image source={vehicleArt(type)} contentFit="contain" style={{ width: '100%', aspectRatio: 2 }} />
@@ -282,16 +303,21 @@ export default function AddVehicleInfoScreen() {
                 </View>
               ) : null}
               {save.error && (save.error as { code?: string }).code !== '54000' ? <View className="mt-3"><Note tone="warning" text={errorText(save.error)} /></View> : null}
-              <View className="mt-3.5">
-                <Button title={t('onboarding.addVehicle.odo.done')} disabled={!vinOk(draft.vin)} loading={save.isPending} onPress={() => done(reading > 0 ? reading : null)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
-              </View>
-              <PressableScale accessibilityRole="button" onPress={() => done(null)} className="mt-2.5 min-h-[48px] items-center justify-center">
-                <Text className="!text-[13.5px] text-ink">{t('onboarding.addVehicle.odo.skip')}</Text>
-              </PressableScale>
             </>
           )}
         </Animated.View>
       </ScrollView>
+      {step === 2 ? (
+        // #56: pinned, so opening "More details" never pushes Save off the screen. #95: with no reading, one button only.
+        <FooterBar inset={false}>
+          <Button title={t('onboarding.addVehicle.odo.done')} disabled={!vinOk(draft.vin)} loading={save.isPending} onPress={() => done(hasReading ? reading : null)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
+          {hasReading ? (
+            <PressableScale accessibilityRole="button" onPress={() => done(null)} className="min-h-[48px] items-center justify-center">
+              <Text className="!text-[13.5px] text-ink">{t('onboarding.addVehicle.odo.skip')}</Text>
+            </PressableScale>
+          ) : null}
+        </FooterBar>
+      ) : null}
       {scanning ? (
         // No reading on file yet, so the scanner offers what it sees and the owner checks it here before saving.
         <OdometerScanner

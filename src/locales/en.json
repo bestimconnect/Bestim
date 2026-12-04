@@ -232,8 +232,9 @@
         "sub": "Type the number or scan the dial",
         "scan": "Scan odometer",
         "done": "Open my car",
-        "skip": "Skip"
-      }
+        "skip": "Later"
+      },
+      "added": "Your car is added"
     },
     "lang": {
       "title": "Choose your language",

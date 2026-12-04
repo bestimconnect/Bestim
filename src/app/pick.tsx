@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Plus, SearchX } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -18,12 +18,20 @@ export default function Pick() {
   const { t } = useTranslation();
   const { title, options, allowCustom, onPick } = usePick();
   const [query, setQuery] = useState('');
-  const found = useMemo(() => options.filter((o) => matches(query, o.label, o.hint ?? '', o.also ?? '')), [options, query]);
+  const found = useMemo(() => options.filter((o) => (!o.searchOnly || query.trim()) && matches(query, o.label, o.hint ?? '', o.also ?? '')), [options, query]);
   const typed = query.trim();
   // Offer the typed text only when it is not already a row (typing "Corolla" should not also offer "use Corolla").
   const isNew = !found.some((o) => fold(o.label) === fold(typed) || fold(o.hint ?? '') === fold(typed));
 
+  // #53: the next list opens on its own right after a pick; a stray second tap must not pick in it.
+  const ready = useRef(false);
+  useEffect(() => {
+    const id = setTimeout(() => (ready.current = true), 400);
+    return () => clearTimeout(id);
+  }, []);
+
   const pick = (id: string | null, label: string) => {
+    if (!ready.current) return;
     router.back();
     Haptics.selectionAsync();
     onPick({ id, label });
