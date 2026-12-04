@@ -20,11 +20,6 @@ function VehicleRow({ vehicle, current, onPress }: { vehicle: Vehicle; current: 
   const overdue = needsAttention(parts).some((p) => p.status.state === 'overdue');
   const title = vehicleName(vehicle);
   const subtitle = [vehicle.year, hasReading(vehicle) ? `${vehicle.current_odometer.toLocaleString('en-US')} ${t(`vehicles.unit.${vehicle.odometer_unit}`)}` : null, vehicle.plate_number?.trim() || null].filter(Boolean).join(' · ');
-  // From a sheet: close it first, then open the full screen.
-  const go = (pathname: '/edit-vehicle' | '/delete-vehicle', params: Record<string, string>) => {
-    router.back();
-    router.push({ pathname, params });
-  };
   return (
     <View className="rounded-row bg-white" style={{ boxShadow: current ? `0 0 0 2px ${c.ink}` : shadows.ring }}>
       <PressableScale
@@ -46,22 +41,11 @@ function VehicleRow({ vehicle, current, onPress }: { vehicle: Vehicle; current: 
           </View>
         ) : null}
       </PressableScale>
-      {current ? (
-        <View className="flex-row gap-1 px-3.5 pb-2.5">
-          <PressableScale accessibilityRole="button" onPress={() => go('/delete-vehicle', { vehicleId: vehicle.id })} className="min-h-9 justify-center">
-            <Text variant="caption" className="text-danger">{t('vehicles.deleteShort')}</Text>
-          </PressableScale>
-          <Text variant="caption" className="self-center text-muted">·</Text>
-          <PressableScale accessibilityRole="button" onPress={() => go('/edit-vehicle', { id: vehicle.id })} className="min-h-9 justify-center">
-            <Text variant="caption" className="text-muted">{t('vehicles.editShort')}</Text>
-          </PressableScale>
-        </View>
-      ) : null}
     </View>
   );
 }
 
-// Switch vehicle (formSheet, decisions Q56). Opened with `pickVehicle()` from src/lib/sheet.ts.
+// Switch vehicle (formSheet, decisions Q56). It only switches: edit and delete live on the car page (Q177). Opened with `pickVehicle()` from src/lib/sheet.ts.
 export default function SwitchVehicle() {
   const { t } = useTranslation();
   const c = useColors();
