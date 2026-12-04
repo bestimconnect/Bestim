@@ -54,9 +54,7 @@ export default function AppearanceScreen() {
         </View>
 
         <Text variant="body" className="mt-[22px] text-muted" style={{ fontSize: 14 }}>{t('account.appearance.units')}</Text>
-        <View className="mt-2 rounded-[22px] bg-white px-3.5 py-[18px]" style={{ boxShadow: shadows.ring }}>
-          <Text variant="label" style={{ fontSize: 14.5 }}>{t('account.appearance.unitsValue')}</Text>
-        </View>
+        <Text variant="label" className="mt-1" style={{ fontSize: 14.5 }}>{t('account.appearance.unitsValue')}</Text>
       </ScrollView>
     </SafeAreaView>
   );

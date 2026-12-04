@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, ChevronLeft, ChevronRight, CircleHelp, Compass, Download, Languages, Moon, Sun, Trash2, type LucideIcon } from 'lucide-react-native';
+import { Bell, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Download, Palette, Trash2, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { I18nManager, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,6 +40,7 @@ export default function AccountScreen() {
   const [allowed, setAllowed] = useState(true);
   useFocusEffect(useCallback(() => void notificationsAllowed().then(setAllowed), []));
   const alertsOn = allowed && (prefs.due_soon || prefs.overdue || prefs.odometer || prefs.weekly);
+  const planText = left != null ? t('plans.strip.trial', { plan, n: left }) : plan;
   const name = profile?.full_name?.trim() || session?.user.email?.split('@')[0] || '';
 
   const confirmSignOut = () =>
@@ -67,19 +68,20 @@ export default function AccountScreen() {
             <Text variant="caption" className="text-muted" numberOfLines={1} style={{ fontSize: 12.5, writingDirection: 'ltr', textAlign: 'left' }}>{session?.user.email}</Text>
           </View>
           {plan ? (
-            <PressableScale accessibilityRole="button" onPress={() => router.push('/plans')} className="flex-row items-center gap-1.5 rounded-full bg-white px-2.5 py-1" style={{ boxShadow: shadows.ring }}>
+            <View className="flex-row items-center gap-1.5 rounded-full bg-white px-2.5 py-1" style={{ boxShadow: shadows.ring }}>
               <View className="h-[7px] w-[7px] rounded-full bg-muted" />
-              <Text variant="caption" className="text-muted" numberOfLines={1} style={{ fontSize: 11.5 }}>{left != null ? t('plans.strip.trial', { plan, n: left }) : plan}</Text>
-            </PressableScale>
+              <Text variant="caption" className="text-muted" numberOfLines={1} style={{ fontSize: 11.5 }}>{planText}</Text>
+            </View>
           ) : null}
         </View>
 
         <View className="rounded-[24px] bg-white px-3.5 py-1" style={{ boxShadow: shadows.ring }}>
-          <Row icon={Languages} label={t('account.language')} value={t('account.languageName')} onPress={() => router.push('/account/appearance')} />
-          <Row icon={theme === 'dark' ? Moon : Sun} label={t('account.appearance.theme')} value={t(`account.appearance.${theme}`)} onPress={() => router.push('/account/appearance')} />
+          {/* One row per setting (Q166): appearance and language together; the plan row opens Plans. */}
+          <Row icon={Palette} label={t('account.appearance.title')} value={`${t('account.languageName')} · ${t(`account.appearance.${theme}`)}`} onPress={() => router.push('/account/appearance')} />
+          <Row icon={Crown} label={t('account.card.plan')} value={planText || undefined} onPress={() => router.push('/plans')} />
           <Row icon={Bell} label={t('account.notifications')} value={t(alertsOn ? 'account.on' : 'account.off')} onPress={() => router.push('/account/notifications')} />
           {exp.hidden ? null : (
-            <Row icon={Download} label={t('account.export')} value={exp.locked ? undefined : t('account.exportValue')} onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push('/account/export'))} />
+            <Row icon={Download} label={t('account.export')} value={exp.locked ? undefined : t('account.exportValue')} tag={exp.locked ? planName(exp.plan) : undefined} onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push('/account/export'))} />
           )}
           <Row icon={Trash2} label={t('account.recent')} onPress={() => router.push('/account/deleted')} />
           <Row icon={CircleHelp} label={t('account.help')} onPress={() => router.push({ pathname: '/page/[slug]', params: { slug: 'terms' } })} />
@@ -98,7 +100,7 @@ export default function AccountScreen() {
 }
 
 /** v2 `.mr`: 34 icon circle, label, value, chevron; hairline between rows. */
-function Row({ icon: Icon, label, value, onPress, last }: { icon: LucideIcon; label: string; value?: string; onPress: () => void; last?: boolean }) {
+function Row({ icon: Icon, label, value, tag, onPress, last }: { icon: LucideIcon; label: string; value?: string; tag?: string; onPress: () => void; last?: boolean }) {
   const c = useColors();
   const Chevron = I18nManager.isRTL ? ChevronLeft : ChevronRight;
   return (
@@ -108,6 +110,11 @@ function Row({ icon: Icon, label, value, onPress, last }: { icon: LucideIcon; la
       </View>
       <Text variant="body" className="flex-1" numberOfLines={1} style={{ fontSize: 14.5 }}>{label}</Text>
       {value ? <Text variant="caption" className="text-muted" numberOfLines={1} style={{ fontSize: 13 }}>{value}</Text> : null}
+      {tag ? (
+        <View className="rounded-full bg-lime px-2 py-0.5">
+          <Text variant="caption" className="text-[#222E29]" style={{ fontSize: 11 }}>{tag}</Text>
+        </View>
+      ) : null}
       <Chevron size={15} color={c.muted} />
     </PressableScale>
   );
