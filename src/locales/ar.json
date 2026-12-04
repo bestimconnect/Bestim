@@ -1617,5 +1617,19 @@
     "addLine": "أضف بند",
     "footer": "بستيم · سجل عربيتك",
     "stamp": "تم"
+  },
+  "recordView": {
+    "expenseTitle": "تفاصيل المصروف",
+    "split": "مصنعية {{labor}} · قطع {{parts}}",
+    "photo": "صورة الفاتورة · دوس تكبرها",
+    "close": "اقفل",
+    "healthy": "{{name}} رجع سليم",
+    "nextKm": "الجاي عند {{km}} {{unit}}",
+    "nextDate": "الجاي يوم {{date}}",
+    "fuelSub": "{{liters}} لتر · {{price}} ج.م للتر",
+    "monthSpent": "صرفت {{amount}} ج.م على {{category}} الشهر ده",
+    "done": "تمام",
+    "edit": "تعديل",
+    "delete": "حذف"
   }
 }

@@ -1,0 +1,104 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { format, parseISO } from 'date-fns';
+import { ar, enUS } from 'date-fns/locale';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Wallet } from 'lucide-react-native';
+import { useEffect } from 'react';
+import { BackHandler, ScrollView, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+
+import { EmptyState, LoadingState } from '@/components/EmptyState';
+import { PageHeader } from '@/components/PageHeader';
+import { PartArt } from '@/components/PartArt';
+import { Receipt } from '@/components/receipt/Receipt';
+import { Button, Card, Text } from '@/components/ui';
+import { partArt } from '@/lib/partArt';
+import { useExpense, useExpenses, useRecordCategories, useVehicle, vehicleName } from '@/lib/queries';
+import { removeRecord } from '@/lib/removeRecord';
+
+// A plain expense (no visit) as a receipt (Phase 6B "Opening an old record" d3): category, fuel litres and price, date,
+// odometer, one line, total; Edit opens the expense sheet, Delete has Undo. ?stamp=1 (right after saving): the stamp,
+// then this month's spend on that category and تمام, which goes home.
+const n = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+export default function ExpenseScreen() {
+  const { t, i18n } = useTranslation();
+  const arabic = i18n.language === 'ar';
+  const p = useLocalSearchParams<{ id: string; stamp?: string }>();
+  const stamp = p.stamp === '1';
+  const qc = useQueryClient();
+  const query = useExpense(p.id);
+  const e = query.data;
+  const { vehicle } = useVehicle(e?.vehicle_id);
+  const tree = useRecordCategories().data ?? [];
+  const all = useExpenses().data ?? [];
+
+  const done = () => {
+    router.dismissAll();
+    router.replace('/');
+  };
+  useEffect(() => {
+    if (!stamp) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => (done(), true));
+    return () => sub.remove();
+  }, [stamp]);
+
+  if (query.isPending) return <LoadingState />;
+  if (!e)
+    return (
+      <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
+        <PageHeader title={t('recordView.expenseTitle')} />
+        <EmptyState icon={Wallet} title={t('expenses.emptyTitle')} />
+      </SafeAreaView>
+    );
+  const sub = tree.find((x) => x.expense_code === e.category);
+  const name = sub ? (arabic ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`);
+  const amount = Number(e.amount);
+  const liters = Number(e.liters) || 0;
+  const unit = t(`vehicles.unit.${(vehicle?.odometer_unit ?? 'km') as 'km'}`);
+  const month = format(new Date(), 'yyyy-MM');
+  const spent = all.filter((x) => x.vehicle_id === e.vehicle_id && x.category === e.category && x.expense_date.startsWith(month)).reduce((s, x) => s + Number(x.amount), 0);
+  const remove = () => {
+    router.back();
+    removeRecord(qc, 'expenses', e.id); // "Deleted · Undo"
+  };
+
+  return (
+    <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
+      {stamp ? <Stack.Screen options={{ gestureEnabled: false }} /> : null}
+      <PageHeader title={t('recordView.expenseTitle')} onBack={stamp ? done : undefined} />
+      <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" showsVerticalScrollIndicator={false}>
+        <Receipt
+          stamp={stamp}
+          title={name}
+          subtitle={liters > 0 ? t('recordView.fuelSub', { liters: n(liters), price: n(amount / liters) }) : undefined}
+          refNo={e.vehicles ? vehicleName(e.vehicles) : undefined}
+          meta={[
+            { label: t('services.date'), value: format(parseISO(e.expense_date), 'd MMMM yyyy', { locale: arabic ? ar : enUS }) },
+            ...(e.odometer_reading != null ? [{ label: t('services.odometer'), value: `${n(e.odometer_reading)} ${unit}`, ltr: true }] : []),
+          ]}
+          lines={[{ key: e.id, art: partArt(sub?.name_en ?? t(`expenses.chip.${e.category}`, { lng: 'en' })), name: e.description || name, amount }]}
+          total={amount}
+        />
+        {stamp ? (
+          <Animated.View entering={FadeInDown.delay(1700)} className="gap-3">
+            {spent > 0 ? (
+              <Card className="flex-row items-center gap-3 p-4">
+                <PartArt nameEn={sub?.name_en ?? t(`expenses.chip.${e.category}`, { lng: 'en' })} size={46} />
+                <Text variant="label" className="flex-1">{t('recordView.monthSpent', { amount: n(spent), category: name })}</Text>
+              </Card>
+            ) : null}
+            <Button title={t('recordView.done')} onPress={done} />
+          </Animated.View>
+        ) : (
+          <View className="gap-3">
+            <Button title={t('recordView.edit')} variant="secondary" onPress={() => router.push({ pathname: '/capture', params: { expenseId: e.id } })} />
+            <Button title={t('recordView.delete')} variant="danger" onPress={remove} />
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

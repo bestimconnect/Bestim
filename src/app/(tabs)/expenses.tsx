@@ -143,7 +143,7 @@ export default function Expenses() {
                               title={sub ? (i18n.language === 'ar' ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`)}
                               subtitle={[`${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), e.description && e.description.length > 24 ? `${e.description.slice(0, 24)}…` : e.description].filter(Boolean).join(' · ')}
                               // A visit's cost (an old log's too: /log/[id] forwards to its visit) is changed or deleted through that visit.
-                              onPress={() => router.push(e.visit_id ? { pathname: '/visit/[id]', params: { id: e.visit_id } } : e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/capture', params: { expenseId: e.id } })}
+                              onPress={() => router.push(e.visit_id ? { pathname: '/visit/[id]', params: { id: e.visit_id } } : e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/expense/[id]', params: { id: e.id } })}
                             />
                           </View>
                         </View>

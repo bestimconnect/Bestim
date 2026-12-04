@@ -1578,5 +1578,19 @@
     "addLine": "Add a line",
     "footer": "Bestim · your car's record",
     "stamp": "Done"
+  },
+  "recordView": {
+    "expenseTitle": "Expense details",
+    "split": "Labour {{labor}} · parts {{parts}}",
+    "photo": "Invoice photo · tap to enlarge",
+    "close": "Close",
+    "healthy": "{{name}} is healthy again",
+    "nextKm": "Next at {{km}} {{unit}}",
+    "nextDate": "Next on {{date}}",
+    "fuelSub": "{{liters}} L · {{price}} EGP per litre",
+    "monthSpent": "You spent {{amount}} EGP on {{category}} this month",
+    "done": "Done",
+    "edit": "Edit",
+    "delete": "Delete"
   }
 }

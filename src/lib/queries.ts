@@ -254,3 +254,16 @@ export function useExpenses() {
     },
   });
 }
+
+/** One expense by id (null when deleted). */
+export function useExpense(id: string | undefined) {
+  return useQuery({
+    queryKey: ['expenses', 'one', id],
+    enabled: !!id,
+    queryFn: async (): Promise<Expense | null> => {
+      const { data, error } = await supabase.from('expenses').select(`*, vehicles(id, make, model, nickname, ${CATALOG_JOIN})`).eq('id', id!).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
