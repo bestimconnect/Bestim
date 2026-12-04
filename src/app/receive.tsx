@@ -56,7 +56,7 @@ export default function ReceiveScreen() {
           <EmptyState
             icon={CloudOff}
             tone={retry ? 'amber' : 'blush'}
-            title={retry ? t('receive.retryTitle') : t('receive.invalidTitle')}
+            title={retry ? t('receive.retryTitle') : s?.own ? t('receive.ownTitle') : t('receive.invalidTitle')}
             body={share.isError ? t('receive.retryBody') : retry ? t('receive.addFailed') : s?.own ? t('receive.own') : t('receive.invalidBody')}
           />
         </View>

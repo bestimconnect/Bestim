@@ -1,18 +1,19 @@
 import { useRefresh } from '@/components/Refresh';
+import { onlineManager } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Car, Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { I18nManager, KeyboardAvoidingView, ScrollView, Share, View } from 'react-native';
 
-import { pickVehicle } from '@/lib/sheet';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState } from '@/components/ErrorState';
+import { toastError } from '@/components/Toast';
 import { openCapture } from '@/lib/reading';
 import { PageHeader } from '@/components/PageHeader';
-import { Button, Card, Choice, Field, FooterBar, Item, Note, Section, Text } from '@/components/ui';
+import { Button, Card, Chip, Choice, Field, FooterBar, Item, Note, Section, Text } from '@/components/ui';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { SITE } from '@/lib/links';
 import { useCurrentVehicle, useCarParts, useVehicles, vehicleName } from '@/lib/queries';
@@ -46,12 +47,10 @@ export default function ShareScreen() {
   const name = vehicle ? vehicleName(vehicle) : '';
   const count = logs.data?.length ?? 0;
   const empty = logs.isSuccess && count === 0;
-  const pick = () =>
-    vehicles.data && vehicles.data.length > 1 &&
-    pickVehicle(vehicle?.id ?? null, (id) => { setPickedId(id); setLink(null); });
 
   const prepare = async () => {
     if (!vehicle || blockFeature(ent, 'share_history')) return;
+    if (!onlineManager.isOnline()) return toastError(t('errors.network')); // fail fast instead of a long spinner (UX #150)
     setBusy(true);
     setError(false);
     // Q43: reuse a pending unexpired share for this vehicle.
@@ -80,7 +79,13 @@ export default function ShareScreen() {
         <Choice<Mode> className="bg-line" value={mode} onChange={setMode} options={[{ value: 'qr', label: t('share.qr') }, { value: 'link', label: t('share.linkTab') }]} />
         <View className="gap-3">
           {vehicle ? (
-            <Item icon={Car} title={name} subtitle={t('share.sub', { n: count, m: parts.length })} chevron={(vehicles.data?.length ?? 0) > 1} onPress={pick} />
+            <Item icon={Car} title={name} subtitle={t('share.sub', { n: count, m: parts.length })} chevron={false} />
+          ) : null}
+          {/* With 2+ cars the chips only pick (no edit or delete here, Q176). */}
+          {(vehicles.data?.length ?? 0) > 1 ? (
+            <View className="flex-row flex-wrap gap-[7px]">
+              {vehicles.data!.map((v) => <Chip key={v.id} label={vehicleName(v)} selected={v.id === vehicle?.id} onPress={() => { setPickedId(v.id); setLink(null); }} />)}
+            </View>
           ) : null}
           {link && mode === 'qr' ? (
             <Card className="items-center gap-3 p-5">

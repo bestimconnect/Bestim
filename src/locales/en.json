@@ -1220,6 +1220,7 @@
     "invalidTitle": "This link isn't valid",
     "invalidBody": "It may have expired or been used already. Ask the sender to share again.",
     "own": "This is your own share. Open the link on the other person's phone.",
+    "ownTitle": "This is your share",
     "retryTitle": "Shall we try again?",
     "retryBody": "We couldn't load your data right now.",
     "retry": "Try again",
