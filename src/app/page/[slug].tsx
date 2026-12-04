@@ -41,7 +41,7 @@ export default function SitePageScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-      <PageHeader title={t(`account.${slug as (typeof PAGES)[number]}`)} />
+      <PageHeader title={t('account.help')} /* same name as the menu row; the tabs say which page */ />
       <View className="px-6 pt-1">
         {/* Full labels, 48 dp tall, wrapping instead of cutting words (SC-47). */}
         <View className="flex-row flex-wrap gap-2">
