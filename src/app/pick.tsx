@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
+import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { Plus, SearchX } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -39,6 +40,8 @@ export default function Pick() {
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
+      {/* iOS page sheet: a black backdrop shows above it (P8-I15) */}
+      {Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
       <PageHeader title={title} />
       <View className="flex-1 gap-4 px-6 pt-2">
         <Field label={t('pick.search')} value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" autoFocus accessibilityLabel={`${t('pick.search')}: ${title}`} />

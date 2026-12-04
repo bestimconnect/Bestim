@@ -1,7 +1,8 @@
+import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Bell, Wrench } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -32,6 +33,8 @@ export default function NotifyPermission() {
 
   return (
     <SafeAreaView className="flex-1 rounded-t-screen bg-paper" edges={['top', 'bottom']}>
+      {/* iOS page sheet: a black backdrop shows above it (P8-I15) */}
+      {Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
       <View className="flex-1 px-6 pt-14">
         {/* the bell: a white halo, a lime disc */}
         <View className="h-[132px] w-[132px] items-center justify-center self-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
