@@ -30,6 +30,7 @@ export function ExpenseChart({
   canOlder,
   canNewer,
   change,
+  bars = true,
 }: {
   periodKey: string;
   title: string;
@@ -42,6 +43,8 @@ export function ExpenseChart({
   canNewer: boolean;
   /** Change against the previous period, already formatted ('+12%'), or null. */
   change?: { text: string; up: boolean } | null;
+  /** Q178: false hides the bars (fewer than two costs in the period); the total and the period arrows stay. */
+  bars?: boolean;
 }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -110,7 +113,9 @@ export function ExpenseChart({
           accessibilityRole="button"
           accessibilityLabel={t('expenses.earlier')}
           accessibilityState={{ disabled: !canOlder }}
+          accessibilityHint={canOlder ? undefined : t('expenses.noEarlier')}
           disabled={!canOlder}
+          hitSlop={5}
           onPress={() => step(-1)}
           className={`h-11 w-11 items-center justify-center rounded-full bg-white ${canOlder ? '' : 'opacity-30'}`}
           style={{ boxShadow: shadows.ring }}>
@@ -121,7 +126,9 @@ export function ExpenseChart({
           accessibilityRole="button"
           accessibilityLabel={t('expenses.later')}
           accessibilityState={{ disabled: !canNewer }}
+          accessibilityHint={canNewer ? undefined : t('expenses.noLater')}
           disabled={!canNewer}
+          hitSlop={5}
           onPress={() => step(1)}
           className={`h-11 w-11 items-center justify-center rounded-full bg-white ${canNewer ? '' : 'opacity-30'}`}
           style={{ boxShadow: shadows.ring }}>
@@ -141,6 +148,7 @@ export function ExpenseChart({
               </View>
             ) : null}
           </View>
+          {bars ? (<>
           <View className="overflow-hidden rounded-[24px] bg-white" style={{ direction: 'ltr', height: H, boxShadow: shadows.ring }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
             {w > 0 ? (
               <Svg width={w} height={H}>
@@ -172,6 +180,7 @@ export function ExpenseChart({
             ) : null}
           </View>
           <Text variant="caption" className="text-center text-muted" numberOfLines={1}>{sel ? pointName(sel.n) : ''}</Text>
+          </>) : null}
         </Animated.View>
       </GestureDetector>
     </View>

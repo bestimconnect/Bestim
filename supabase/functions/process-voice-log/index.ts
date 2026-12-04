@@ -8,7 +8,7 @@
 // VOICE_DAILY_LIMIT to change the daily limit.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { AUDIO_MIME, gemini, instructions, openai, OPENAI_FILE, type Said, type Usage } from './understand.ts';
+import { AUDIO_MIME, gemini, grounded, instructions, nearEmpty, openai, OPENAI_FILE, type Said, type Usage } from './understand.ts';
 
 const OPENAI = Deno.env.get('VOICE_PROVIDER') === 'openai';
 const DAILY_LIMIT = Number(Deno.env.get('VOICE_DAILY_LIMIT')) || 30; // recordings per user per day (Cairo time); a bad value must never mean "no limit"
@@ -52,12 +52,20 @@ Deno.serve(async (req) => {
   const own = vehicles.data.filter((v) => v.user_id === user.id); // own cars only (not ones shared with them)
   if (!own.some((v) => v.id === vehicleId)) return json({ error: 'bad_request' }, 400);
 
-  // Count before spending: a failed AI call still counts, so retries can't be used to hammer the API.
-  const used = await supabase.rpc('bump_voice_usage');
+  // BUG-008: the phone's recognizer heard next to nothing (old builds send no text with a recording, so they skip this).
+  // Nothing is made up and nothing goes to the AI. Same answer shape as a real result, so every app build shows "didn't hear you".
+  const nothing = () => json({ transcript: '', records: [], ms: { prep: Date.now() - t0, ai: 0 } });
+  if (typed && nearEmpty(typed)) return nothing();
+
+  // NEW-01: check the limit now, charge only for a result with records (below): silence, empty and failed calls are free.
+  // ponytail: free failures mean retries can call the AI past the limit; the app's quiet gate (BUG-008) stops most. Add a per-minute cap if the AI bill shows abuse.
+  const [used, plan] = await Promise.all([
+    supabase.rpc('voice_usage_today'),
+    supabase.rpc('my_limit', { p_key: 'voice_per_day' }), // the plan's own limit, never above the built-in one
+  ]);
   if (used.error) return json({ error: 'server' }, 500);
-  const plan = await supabase.rpc('my_limit', { p_key: 'voice_per_day' }); // the plan's own limit, never above the built-in one
   const limit = plan.data == null ? DAILY_LIMIT : Math.min(DAILY_LIMIT, plan.data);
-  if (used.data > limit) return json({ error: 'limit' }, 429);
+  if (used.data >= limit) return json({ error: 'limit' }, 429);
 
   // The phone's own text is the fallback when there is no recording (simulator, older Android).
   const said: Said = audio ? { audio, mime: body.mime } : { text: typed };
@@ -79,6 +87,11 @@ Deno.serve(async (req) => {
       ? await openai(said, system, Deno.env.get('OPENAI_API_KEY')!, Deno.env.get('OPENAI_MODEL') || undefined)
       : await gemini(said, system, Deno.env.get('GEMINI_API_KEY')!, Deno.env.get('GEMINI_MODEL') || undefined);
     await logUse(true, out.usage);
+    if (audio && typed && !grounded(String(out.transcript ?? ''), typed)) return nothing(); // BUG-008: the AI wrote words nobody said
+    if (out.records?.length) {
+      const bumped = await supabase.rpc('bump_voice_usage'); // NEW-01: one credit, only now
+      if (bumped.error) console.error('voice usage', bumped.error.message); // the owner still gets their records
+    }
     return json({
       transcript: String(out.transcript ?? typed).slice(0, MAX_TRANSCRIPT),
       records: out.records ?? [],

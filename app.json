@@ -2,7 +2,7 @@
   "expo": {
     "name": "Bestim",
     "slug": "bestim",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "bestim",
@@ -76,7 +76,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#EBEBE8"
+          "backgroundColor": "#EBEBE8",
+          "image": "./assets/images/splash-blank.png",
+          "imageWidth": 140
         }
       ],
       "expo-localization",

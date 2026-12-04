@@ -15,7 +15,7 @@ export const DEFAULT_PREFS: Prefs = { due_soon: true, overdue: true, odometer: t
 export const ODOMETER_NUDGE_DAYS = 14;
 export const NOTIFY_BEFORE_DAYS = 3;
 
-export type PlanPart = { vehicleId: string; serviceTypeId: string; name: string; vehicleName: string; unit: Unit; status: PartStatus; snoozedUntil: string | null };
+export type PlanPart = { vehicleId: string; trackedItemId: string; name: string; vehicleName: string; unit: Unit; status: PartStatus; snoozedUntil: string | null };
 export type PlanVehicle = { id: string; name: string; odometerUpdatedAt: string };
 
 export type Planned =
@@ -49,7 +49,7 @@ export function planNotifications(parts: PlanPart[], vehicles: PlanVehicle[], pr
   for (const part of parts) {
     if (part.snoozedUntil) continue;
     const { dueDate, dueOdometer, remainingKm } = part.status;
-    const base = `${part.vehicleId}:${part.serviceTypeId}`;
+    const base = `${part.vehicleId}:${part.trackedItemId}`;
     const add = (kind: 'soon' | 'overdue', key: string, at: Date | null) => {
       if (at && (kind === 'soon' ? prefs.due_soon : prefs.overdue)) planned.push({ key, kind, at, part });
     };

@@ -12,7 +12,7 @@ import {
 } from '@/lib/entitlements';
 import { shadows, useColors } from '@/lib/theme';
 
-const done = () => (router.canGoBack() ? router.back() : router.replace('/'));
+const done = () => (router.canGoBack() ? router.back() : router.dismissTo('/'));
 const COL = 76; // width of one plan column
 
 /** Every plan side by side on one screen (v2 plans option A): usage limits as thin numerals, perks as ticks. `first` = the first-login tour. */
@@ -27,7 +27,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
   const list = plans.data ?? [];
 
   const close = (
-    <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={done} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
+    <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={done} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
       <X size={20} color={c.ink} />
     </PressableScale>
   );
@@ -56,7 +56,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
     <View className="flex-1 bg-paper">
       <View className="flex-row items-center justify-between px-6" style={{ paddingTop: insets.top + 8 }}>
         {first ? (
-          <PressableScale accessibilityRole="button" onPress={done} className="h-11 items-center justify-center rounded-full bg-white px-4" style={{ boxShadow: shadows.ring }}>
+          <PressableScale accessibilityRole="button" onPress={done} hitSlop={5} className="h-11 items-center justify-center rounded-full bg-white px-4" style={{ boxShadow: shadows.ring }}>
             <Text variant="caption" className="text-ink">{t('plans.welcome.skip')}</Text>
           </PressableScale>
         ) : close}
@@ -74,22 +74,24 @@ export function PlanCompare({ first }: { first?: boolean }) {
         {/* One header tile per plan; tap one to point the button at it. */}
         <View className="mt-2 flex-row gap-2.5">
           {list.map((p) => {
-            const dark = p.id === target.id && p.id !== mine.id;
+            // Plain plan cards (not buy buttons, Q174): yours has the thick ring and "باقتك", the one the button points at a thin one.
+            const own = p.id === mine.id;
+            const ring = own ? `0 0 0 2px ${c.ink}` : p.id === target.id ? `0 0 0 1.5px ${c.teal}` : shadows.ring;
             return (
-              <PressableScale key={p.id} accessibilityRole="button" onPress={() => setPicked(p.id)} className={`flex-1 gap-0.5 rounded-[22px] p-3.5 ${dark ? 'bg-panel' : 'bg-white'}`} style={dark ? undefined : { boxShadow: shadows.ring }}>
-                <Text variant="caption" className={dark ? 'text-onpanel opacity-70' : 'text-muted'}>
-                  {p.id === mine.id ? t('plans.current') : p.trial_days && !ent?.trial_used ? t('plans.cta.trialShort', { n: p.trial_days }) : ' '}
+              <PressableScale key={p.id} accessibilityRole="radio" accessibilityState={{ selected: p.id === target.id }} onPress={() => setPicked(p.id)} className="flex-1 gap-0.5 rounded-[22px] bg-white p-3.5" style={{ boxShadow: ring }}>
+                <Text variant="caption" className={own ? 'text-ink' : 'text-muted'}>
+                  {own ? t('plans.current') : p.trial_days && !ent?.trial_used ? t('plans.cta.trialShort', { n: p.trial_days }) : ' '}
                 </Text>
-                <Text variant="heading" className={dark ? 'text-onpanel' : ''}>{planLabel(p)}</Text>
-                <View className={`mt-1.5 self-start rounded-full px-2.5 py-0.5 ${dark ? 'bg-lime' : 'bg-okTint'}`}>
-                  <Text variant="caption" className={dark ? 'text-onlime' : 'text-ok'}>{isFree(p) ? t('plans.free') : priceText(t, p)}</Text>
+                <Text variant="heading">{planLabel(p)}</Text>
+                <View className="mt-1.5 self-start rounded-full bg-okTint px-2.5 py-0.5">
+                  <Text variant="caption" className="text-ok">{isFree(p) ? t('plans.free') : priceText(t, p)}</Text>
                 </View>
               </PressableScale>
             );
           })}
         </View>
 
-        <Text variant="label" className="mt-2 px-1 text-muted">{t('plans.compare.usage')}</Text>
+        <Heads title={t('plans.compare.usage')} plans={list} />
         <View className="rounded-[24px] bg-white px-4 py-0.5" style={{ boxShadow: shadows.ring }}>
           {LIMITS.map((k, i) => (
             <View key={k} className={`min-h-[54px] flex-row items-center ${i ? 'border-t border-line' : ''}`}>
@@ -98,7 +100,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
                 const v = val(p, k);
                 return (
                   <View key={p.id} style={{ width: COL }} className="items-center">
-                    {v === null ? <Num value="∞" size={26} /> : <Num value={v.toLocaleString('en-US')} size={20} color={p.id === mine.id ? c.muted : c.ink} />}
+                    {v === null ? <Num value="∞" size={26} fit={false} /> : <Num value={v.toLocaleString('en-US')} size={20} fit={false} color={p.id === mine.id ? c.muted : c.ink} />}
                   </View>
                 );
               })}
@@ -106,7 +108,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
           ))}
         </View>
 
-        <Text variant="label" className="mt-2 px-1 text-muted">{t('plans.compare.features')}</Text>
+        <Heads title={t('plans.compare.features')} plans={list} />
         <View className="rounded-[24px] bg-white px-4 py-0.5" style={{ boxShadow: shadows.ring }}>
           {FEATURES.map((f, i) => (
             <View key={f} className={`min-h-[54px] flex-row items-center ${i ? 'border-t border-line' : ''}`}>
@@ -130,8 +132,20 @@ export function PlanCompare({ first }: { first?: boolean }) {
         ) : (
           <Button title={ctaText(t, target, ent)} loading={busy} onPress={() => run(target)} />
         )}
-        {first ? <Button title={t('plans.welcome.keep', { plan: planLabel(mine) })} variant="ghost" onPress={done} /> : null}
+        {first ? <Button title={t('plans.welcome.keep', { plan: planLabel(mine) })} variant="link" onPress={done} /> : null}
       </FooterBar>
+    </View>
+  );
+}
+
+/** A table's title with each plan's name over its column (UX #154). */
+function Heads({ title, plans }: { title: string; plans: Plan[] }) {
+  return (
+    <View className="mt-2 flex-row items-center px-5">
+      <Text variant="label" className="flex-1 text-muted">{title}</Text>
+      {plans.map((p) => (
+        <Text key={p.id} variant="caption" className="text-center text-muted" numberOfLines={1} style={{ width: COL }}>{planLabel(p)}</Text>
+      ))}
     </View>
   );
 }

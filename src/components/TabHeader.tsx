@@ -1,27 +1,26 @@
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Menu } from 'lucide-react-native';
 import { I18nManager, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Avatar } from '@/components/Avatar';
 import { CarPill } from '@/components/CarPill';
 import { BellButton, PressableScale, Text } from '@/components/ui';
-import { useProfile } from '@/lib/queries';
 import { shadows, useColors } from '@/lib/theme';
 
 /**
  * The top of Money, My cars and Menu: the car pill and the bell on the page, then a large title.
- * `back`: a pushed page (My cars, Menu are no longer tabs in v2) gets a round back button first.
+ * `back`: a pushed page gets a round back button first; a tab's own page gets the ☰ menu there instead (Q165).
  */
-export function TabHeader({ title, allCars, back }: { title: string; allCars?: boolean; back?: boolean }) {
+export function TabHeader({ title, allCars, back }: { title: string; allCars?: boolean; back?: boolean | 'home' }) {
   const { t } = useTranslation();
   const c = useColors();
   const Back = I18nManager.isRTL ? ChevronRight : ChevronLeft;
   return (
     <View className="gap-3 pt-2">
       <View className="flex-row items-center gap-3">
-        {back && router.canGoBack() ? (
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={router.back} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
+        {!back ? <MenuButton /> : back === 'home' || router.canGoBack() ? (
+          // 'home': opened from a link with nothing behind it (/history, #124), the arrow then goes Home.
+          <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
             <Back size={22} color={c.ink} />
           </PressableScale>
         ) : null}
@@ -34,13 +33,13 @@ export function TabHeader({ title, allCars, back }: { title: string; allCars?: b
   );
 }
 
-/** v2 (Q133): the user's avatar on Home opens the Menu (account and settings). */
+/** v2 (Q133, Q165): the ☰ in the same corner of every tab's top row opens the Menu (account and settings). */
 export function MenuButton() {
   const { t } = useTranslation();
-  const profile = useProfile().data;
+  const c = useColors();
   return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={t('tabs.menu')} onPress={() => router.push('/account')} className="h-11 w-11 items-center justify-center overflow-hidden rounded-full">
-      <Avatar path={profile?.avatar_url} name={profile?.full_name} size={44} />
+    <PressableScale accessibilityRole="button" accessibilityLabel={t('tabs.menu')} onPress={() => router.push('/account')} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full border border-[#1018140D] bg-white" style={{ boxShadow: shadows.lift }}>
+      <Menu size={20} color={c.ink} />
     </PressableScale>
   );
 }

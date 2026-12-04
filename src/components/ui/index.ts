@@ -1,6 +1,5 @@
 // The Bestim design system (v2). Audit: docs/design-system-audit.md.
 export * from './AddCard';
-export * from './CircleButton';
 export * from './Backdrop';
 export * from './Banner';
 export * from './BellButton';

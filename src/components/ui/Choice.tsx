@@ -44,6 +44,7 @@ export function Choice<T extends string>({
           accessibilityRole="button"
           accessibilityState={{ selected: value === o.value }}
           onPress={() => onChange(o.value)}
+          hitSlop={{ top: 8, bottom: 8 }} // 32 dp segment, 48 dp touch area
           // Until the track is measured the selected segment paints itself, so there's no empty first frame.
           className={`h-full flex-1 items-center justify-center rounded-nav ${!seg && value === o.value ? (onDark ? 'bg-lime' : 'bg-ink') : ''}`}>
           <Text variant="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} className={onDark ? (value === o.value ? 'text-[#222E29]' : 'text-onpanel') : value === o.value ? 'text-paper' : 'text-muted'}>{o.label}</Text>

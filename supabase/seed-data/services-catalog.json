@@ -3649,8 +3649,8 @@
        ]
       },
       {
-       "en": "ABS repair ABS",
-       "ar": "إصلاح الـ",
+       "en": "ABS repair",
+       "ar": "إصلاح الـ ABS",
        "intervalKm": null,
        "intervalKmMax": null,
        "intervalMonths": null,

@@ -10,9 +10,9 @@ import { useSession } from '@/lib/session';
 import { sheet } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { shadows, useColors } from '@/lib/theme';
-import { useSettings, type Language, type Theme } from '@/stores/settingsStore';
+import { useSettings, type Language } from '@/stores/settingsStore';
 
-// Appearance and language (v2 strip 10.2): language and theme as segmented pills, the two theme previews, units.
+// Appearance and language (v2 strip 10.2): language pills, the two theme previews (the only theme control, Q166), units.
 export default function AppearanceScreen() {
   const { t } = useTranslation();
   const userId = useSession()?.user.id;
@@ -28,6 +28,7 @@ export default function AppearanceScreen() {
         onPress: () => {
           setLanguage(next);
           if (userId) supabase.from('profiles').update({ language: next }).eq('id', userId).then(() => {}); // best effort
+          useSettings.getState().set({ resume: '/account/appearance' }); // reopened after the restart (UX #136)
           applyLanguage(next);
         },
       },
@@ -45,18 +46,13 @@ export default function AppearanceScreen() {
         <Text variant="caption" className="mx-1.5 mt-2 text-muted">{t('account.appearance.rtl')}</Text>
 
         <Text variant="body" className="mt-[22px] text-muted" style={{ fontSize: 14 }}>{t('account.appearance.theme')}</Text>
-        <View className="mt-2">
-          <Segment<Theme> value={theme} onChange={setTheme} options={[{ value: 'light', label: t('account.appearance.light') }, { value: 'dark', label: t('account.appearance.dark') }]} />
-        </View>
-        <View className="mt-3 flex-row gap-[9px]">
+        <View className="mt-2 flex-row gap-[9px]">
           <Preview dark={false} on={theme === 'light'} label={t('account.appearance.light')} onPress={() => setTheme('light')} />
           <Preview dark on={theme === 'dark'} label={t('account.appearance.dark')} onPress={() => setTheme('dark')} />
         </View>
 
         <Text variant="body" className="mt-[22px] text-muted" style={{ fontSize: 14 }}>{t('account.appearance.units')}</Text>
-        <View className="mt-2 rounded-[22px] bg-white px-3.5 py-[18px]" style={{ boxShadow: shadows.ring }}>
-          <Text variant="label" style={{ fontSize: 14.5 }}>{t('account.appearance.unitsValue')}</Text>
-        </View>
+        <Text variant="label" className="mt-1" style={{ fontSize: 14.5 }}>{t('account.appearance.unitsValue')}</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -70,6 +66,7 @@ function Preview({ dark, on, label, onPress }: { dark: boolean; on: boolean; lab
       <View className="h-[66px] items-center justify-end rounded-[14px] p-2" style={{ backgroundColor: dark ? '#0F1412' : '#F1F1F0', borderWidth: dark ? 0 : 1, borderColor: '#E7E8E6' }}>
         <View className="h-[14px] w-3/5 rounded-[7px]" style={{ backgroundColor: '#D3F53D' }} />
       </View>
+      <Text variant="label" className="mt-2 text-center" style={{ fontSize: 13.5 }}>{label}</Text>
     </PressableScale>
   );
 }

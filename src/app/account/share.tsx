@@ -1,21 +1,23 @@
 import { useRefresh } from '@/components/Refresh';
+import { onlineManager } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Car, Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { I18nManager, ScrollView, Share, View } from 'react-native';
+import { I18nManager, KeyboardAvoidingView, ScrollView, Share, View } from 'react-native';
 
-import { pickVehicle } from '@/lib/sheet';
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState } from '@/components/ErrorState';
+import { toastError } from '@/components/Toast';
 import { openCapture } from '@/lib/reading';
 import { PageHeader } from '@/components/PageHeader';
-import { Button, Card, Choice, Field, FooterBar, Item, Note, Section, Text } from '@/components/ui';
+import { Button, Card, Chip, Choice, Field, FooterBar, Item, Note, Section, Text } from '@/components/ui';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { SITE } from '@/lib/links';
-import { useCurrentVehicle, useVehicleLogs, useVehicleParts, useVehicles, vehicleName } from '@/lib/queries';
+import { useCurrentVehicle, useCarParts, useVehicles, vehicleName } from '@/lib/queries';
+import { useAllVisits } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 
 // Screen 41 — Share vehicle history (decisions Q43); ar-light 41/مشاركة تاريخ سيارة.png
@@ -33,8 +35,8 @@ export default function ShareScreen() {
   const [pickedId, setPickedId] = useState<string | null>(startId ?? null);
   const [days, setDays] = useState<7 | 30 | 0>(7); // 0 = no expiry
   const vehicle = vehicles.data?.find((v) => v.id === pickedId) ?? current;
-  const logs = useVehicleLogs(vehicle?.id);
-  const { parts } = useVehicleParts(vehicle);
+  const logs = useAllVisits(vehicle?.id); // what the buyer receives (get_share counts the same)
+  const { parts } = useCarParts(vehicle);
   const [mode, setMode] = useState<Mode>('qr');
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,12 +47,10 @@ export default function ShareScreen() {
   const name = vehicle ? vehicleName(vehicle) : '';
   const count = logs.data?.length ?? 0;
   const empty = logs.isSuccess && count === 0;
-  const pick = () =>
-    vehicles.data && vehicles.data.length > 1 &&
-    pickVehicle(vehicle?.id ?? null, (id) => { setPickedId(id); setLink(null); });
 
   const prepare = async () => {
     if (!vehicle || blockFeature(ent, 'share_history')) return;
+    if (!onlineManager.isOnline()) return toastError(t('errors.network')); // fail fast instead of a long spinner (UX #150)
     setBusy(true);
     setError(false);
     // Q43: reuse a pending unexpired share for this vehicle.
@@ -73,11 +73,19 @@ export default function ShareScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <PageHeader title={t('share.buyerTitle')} sub={t('account.shareSub')} />
-      <ScrollView refreshControl={refresh} className="flex-1" contentContainerClassName="gap-5 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>
+      {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
+      <ScrollView refreshControl={refresh} className="flex-1" contentContainerClassName="gap-5 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Choice<Mode> className="bg-line" value={mode} onChange={setMode} options={[{ value: 'qr', label: t('share.qr') }, { value: 'link', label: t('share.linkTab') }]} />
         <View className="gap-3">
           {vehicle ? (
-            <Item icon={Car} title={name} subtitle={t('share.sub', { n: count, m: parts.length })} chevron={(vehicles.data?.length ?? 0) > 1} onPress={pick} />
+            <Item icon={Car} title={name} subtitle={t('share.sub', { n: count, m: parts.length })} chevron={false} />
+          ) : null}
+          {/* With 2+ cars the chips only pick (no edit or delete here, Q176). */}
+          {(vehicles.data?.length ?? 0) > 1 ? (
+            <View className="flex-row flex-wrap gap-[7px]">
+              {vehicles.data!.map((v) => <Chip key={v.id} label={vehicleName(v)} selected={v.id === vehicle?.id} onPress={() => { setPickedId(v.id); setLink(null); }} />)}
+            </View>
           ) : null}
           {link && mode === 'qr' ? (
             <Card className="items-center gap-3 p-5">
@@ -123,6 +131,7 @@ export default function ShareScreen() {
           <Button title={link ? t('share.send') : t('share.prepare')} loading={busy} disabled={!vehicle || !logs.isSuccess} onPress={link ? send : prepare} />
         )}
       </FooterBar>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

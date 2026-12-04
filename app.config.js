@@ -47,7 +47,18 @@ const androidWidgets = [
   { name: 'BestimSpend', label: 'مصاريف الشهر', description: 'مصاريف هذا الشهر', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'none' },
 ];
 
+// APP_VARIANT=development (eas.json development/preview, local .env): a separate "Bestim Dev" app that installs
+// next to the store app and talks to the dev database. Anything else = the production app.
 module.exports = ({ config }) => {
+  if (process.env.APP_VARIANT === 'development') {
+    config = {
+      ...config,
+      name: 'Bestim Dev',
+      scheme: 'bestim-dev',
+      ios: { ...config.ios, bundleIdentifier: 'com.bestim.app.dev' },
+      android: { ...config.android, package: 'com.bestim.app.dev' },
+    };
+  }
   const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
   const personal = process.env.PERSONAL_TEAM === '1';
   // First in the list = runs last, after expo-notifications has added the entitlement.
@@ -59,7 +70,7 @@ module.exports = ({ config }) => {
   }
   return {
     ...config,
-    ios: personal ? { ...config.ios, bundleIdentifier: `${config.ios.bundleIdentifier}.dev` } : config.ios,
+    ios: personal && !config.ios.bundleIdentifier.endsWith('.dev') ? { ...config.ios, bundleIdentifier: `${config.ios.bundleIdentifier}.dev` } : config.ios,
     plugins,
   };
 };

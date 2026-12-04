@@ -48,7 +48,7 @@ export default function ForgotPasswordScreen() {
         control={control}
         name="email"
         render={({ field: { onChange, onBlur, value } }) => (
-          <AuthField className="mt-[22px]" label={t('auth.v2.email')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+          <AuthField className="mt-[22px]" label={t('auth.v2.email')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" returnKeyType="go" onSubmitEditing={handleSubmit(onSubmit)} />
         )}
       />
       {sent ? <AuthBanner ok text={t('auth.v2.forgotSent')} /> : null}

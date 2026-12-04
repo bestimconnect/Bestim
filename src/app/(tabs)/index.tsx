@@ -15,7 +15,7 @@ import { PartArt } from '@/components/PartArt';
 import { OfflineHome } from '@/components/OfflineHome';
 import { usePlanTour } from '@/components/PlanStrip';
 import { VoiceQueueCard } from '@/components/VoiceQueueCard';
-import { BellButton, Button, Card, PressableScale, Rise, Text } from '@/components/ui';
+import { BellButton, Button, Card, Chip, PressableScale, Rise, Text } from '@/components/ui';
 import { CarPhoto } from '@/components/CarPhoto';
 import { CarPill } from '@/components/CarPill';
 import { AlertRow, AllClear } from '@/components/home/Alerts';
@@ -24,15 +24,17 @@ import { MenuButton } from '@/components/TabHeader';
 import { useTourTarget } from '@/lib/tour';
 import { openDetails } from '@/lib/carFlight';
 import { useFirstRun } from '@/lib/firstRun';
-import { hasReading } from '@/lib/reading';
+import { hasReading, openCapture, openManual } from '@/lib/reading';
 import { lifeFraction } from '@/lib/parts';
-import { needsAttention, useCurrentVehicle, useVehicleParts, useVehicles, type Part, type Vehicle } from '@/lib/queries';
-import { EASE_OUT, POP, SWAP } from '@/lib/motion';
+import { needsAttention, useCurrentVehicle, useCarParts, useVehicles, type Part, type Vehicle } from '@/lib/queries';
+import { EASE_OUT, POP } from '@/lib/motion';
 import { useOnline, useShowSaved } from '@/lib/online';
 import { useColors } from '@/lib/theme';
 import { useSettings } from '@/stores/settingsStore';
 
-const partName = (lang: string, p: Part) => (lang === 'ar' ? p.serviceType.name_ar : p.serviceType.name_en);
+// Catalog jobs (seed: v2_seed_job_types) the empty card's chips open.
+const CHIP_JOBS = { oil: '92337f3d-989d-4037-2af4-985578ee7aab', brakes: '9884cfe4-b610-a84a-52fb-9a8394780bb0' } as const;
+const partName = (lang: string, p: Part) => (lang === 'ar' ? p.name_ar : p.name_en);
 const fmt = (n: number) => Math.max(0, Math.round(n)).toLocaleString('en-US');
 
 /** Small label row of a tile: icon + words in muted ink. */
@@ -41,7 +43,7 @@ function TileHead({ icon: Icon, label }: { icon: typeof Gauge; label: string }) 
   return (
     <View className="flex-row items-center gap-2">
       <Icon size={16} color={c.muted} />
-      <Text variant="caption" numberOfLines={1} className="shrink text-muted">{label}</Text>
+      <Text variant="caption" numberOfLines={2} className="shrink text-muted">{label}</Text>
     </View>
   );
 }
@@ -59,7 +61,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const space = useTabBarSpace();
   const vehicles = useVehicles().data ?? [];
   const setCurrent = useSettings((s) => s.setCurrentVehicle);
-  const { parts, isPending: partsLoading } = useVehicleParts(vehicle);
+  const { parts, isPending: partsLoading } = useCarParts(vehicle);
   const days = vehicle.odometer_updated_at ? differenceInCalendarDays(new Date(), parseISO(vehicle.odometer_updated_at)) : 0;
   const urgent = needsAttention(parts).slice(0, 3);
   const unit = t(`home.${vehicle.odometer_unit}`);
@@ -69,8 +71,8 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const live = parts.filter((p) => !p.snoozedUntil);
   const kms = live.map((p) => p.status.remainingKm).filter((k): k is number => k != null);
   const nextKm = kms.length ? Math.min(...kms) : null;
-  const oil = parts.find((p) => /oil/i.test(p.serviceType.name_en));
-  const oilLife = oil ? (oil.status.state === 'overdue' ? 0 : 1 - lifeFraction(oil.status, oil.log.interval_km ?? oil.serviceType.default_interval_km).used) : null;
+  const oil = parts.find((p) => /oil/i.test(p.art ?? p.name_en));
+  const oilLife = oil ? (oil.status.state === 'overdue' ? 0 : 1 - lifeFraction(oil.status, oil.intervalKm).used) : null;
   const oilColor = !oil ? c.tick : oil.status.state === 'overdue' ? c.late : oil.status.state === 'soon' ? c.soon : c.ok;
   const next = [...live].sort((a, b) => (a.status.remainingKm ?? Infinity) - (b.status.remainingKm ?? Infinity))[0];
 
@@ -150,28 +152,36 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
               {parts.length ? (
                 <Card tone={nextKm != null && nextKm <= 1000 ? 'amber' : 'white'} className="flex-1 justify-between gap-3 px-4 py-4">
                   <TileHead icon={Wrench} label={t('home.nextService')} />
-                  <Num value={nextKm != null ? fmt(nextKm) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
+                  <View className="flex-row flex-wrap items-baseline gap-x-1.5">
+                    {nextKm != null && nextKm < 0 ? <Text variant="label" className="text-late">{t('tl.overdue')}</Text> : null}
+                    <Num value={nextKm != null ? fmt(Math.abs(nextKm)) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
+                  </View>
                 </Card>
               ) : null}
-              <View ref={odometerTarget} collapsable={false} className={parts.length ? '' : 'flex-1'}>
-                <Animated.View key={vehicle.id} entering={SWAP}>
-                  <PressableScale
-                    accessibilityRole="button"
-                    accessibilityLabel={t(hasReading(vehicle) ? 'home.updateOdometer' : 'reading.card.cta')}
-                    onPress={() => router.push({ pathname: '/update-odometer', params: { vehicleId: vehicle.id } })}>
-                    <Card className="gap-3 px-4 py-4">
-                      <TileHead icon={Gauge} label={hasReading(vehicle) ? (days > 0 ? t('home.lastReading', { count: days }) : t('home.lastReadingToday')) : t('home.odometer')} />
-                      {hasReading(vehicle) ? <Num value={vehicle.current_odometer.toLocaleString('en-US')} unit={unit} size={34} /> : <Text variant="label">{t('reading.card.cta')}</Text>}
-                    </Card>
-                  </PressableScale>
-                </Animated.View>
+              {/* No flex-1 wrapper or per-car remount here: on Android the re-keyed entering animation left this tile at 0 height
+                  under the "no records" card after the current car changed (BUG-005). */}
+              <View ref={odometerTarget} collapsable={false}>
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={t(hasReading(vehicle) ? 'home.updateOdometer' : 'reading.card.cta')}
+                  onPress={() => router.push({ pathname: '/update-odometer', params: { vehicleId: vehicle.id } })}>
+                  <Card className="gap-3 px-4 py-4">
+                    <TileHead icon={Gauge} label={t(hasReading(vehicle) ? 'home.lastReadingLabel' : 'home.odometer')} />
+                    {hasReading(vehicle) ? (
+                      <View className="flex-row flex-wrap items-baseline gap-x-2">
+                        <Num value={vehicle.current_odometer.toLocaleString('en-US')} unit={unit} size={34} />
+                        <Text variant="caption" className="text-muted">{days > 0 ? t('home.lastReading', { count: days }) : t('home.lastReadingToday')}</Text>
+                      </View>
+                    ) : <Text variant="label">{t('reading.card.cta')}</Text>}
+                  </Card>
+                </PressableScale>
               </View>
             </View>
             {parts.length ? (
               <Card tone={!oil ? 'white' : oil.status.state === 'overdue' ? 'blush' : oil.status.state === 'soon' ? 'amber' : 'mint'} className="flex-1 justify-between gap-3 px-4 py-4">
                 <TileHead icon={Droplets} label={t('home.oilLife')} />
                 <View className="items-center gap-2">
-                  {oil ? <PartArt nameEn={oil.serviceType.name_en} size={64} state={oil.status.state === 'overdue' ? 'late' : oil.status.state === 'soon' ? 'soon' : 'ok'} /> : null}
+                  {oil ? <PartArt nameEn={oil.art} size={64} state={oil.status.state === 'overdue' ? 'late' : oil.status.state === 'soon' ? 'soon' : 'ok'} /> : null}
                   <Num value={oilLife != null ? String(Math.round(oilLife * 100)) : '—'} unit={oilLife != null ? '%' : undefined} size={40} />
                 </View>
                 <Ticks on={oilLife != null ? Math.round(oilLife * 12) : 0} color={oilColor} height={20} />
@@ -185,7 +195,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
             {urgent.length || (!partsLoading && parts.length) ? (
               <View className="flex-row items-center justify-between px-1 pt-2">
                 <Text variant="caption" className="text-muted">{t('home.alerts')}</Text>
-                <PressableScale accessibilityRole="button" hitSlop={10} onPress={() => openDetails(vehicle, 'home', { tab: 'reminders', fly: false })}>
+                <PressableScale accessibilityRole="button" onPress={() => openDetails(vehicle, 'home', { tab: 'reminders', fly: false })} className="-my-3.5 -me-3 min-h-12 justify-center px-3">
                   <Text variant="caption">{t('home.viewAll')}</Text>
                 </PressableScale>
               </View>
@@ -203,19 +213,25 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                 </Card>
               ) : urgent.length ? (
                 <View className="gap-2">
-                  {urgent.map((p) => <AlertRow key={p.serviceType.id} part={p} vehicle={vehicle} name={partName(i18n.language, p)} />)}
+                  {urgent.map((p) => <AlertRow key={p.id} part={p} vehicle={vehicle} name={partName(i18n.language, p)} />)}
                 </View>
               ) : parts.length ? (
                 <AllClear next={next} vehicle={vehicle} name={next ? partName(i18n.language, next) : ''} />
               ) : (
-                // Flow 7: nothing logged yet, so say how to log the first thing.
+                // Flow 7 (Q168): nothing logged yet. The mic starts voice; each chip opens the form on that job (fuel: the expense sheet).
                 <Card className="items-center gap-1 px-5 py-6">
-                  <View className="h-[60px] w-[60px] items-center justify-center rounded-full bg-lime"><Mic size={26} color="#171B19" /></View>
+                  <PressableScale accessibilityRole="button" accessibilityLabel={t('tabs.voice')} onPress={() => openCapture({ vehicleId: vehicle.id })} className="h-[60px] w-[60px] items-center justify-center rounded-full bg-lime">
+                    <Mic size={26} color="#171B19" />
+                  </PressableScale>
                   <Text variant="heading" className="mt-3 text-center">{t('home.noRecords.title')}</Text>
                   <Text variant="caption" className="text-center text-muted">{t('home.noRecords.body')}</Text>
                   <View className="mt-3 flex-row gap-2">
                     {(['oil', 'fuel', 'brakes'] as const).map((k) => (
-                      <View key={k} className="rounded-full bg-paper px-3 py-2"><Text variant="caption">{t(`home.noRecords.${k}`)}</Text></View>
+                      <Chip
+                        key={k}
+                        label={t(`home.noRecords.${k}`)}
+                        onPress={() => (k === 'fuel' ? router.push({ pathname: '/capture', params: { mode: 'expense', vehicleId: vehicle.id } }) : openManual({ vehicleId: vehicle.id, jobId: CHIP_JOBS[k] }))}
+                      />
                     ))}
                   </View>
                 </Card>

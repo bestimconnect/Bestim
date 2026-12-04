@@ -13,7 +13,7 @@ import { useRefresh } from '@/components/Refresh';
 import { PressableScale, Text } from '@/components/ui';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
-import { useVehicle, useVehicleParts, vehicleName } from '@/lib/queries';
+import { useCarParts, useVehicle, vehicleName } from '@/lib/queries';
 import { closeDetails, useFlight } from '@/lib/carFlight';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -37,7 +37,7 @@ function Details() {
   // The header shows at once; the body is built after the opening animation, so the page does not stall while the card grows.
   const bodyReady = useFlight((s) => s.landed);
   const { vehicle, isError, data: all, refetch, isRefetching } = useVehicle(id);
-  const { data: logs, parts } = useVehicleParts(vehicle);
+  const { parts } = useCarParts(vehicle);
   // Android's back button runs the same closing animation.
   useFocusEffect(
     useCallback(() => {
@@ -52,7 +52,7 @@ function Details() {
   if (!vehicle)
     return (
       <View className="flex-1 px-6" style={{ paddingTop: insets.top + 8 }}>
-        <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => closeDetails()} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => closeDetails()} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white">
           {I18nManager.isRTL ? <ChevronRight size={22} color={c.ink} /> : <ChevronLeft size={22} color={c.ink} />}
         </PressableScale>
         {all ? <EmptyState icon={CloudOff} tone="sky" title={t('feedback.error.title')} action={t('feedback.error.retry')} onAction={refetch} /> : <LoadingState />}
@@ -88,7 +88,7 @@ function Details() {
 
         {bodyReady ? (
           <Animated.View entering={FadeIn.duration(180)} className="gap-3 px-6 pt-3">
-            <OverviewTab vehicle={vehicle} logs={logs ?? []} parts={parts} unit={unit} />
+            <OverviewTab vehicle={vehicle} parts={parts} unit={unit} />
           </Animated.View>
         ) : null}
       </ScrollView>

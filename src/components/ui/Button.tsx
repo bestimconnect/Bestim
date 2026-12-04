@@ -16,7 +16,7 @@ const styles = {
   ghost: { box: '', text: 'text-teal', shadow: undefined, spin: 'teal' },
   soft: { box: 'bg-paper', text: 'text-ink', shadow: undefined, spin: 'ink' }, // secondary action inside a sheet or dialog
   lime: { box: 'bg-lime', text: 'text-onlime', shadow: undefined, spin: 'onlime' },
-  link: { box: '', text: 'text-muted', shadow: undefined, spin: 'muted' }, // quiet text action under a button ("Keep my account")
+  link: { box: '', text: 'text-ink', shadow: undefined, spin: 'ink' }, // quiet text action under a button ("Keep my account")
 } as const;
 const sizes = { md: 'h-[58px] rounded-full px-6', sm: 'h-10 rounded-full px-4' };
 
@@ -31,6 +31,7 @@ export function Button({ title, variant = 'primary', size = 'md', loading, icon,
     <PressableScale
       accessibilityRole="button"
       disabled={disabled || loading}
+      hitSlop={size === 'sm' ? 7 : undefined} // sm is 35 dp tall; 48 dp touch area
       className={`flex-row items-center justify-center gap-2 overflow-hidden ${sizes[size]} ${off ? 'bg-line' : s.box} ${disabled && !off ? 'opacity-50' : ''} ${className}`}
       {...rest}
       onPressIn={(e) => { setDown(true); onPressIn?.(e); }}
@@ -46,7 +47,7 @@ export function Button({ title, variant = 'primary', size = 'md', loading, icon,
       ) : (
         <>
           {icon}
-          <Text variant="label" className={`shrink ${off ? 'text-muted' : s.text}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</Text>
+          <Text variant="label" className={`shrink ${off ? 'text-muted' : s.text}`} numberOfLines={1} adjustsFontSizeToFit={title.length > 18} minimumFontScale={0.8}>{title}</Text>
         </>
       )}
     </PressableScale>

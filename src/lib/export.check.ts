@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types src/lib/export.check.ts
 import assert from 'node:assert/strict';
 
-import { excludedCount, toCsv, toHtml, toJson, type ExportLabels, type ExportLog, type ExportOptions } from './export.ts';
+import { excludedCount, toCsv, toHtml, toJson, visitToExportLog, type ExportLabels, type ExportLog, type ExportOptions } from './export.ts';
 
 const t: ExportLabels = {
   title: 'History', date: 'Date', service: 'Service', odometer: 'Odometer', cost: 'Cost', workshop: 'Workshop',
@@ -37,5 +37,23 @@ assert.ok(toCsv(v, logs, none, t).endsWith('6 details left out'));
 assert.ok(!toHtml(v, [{ ...logs[0], title: '<script>x</script>' }], all, t).includes('<script>x'));
 // A title that looks like a spreadsheet formula is defused.
 assert.ok(toCsv(v, [{ ...logs[0], title: '=HYPERLINK("http://x")' }], all, t).includes(`"'=HYPERLINK(""http://x"")"`));
+
+// A visit becomes one row: job names, the visit total, the workshop, its status.
+const visit = {
+  visit_date: '2026-11-30', odometer: 120200, workshop_name: 'Al Nasr', notes: null, photos: ['r.jpg'], needs_review: false,
+  visit_corrections: [{ id: 'c1' }],
+  jobs: [
+    { sort: 1, custom_name: 'Wipers', job_types: null, line_items: [{ total: 150 }] },
+    { sort: 0, custom_name: null, job_types: { name_ar: 'تغيير زيت', name_en: 'Oil change' }, line_items: [{ total: 700 }, { total: 100 }] },
+  ],
+};
+const vo = { arabic: false, currency: 'EGP', date: (d: string) => d, needsReview: 'Unverified', corrected: 'Edited' };
+assert.deepEqual(visitToExportLog(visit, vo), {
+  service_date: '2026-11-30', title: 'Oil change, Wipers', odometer_reading: 120200, cost: 950, currency: 'EGP',
+  location: 'Al Nasr', description: null, status: 'Edited', photos: ['r.jpg'],
+});
+assert.equal(visitToExportLog({ ...visit, needs_review: true }, { ...vo, arabic: true }).title, 'تغيير زيت، Wipers');
+assert.equal(visitToExportLog({ ...visit, needs_review: true }, vo).status, 'Unverified');
+assert.equal(visitToExportLog({ ...visit, jobs: [{ ...visit.jobs[0], line_items: [] }] }, vo).cost, null);
 
 console.log('export ok');

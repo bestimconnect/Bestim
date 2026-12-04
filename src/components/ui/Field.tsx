@@ -1,9 +1,8 @@
 import { TriangleAlert } from 'lucide-react-native';
-import { forwardRef, useState } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { KEYBOARD_DONE_ID } from '../KeyboardDone';
 import { shadows, useColors } from '@/lib/theme';
 import { Text } from './Text';
 
@@ -18,23 +17,26 @@ export const Field = forwardRef<TextInput, Props>(function Field({ label, error,
   const c = useColors();
   const { i18n } = useTranslation();
   const [focused, setFocused] = useState(false);
+  const input = useRef<TextInput>(null);
+  useImperativeHandle(ref, () => input.current as TextInput);
   const edge = error ? c.danger : focused ? c.ink : null;
   return (
     <View className={`gap-1.5 ${className}`}>
-      <View className="gap-0.5 rounded-input bg-white px-4 py-[11px]" style={{ boxShadow: edge ? `0 0 0 1.5px ${edge}` : shadows.hair }}>
+      {/* Tapping anywhere on the card focuses the input. */}
+      <Pressable accessible={false} onPress={() => input.current?.focus()} className="gap-0.5 rounded-input bg-white px-4 py-[11px]" style={{ boxShadow: edge ? `0 0 0 1.5px ${edge}` : shadows.hair }}>
         <Text variant="caption" className={`!text-[11.5px] !leading-[16px] ${error ? 'text-danger' : 'text-muted'}`}>{label}</Text>
         <TextInput
-          ref={ref}
-          inputAccessoryViewID={KEYBOARD_DONE_ID}
+          ref={input}
+          accessibilityLabel={label}
           returnKeyType={rest.multiline ? undefined : 'done'}
           placeholderTextColor={c.muted}
           className="p-0 text-ink"
-          style={[{ fontSize: 16, lineHeight: 22, textAlign: 'auto', fontFamily: i18n.language === 'en' ? 'Poppins_500Medium' : 'Tajawal_500Medium' }, style]}
+          style={[{ fontSize: 16, lineHeight: 22, textAlign: i18n.dir() === 'rtl' ? 'right' : 'left', fontFamily: i18n.language === 'en' ? 'Poppins_500Medium' : 'Tajawal_500Medium' }, style]}
           onFocus={(e) => { setFocused(true); onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           {...rest}
         />
-      </View>
+      </Pressable>
       {error ? (
         <View className="flex-row items-center gap-1.5 px-1">
           <TriangleAlert size={14}color={c.danger} />

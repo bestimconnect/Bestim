@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import type { Session } from '@supabase/supabase-js';
 import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
 
-const storageKey = `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]}-auth-token`;
+export const storageKey = `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]}-auth-token`;
 
 /**
  * Offline, an expired access token can't be refreshed, so getSession() says null even though the login is still
@@ -27,8 +28,9 @@ async function load(): Promise<Session | null> {
 /** undefined = still loading, null = signed out. */
 // Where email links (confirm, reset, change email) reopen the app. Sent with every request instead of relying on the
 // project's Site URL (which is the website now: the Claude connector's sign-in page lives there).
-// Must also be listed under Authentication > URL Configuration > Redirect URLs as exactly `bestim://`.
-export const EMAIL_LINK = 'bestim://';
+// Must also be listed under Authentication > URL Configuration > Redirect URLs as exactly `bestim://`
+// (production) or `bestim-dev://` (the dev project). The scheme comes from app.config.js (APP_VARIANT).
+export const EMAIL_LINK = `${Constants.expoConfig?.scheme ?? 'bestim'}://`;
 
 export function useSession() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);

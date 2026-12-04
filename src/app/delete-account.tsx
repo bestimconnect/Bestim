@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { showUpgrade, useLock } from '@/lib/entitlements';
 import { Download, TriangleAlert, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
@@ -6,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/PageHeader';
-import { toast } from '@/components/Toast';
 import { signOut } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { shadows, useColors } from '@/lib/theme';
@@ -16,6 +16,7 @@ import { Field, Note, PressableScale, Text } from '@/components/ui';
 // The screen 46 layout. The root gate lands on Welcome after signOut().
 export default function DeleteAccount() {
   const { t } = useTranslation();
+  const exp = useLock('export');
   const c = useColors();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -27,8 +28,10 @@ export default function DeleteAccount() {
   const remove = async () => {
     const { error } = await supabase.rpc('soft_delete_my_account');
     if (error) throw error;
+    // #166: land on Sign in with a lasting note (a toast was lost in the jump to the intro). Sign in is a signed-out screen,
+    // so the root gate leaves it there once the sign-out lands.
+    router.replace({ pathname: '/login', params: { notice: 'accountDeleted' } });
     await signOut();
-    toast(t('toast.accountDeleted'));
   };
 
   const run = async () => {
@@ -61,7 +64,7 @@ export default function DeleteAccount() {
             </View>
           ))}
         </View>
-        <PressableScale accessibilityRole="button" onPress={() => router.push('/account/export')} className="flex-row items-center gap-[13px] rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
+        <PressableScale accessibilityRole="button" onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push('/account/export'))} className="flex-row items-center gap-[13px] rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
           <View className="h-11 w-11 items-center justify-center rounded-full bg-paper"><Download size={20} color={c.muted} strokeWidth={1.7} /></View>
           <Text variant="label" style={{ fontSize: 14 }}>{t('feedback.delete.export')}</Text>
         </PressableScale>
@@ -69,11 +72,12 @@ export default function DeleteAccount() {
         {failed ? <Note tone="warning" text={t('feedback.deleteAccount.error')} /> : null}
       </ScrollView>
       <View className="gap-2.5 px-6 pb-3 pt-2">
+        {/* Off until the word is typed, and says so (SC-43). */}
         <PressableScale accessibilityRole="button" accessibilityState={{ disabled: !match || busy }} disabled={busy || !match} onPress={run} className={`h-[54px] items-center justify-center rounded-full bg-danger ${match ? '' : 'opacity-40'}`}>
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text variant="label" className="text-[#FFFFFF]" numberOfLines={1}>{t('feedback.deleteAccount.confirm')}</Text>}
+          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text variant="label" className="text-[#FFFFFF]" numberOfLines={1}>{t(match ? 'feedback.deleteAccount.confirm' : 'feedback.deleteAccount.confirmLabel')}</Text>}
         </PressableScale>
-        <PressableScale accessibilityRole="button" onPress={router.back} className="min-h-11 items-center justify-center">
-          <Text variant="caption" className="text-muted" style={{ fontSize: 13.5 }}>{t('feedback.deleteAccount.keep')}</Text>
+        <PressableScale accessibilityRole="button" onPress={router.back} className="min-h-[48px] items-center justify-center">
+          <Text variant="caption" className="text-ink" style={{ fontSize: 13.5 }}>{t('feedback.deleteAccount.keep')}</Text>
         </PressableScale>
       </View>
     </SafeAreaView>

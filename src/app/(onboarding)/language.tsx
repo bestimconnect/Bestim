@@ -21,6 +21,8 @@ export default function LanguageScreen() {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const [picked, setPicked] = useState<Language>(i18n.language === 'en' ? 'en' : 'ar');
+  // Q161: title, sub-line and Continue follow the tapped card at once; the app language itself changes on Continue.
+  const tp = i18n.getFixedT(picked);
   const Arrow = I18nManager.isRTL ? ArrowLeft : ArrowRight;
 
   const go = () => {
@@ -34,8 +36,8 @@ export default function LanguageScreen() {
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <View className="flex-1 px-6 pt-7">
         <Image source={require('@/assets/images/logo-mark.png')} contentFit="contain" style={{ width: 64, height: 48, alignSelf: 'flex-start' }} />
-        <Text variant="title" className="mt-6 !text-[30px] !leading-[38px]">{t('onboarding.lang.title')}</Text>
-        <Text className="mt-1.5 !text-[14px] text-muted">{t('onboarding.lang.sub')}</Text>
+        <Text variant="title" className="mt-6 !text-[30px] !leading-[38px]">{tp('onboarding.lang.title')}</Text>
+        <Text className="mt-1.5 !text-[14px] text-muted">{tp('onboarding.lang.sub')}</Text>
         <View className="mt-7 gap-[11px]">
           {OPTIONS.map(({ id, badge }) => {
             const on = picked === id;
@@ -64,7 +66,7 @@ export default function LanguageScreen() {
         </View>
       </View>
       <FooterBar inset={false}>
-        <Button title={t('onboarding.lang.continue')} onPress={go} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
+        <Button title={tp('onboarding.lang.continue')} onPress={go} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
       </FooterBar>
     </SafeAreaView>
   );

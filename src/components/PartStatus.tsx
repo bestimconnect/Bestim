@@ -22,7 +22,6 @@ export const stateColor = (c: ColorSet, state: State) => ({ ok: '#D3F53D', soon:
 const WORD = { ok: 'text-ink', soon: 'text-[#B7791F]', overdue: 'text-danger', snoozed: 'text-muted', none: 'text-muted' } as const;
 const ART = { ok: 'ok', soon: 'soon', overdue: 'late', snoozed: 'ok', none: 'ok' } as const;
 
-const partIntervalKm = (p: Part) => p.log.interval_km ?? p.serviceType.default_interval_km;
 const left = (status: Status, intervalKm: number | null) => 1 - lifeFraction(status, intervalKm).used;
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -31,7 +30,7 @@ function look(c: ColorSet, part: Part) {
   const snoozed = !!part.snoozedUntil;
   const state: State = snoozed ? 'snoozed' : part.status.state;
   const late = state === 'overdue';
-  const life = late ? 0 : left(part.status, partIntervalKm(part));
+  const life = late ? 0 : left(part.status, part.intervalKm);
   return { snoozed, late, life, color: stateColor(c, state), word: WORD[state], art: ART[state], pct: `${Math.round(life * 100)}%` };
 }
 
@@ -55,7 +54,7 @@ export function PartBadge({ part, name, unit, onPress }: { part: Part; name: str
           <Circle cx={31} cy={31} r={R} stroke={color} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={[Math.max(life, 0.04) * C, C]} rotation={-90} origin="31, 31" />
         </Svg>
         <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-white">
-          <PartArt nameEn={part.serviceType.name_en} size={32} state={art} />
+          <PartArt nameEn={part.art} size={32} state={art} />
         </View>
       </View>
       <Text variant="label" numberOfLines={2} className="min-h-[32px] self-stretch text-center !text-[12px] !leading-[16px]">{name}</Text>
@@ -74,7 +73,7 @@ export function PartRow({ part, name, unit, onPress }: { part: Part; name: strin
       accessibilityLabel={`${name}, ${snoozed ? t('partStatus.snoozed') : late ? t('partStatus.overdue') : pct}, ${partSub(t, part, unit)}`}
       onPress={onPress}
       className="min-h-[56px] flex-row items-center gap-3 px-3.5 py-2.5">
-      <PartArt nameEn={part.serviceType.name_en} size={28} state={art} />
+      <PartArt nameEn={part.art} size={28} state={art} />
       <View className="flex-1">
         <Text variant="label" numberOfLines={1}>{name}</Text>
         <Text variant="caption" numberOfLines={1} className="text-muted">{partSub(t, part, unit)}</Text>
@@ -89,7 +88,7 @@ const ARC = 40 * (2 * Math.PI - 2 * Math.asin(38 / 40)); // length of ARC_PATH
 
 /** Row subtitle: just the number and unit ("800 km", "12 days", "3 days late"). */
 export function partSub(t: TFunction, part: Part, unit: string) {
-  const { by } = lifeFraction(part.status, partIntervalKm(part));
+  const { by } = lifeFraction(part.status, part.intervalKm);
   const v = by === 'km' ? part.status.remainingKm : part.status.remainingDays;
   const text = `${Math.abs(Math.round(v ?? 0)).toLocaleString('en-US')} ${by === 'km' ? unit : t('partStatus.days')}`;
   return part.status.state === 'overdue' ? t('partStatus.late', { unit: text }) : text;

@@ -75,7 +75,7 @@ export function markerAt(m: Marker, frame: number): { x: number; y: number } | n
   return null;
 }
 
-/** Which marker group an app part belongs to (matched on its English name); null = no dot, listed under the car. */
+/** Which marker group an app part belongs to (matched on its picture name, `Part.art`, else its English name); null = no dot, listed under the car. */
 export function groupOfPart(nameEn: string): Marker['group'] | null {
   const n = nameEn.toLowerCase();
   if (/tyre|tire|wheel/.test(n)) return 'tyres';

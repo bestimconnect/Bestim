@@ -1,4 +1,5 @@
 import { useRefresh } from '@/components/Refresh';
+import { useLocalSearchParams } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -11,12 +12,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState } from '@/components/ErrorState';
+import { toast } from '@/components/Toast';
 import { openCapture } from '@/lib/reading';
 import { PageHeader } from '@/components/PageHeader';
-import { Button, Chip, FooterBar, Note, PressableScale, Text, Toggle } from '@/components/ui';
-import { toCsv, toHtml, toJson, type ExportLabels, type ExportLog, type ExportOptions } from '@/lib/export';
+import { Button, Chip, FooterBar, Note, PressableScale, Text, ToggleRow } from '@/components/ui';
+import { toCsv, toHtml, toJson, visitToExportLog, type ExportLabels, type ExportOptions } from '@/lib/export';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
-import { useCurrentVehicle, useVehicleLogs, useVehicles, vehicleName } from '@/lib/queries';
+import { useCurrentVehicle, useProfile, useVehicles, vehicleName } from '@/lib/queries';
+import { useAllVisits } from '@/lib/services';
 import { shadows, useColors } from '@/lib/theme';
 
 // Screen 27 — Export (decisions Q42); ar-light 27/تصدير السجل.png
@@ -30,9 +33,14 @@ export default function ExportScreen() {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const refresh = useRefresh();
-  const { vehicle } = useCurrentVehicle();
+  // The car being exported: the one passed in (delete car, passport), else the current car (BUG-014/017).
+  const { vehicleId } = useLocalSearchParams<{ vehicleId?: string }>();
+  const current = useCurrentVehicle().vehicle;
   const vehicles = useVehicles();
-  const logs = useVehicleLogs(vehicle?.id);
+  const [picked, setPicked] = useState(vehicleId);
+  const vehicle = vehicles.data?.find((v) => v.id === picked) ?? current;
+  const logs = useAllVisits(vehicle?.id);
+  const currency = useProfile().data?.currency ?? 'EGP';
   const [fmt, setFmt] = useState<Format>('pdf');
   const [opts, setOpts] = useState<ExportOptions>({ costs: true, workshops: true, identifiers: false, notes: false });
   const [period, setPeriod] = useState<Period>('all');
@@ -41,6 +49,9 @@ export default function ExportScreen() {
   const ent = useEntitlements().data;
 
   const empty = logs.isSuccess && logs.data.length === 0;
+  const since = period === 'all' ? null : format(subMonths(new Date(), period === 'year' ? 12 : 6), 'yyyy-MM-dd');
+  const inPeriod = (logs.data ?? []).filter((v) => !since || v.visit_date >= since);
+  const emptyPeriod = !empty && logs.isSuccess && inPeriod.length === 0; // records exist, just none in this period (UX #147)
   const prepare = async () => {
     if (!vehicle || !logs.data || blockFeature(ent, 'export')) return;
     setBusy(true);
@@ -54,20 +65,15 @@ export default function ExportScreen() {
         // keep the {{n}} placeholder: lib/export fills it
         excluded: t('export.file.excluded', { n: '{{n}}', interpolation: { escapeValue: false } }), rtl,
       };
-      const since = period === 'all' ? null : format(subMonths(new Date(), period === 'year' ? 12 : 6), 'yyyy-MM-dd');
-      const rows: ExportLog[] = logs.data.filter((l) => !since || l.service_date >= since).map((l) => ({
-        service_date: fmt === 'pdf' ? format(parseISO(l.service_date), 'd MMM yyyy', { locale: rtl ? ar : enUS }) : l.service_date,
-        title: l.title,
-        odometer_reading: l.odometer_reading,
-        cost: l.cost,
-        currency: l.currency,
-        location: l.location,
-        description: l.description,
-        status: l.status === 'needs_review' ? k('unverified') : '',
-        photos: l.photos,
+      const rows = inPeriod.map((v) => visitToExportLog(v, {
+        arabic: rtl, currency, needsReview: k('unverified'), corrected: k('corrected'),
+        date: (d) => (fmt === 'pdf' ? format(parseISO(d), 'd MMM yyyy', { locale: rtl ? ar : enUS }) : d),
       }));
-      const body = fmt === 'pdf' ? toHtml(vehicle, rows, opts, labels) : fmt === 'csv' ? toCsv(vehicle, rows, opts, labels) : toJson(vehicle, rows, opts);
-      const base = `Bestim_${vehicle.make}_${vehicle.model}_${new Date().toLocaleDateString('en-CA')}`.replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_-]/gu, '');
+      // The file names the car in the app's language (catalog names), like the rest of the app.
+      const m = vehicle.car_models;
+      const car = m?.car_makes ? { ...vehicle, make: m.car_makes[rtl ? 'name_ar' : 'name_en'], model: m[rtl ? 'name_ar' : 'name_en'] } : vehicle;
+      const body = fmt === 'pdf' ? toHtml(car, rows, opts, labels) : fmt === 'csv' ? toCsv(car, rows, opts, labels) : toJson(car, rows, opts);
+      const base = `Bestim_${car.make}_${car.model}_${new Date().toLocaleDateString('en-CA')}`.replace(/\s+/g, '_').replace(/[^\p{L}\p{N}_-]/gu, '');
       let uri: string;
       if (fmt === 'pdf') {
         // printToFileAsync names the file itself; copy it to the Q42 name.
@@ -83,6 +89,7 @@ export default function ExportScreen() {
         uri = f.uri;
       }
       await Sharing.shareAsync(uri, { mimeType: { pdf: 'application/pdf', csv: 'text/csv', json: 'application/json' }[fmt] });
+      toast(t('export.ready'));
     } catch {
       setError(true);
     } finally {
@@ -96,7 +103,12 @@ export default function ExportScreen() {
       <PageHeader title={t('export.header')} />
       <ScrollView refreshControl={refresh} className="flex-1" contentContainerClassName="px-6 pb-6 pt-2" showsVerticalScrollIndicator={false}>
         <Text variant="body" className="mx-1 text-muted">{t('export.intro')}</Text>
-        {(vehicles.data?.length ?? 0) > 1 && vehicle ? <Text variant="caption" className="mx-1 mt-1 text-muted">{vehicleName(vehicle)}</Text> : null}
+        {/* With 2+ cars, pick which one (Q176). */}
+        {(vehicles.data?.length ?? 0) > 1 ? (
+          <View className="mt-3 flex-row flex-wrap gap-[7px]">
+            {vehicles.data!.map((v) => <Chip key={v.id} label={vehicleName(v)} selected={v.id === vehicle?.id} onPress={() => setPicked(v.id)} />)}
+          </View>
+        ) : null}
         <Text variant="body" className="mt-[18px] text-muted" style={{ fontSize: 14 }}>{t('export.format')}</Text>
         <View className="mt-2 flex-row gap-[9px]">
           {FORMATS.map((f) => (
@@ -118,13 +130,14 @@ export default function ExportScreen() {
         </View>
         <Text variant="caption" className="mx-1.5 mt-2 text-muted">{t('export.footnote')}</Text>
         {empty ? <Text variant="caption" className="mt-3 text-muted">{t('export.empty')}</Text> : null}
+        {emptyPeriod ? <View className="mt-3"><Note tone="info" text={t('export.emptyPeriod')} /></View> : null}
         {error ? <View className="mt-3"><Note tone="warning" text={t('export.error')} /></View> : null}
       </ScrollView>
       <FooterBar>
         {empty ? (
           <Button title={t('history.emptyCta')} onPress={() => openCapture()} />
         ) : (
-          <Button title={t('export.now')} icon={<Download size={18} color={c.onbtn} />} loading={busy} disabled={!vehicle || !logs.isSuccess} onPress={prepare} />
+          <Button title={t('export.now')} icon={<Download size={18} color={c.onbtn} />} loading={busy} disabled={!vehicle || !logs.isSuccess || emptyPeriod} onPress={prepare} />
         )}
       </FooterBar>
     </SafeAreaView>
@@ -133,12 +146,11 @@ export default function ExportScreen() {
 
 function Row({ title, subtitle, value, onChange }: { title: string; subtitle: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <View className="min-h-[56px] flex-row items-center gap-3 border-t border-line py-2.5">
+    <ToggleRow value={value} onChange={onChange} label={title} className="min-h-[56px] gap-3 border-t border-line py-2.5">
       <View className="flex-1">
         <Text variant="body" style={{ fontSize: 14 }}>{title}</Text>
         <Text variant="caption" className="text-muted" style={{ fontSize: 12 }}>{subtitle}</Text>
       </View>
-      <Toggle value={value} onChange={onChange} label={title} />
-    </View>
+    </ToggleRow>
   );
 }

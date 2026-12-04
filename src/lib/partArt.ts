@@ -147,3 +147,7 @@ export type ArtState = 'ok' | 'soon' | 'late';
 
 /** The picture for a service or expense category in a status colour; the wrench when there is none. */
 export const partArt = (nameEn?: string | null, state: ArtState = 'ok') => art[byName[nameEn ?? ''] ?? 'wrench'][state];
+
+// The picture for each of the 16 car systems (systems.id, Phase 6B record flow); null = whole-car jobs (inspection, roadside).
+const bySystem: Record<number, keyof typeof art> = { 1: 'engine', 2: 'fuel', 3: 'exhaust', 4: 'coolant', 5: 'gearbox', 6: 'alternator', 7: 'battery', 8: 'lights', 9: 'inspection', 10: 'brakePad', 11: 'steering', 12: 'suspension', 13: 'tyre', 14: 'ac', 15: 'body', 16: 'mirror' };
+export const systemArt = (systemId: number | null | undefined, state: ArtState = 'ok') => art[systemId == null ? 'key' : (bySystem[systemId] ?? 'wrench')][state];

@@ -16,6 +16,11 @@ assert.ok(matches('كيا', 'كـيا'));
 assert.ok(matches('مكة', 'مكه'));
 assert.ok(matches('موسي', 'موسى'));
 
+// The article "ال" (BUG-016): the part page's "تغيير الزيت" finds "تغيير زيت الموتور".
+assert.ok(matches('تغيير الزيت', 'تغيير زيت الموتور'));
+assert.ok(matches('زيت', 'الزيت'));
+assert.ok(!matches('الزيت', 'تغيير بلف الهوا'));
+
 // Either label counts.
 assert.ok(matches('toy', 'تويوتا', 'Toyota'));
 assert.ok(matches('تويو', 'تويوتا', 'Toyota'));

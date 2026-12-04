@@ -3,19 +3,25 @@ import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { ArrowRight, Banknote, CalendarDays, Gauge, Mic, Settings2, X, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/EmptyState';
+import { categoryArtName } from '@/components/money/categoryArt';
 import { PartArt } from '@/components/PartArt';
 import { TextLink } from '@/components/VoiceSheet';
-import { Button, Card, Field, IconTile, Note, Text } from '@/components/ui';
-import { shouldAskNotifications } from '@/lib/notifications';
-import { useServiceTypes, useVehicles } from '@/lib/queries';
-import { saveLog } from '@/lib/saveLog';
+import { Button, Card, Field, IconTile, Note, Text, useSheetBottom } from '@/components/ui';
+import { useCatalog } from '@/lib/catalog';
+import { useAskBeforeLeaving } from '@/lib/sheet';
+import { numField } from '@/lib/numberInput';
+import { useOnce } from '@/lib/useOnce';
+import { afterRecordSaved } from '@/lib/notifications';
+import { useServiceJobMap, useServiceTypes, useVehicles, vehicleName } from '@/lib/queries';
+import { newLogId } from '@/lib/saveLog';
+import { saveVisit } from '@/lib/saveVisit';
 import { supabase } from '@/lib/supabase';
+import { buildJobs, fromVoiceCard, groupCards } from '@/lib/visitDraft';
 import { useColors } from '@/lib/theme';
 import { useLogDraft } from '@/stores/logDraft';
 import { dropVoice } from '@/lib/voiceSend';
@@ -28,13 +34,18 @@ const n = (v: number) => v.toLocaleString('en-US');
 export default function ReviewAll() {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const queryClient = useQueryClient();
   const { transcript, records, update, remove } = useVoiceBatch();
   const vehicles = useVehicles().data ?? [];
   const types = useServiceTypes().data ?? [];
+  const jobMap = useServiceJobMap();
+  const catalog = useCatalog();
+  const clientIds = useRef(new Map<string, string>()); // one id per visit, kept across retries, so a retry can't save it twice
   const [understood] = useState(records.length > 0); // Q63: nothing understood vs Q62: the user removed every card
   const [editing, setEditing] = useState<string | null>(null); // the odometer card being typed into
+  const once = useOnce();
+  const pass = useAskBeforeLeaving(records.length > 0); // Q167 (#108): found records aren't dropped without asking
   const [partial, setPartial] = useState<{ saved: number; total: number } | null>(null);
   const today = new Date().toLocaleDateString('en-CA');
   const arabic = i18n.language === 'ar';
@@ -65,7 +76,7 @@ export default function ReviewAll() {
         ? [r.amount != null && { icon: Banknote, text: money(r.amount) }, r.liters != null && { icon: Banknote, text: t('capture.batch.liters', { value: n(r.liters) }) }, r.odometer != null && { icon: Gauge, text: reading(r, r.odometer) }, r.place && { icon: Banknote, text: r.place }, { icon: CalendarDays, text: day(r.date) }]
         : [{ icon: Gauge, text: reading(r, r.reading) }]
     ).filter((x): x is { icon: LucideIcon; text: string } => !!x);
-  const artName = (r: BatchRecord) => (r.kind === 'maintenance' ? typeOf(r)?.name_en : r.kind === 'expense' && r.category === 'fuel' ? 'Fuel' : undefined);
+  const artName = (r: BatchRecord) => (r.kind === 'maintenance' ? typeOf(r)?.name_en : r.kind === 'expense' ? categoryArtName(r.category) : undefined);
 
   // What stops a card from being saved as it is (Q61). A lower reading is never written silently (Q9).
   const problem = (r: BatchRecord) => {
@@ -76,10 +87,14 @@ export default function ReviewAll() {
     return null;
   };
   const blocked = records.map(problem).find(Boolean);
+  // A card's service is matched to a catalog job through the map: wait for both, or every card would be saved as a custom job.
+  const mapping = !!jobMap.data && catalog.ready && types.length > 0;
+  const { load } = catalog;
+  useEffect(() => { load(); }, [load]);
 
   const edit = (r: BatchRecord) => {
     if (r.kind === 'odometer') return setEditing(editing === r.key ? null : r.key);
-    router.push({ pathname: '/capture', params: { batch: r.key } }); // the quick-add sheet, filled from the card
+    router.push({ pathname: r.kind === 'maintenance' ? '/add-record' : '/capture', params: { batch: r.key } }); // the form, filled from the card
   };
 
   const save = useMutation({
@@ -88,42 +103,51 @@ export default function ReviewAll() {
       const all = useVoiceBatch.getState().records;
       const saved: string[] = [];
       let review = false;
-      for (const r of all) {
+      // Maintenance cards → visits (Q152: one per car, day and workshop), each through save_visit.
+      const visitIds: string[] = [];
+      const cards = all.filter((r): r is Extract<BatchRecord, { kind: 'maintenance' }> => r.kind === 'maintenance');
+      for (const group of groupCards(cards, today)) {
+        const keys = group.map((r) => r.key).join(',');
+        const client_id = clientIds.current.get(keys) ?? newLogId();
+        clientIds.current.set(keys, client_id);
+        const kms = group.map((r) => r.odometer).filter((x): x is number => x != null);
         try {
-          if (r.kind === 'maintenance') {
-            const log = await saveLog({
-              vehicleId: r.vehicleId,
-              serviceTypeId: typeOf(r)?.id ?? null,
-              title: title(r),
-              odometer: r.odometer,
-              cost: r.cost,
-              serviceDate: r.date ?? today,
-              location: r.location,
-              notes: r.notes,
+          visitIds.push(
+            await saveVisit({
+              client_id,
               source: 'voice',
-              transcript,
-              parts: r.parts,
-              intervalKm: r.intervalKm,
-              intervalMonths: r.intervalMonths,
-              details: r.details,
-              photoUri: r.photoUri,
-            });
-            review ||= log.status === 'needs_review';
-          } else {
-            const { error } =
-              r.kind === 'expense'
-                ? await supabase.from('expenses').insert({
-                    vehicle_id: r.vehicleId,
-                    category: r.category!,
-                    amount: r.amount!,
-                    expense_date: r.date ?? today,
-                    description: r.place || null,
-                    liters: r.liters,
-                    odometer_reading: r.odometer,
-                  })
-                : await supabase.from('vehicles').update({ current_odometer: r.reading }).eq('id', r.vehicleId);
-            if (error) throw error;
-          }
+              vehicle_id: group[0].vehicleId,
+              visit_date: group[0].date ?? today,
+              odometer: kms.length ? Math.max(...kms) : null,
+              workshop_name: group[0].location.trim().slice(0, 200), // the database caps it at 200
+              workshop_phone: '',
+              notes: group.map((r) => r.notes).filter(Boolean).join('\n').slice(0, 2000), // the database caps notes at 2000
+              photoUri: group.map((r) => r.photoUri).filter((x): x is string => !!x).slice(0, 10), // visits hold up to 10 photos
+              jobs: buildJobs(group.flatMap((r) => r.jobs ?? [fromVoiceCard(r, r.key, types, jobMap.data ?? {}, catalog.jobs)]), arabic),
+            }),
+          );
+          saved.push(...group.map((r) => r.key));
+        } catch {
+          group.forEach((r) => update(r.key, { error: t('capture.batch.cardFailed') }));
+        }
+      }
+      if (visitIds.length) review = !!(await supabase.from('visits').select('id').in('id', visitIds).eq('needs_review', true)).data?.length;
+      for (const r of all) {
+        if (r.kind === 'maintenance') continue;
+        try {
+          const { error } =
+            r.kind === 'expense'
+              ? await supabase.from('expenses').insert({
+                  vehicle_id: r.vehicleId,
+                  category: r.category!,
+                  amount: r.amount!,
+                  expense_date: r.date ?? today,
+                  description: r.place || null,
+                  liters: r.liters,
+                  odometer_reading: r.odometer,
+                })
+              : await supabase.from('vehicles').update({ current_odometer: r.reading }).eq('id', r.vehicleId);
+          if (error) throw error;
           saved.push(r.key);
         } catch {
           update(r.key, { error: t('capture.batch.cardFailed') });
@@ -132,27 +156,34 @@ export default function ReviewAll() {
       return { saved, total: all.length, review, vehicleId: all[0].vehicleId };
     },
     onSuccess: async ({ saved, total, review, vehicleId }) => {
-      for (const key of ['vehicles', 'logs', 'expenses']) queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of ['vehicles', 'logs', 'expenses', 'visits', 'parts']) queryClient.invalidateQueries({ queryKey: [key] });
       const queued = useVoiceBatch.getState().queueId;
       if (queued && saved.length) dropVoice(queued); // Q93: a recording from the offline queue is done once saved
       if (saved.length < total) {
         saved.forEach(remove);
         return setPartial(saved.length ? { saved: saved.length, total } : null);
       }
-      const ask = await shouldAskNotifications(); // Q39: asked once, after the first save
+      // The success receipt (UX-6B-2): one line per saved record, from the cards as they were saved.
+      const all = useVoiceBatch.getState().records;
+      const lines = all.map((r) => ({
+        name: title(r),
+        amount: r.kind === 'maintenance' ? r.cost : r.kind === 'expense' ? r.amount : null,
+        art: artName(r) ?? (r.kind === 'maintenance' ? 'General Repair' : null),
+        sub: r.kind === 'odometer' ? reading(r, r.reading) : undefined,
+      }));
+      const params = { kind: 'batch', vehicleId, count: String(total), date: all.map((r) => ('date' in r ? r.date : null)).find(Boolean) ?? today, lines: JSON.stringify(lines), ...(review ? { review: '1' } : {}) };
+      pass();
       router.dismissAll();
-      router.push({
-        pathname: ask ? '/notify-permission' : '/success',
-        params: { kind: 'batch', vehicleId, count: String(total), ...(review ? { review: '1' } : {}) },
-      });
+      afterRecordSaved(params, () => router.push({ pathname: '/success', params })); // Q151: asked once, after the first saved record
     },
   });
 
   // Q62/Q63: nothing left to save. Start clean, on the same vehicle.
   const restart = (source: 'voice' | 'manual') => {
+    pass(); // "redo" is the owner's own choice to start over
     router.back(); // a sheet is closed with back(); this screen sits on the home screen
     if (source === 'voice') return router.push('/capture/voice');
-    router.push({ pathname: '/capture', params: { vehicleId: useLogDraft.getState().vehicleId ?? undefined } });
+    router.push({ pathname: '/add-record', params: { vehicleId: useLogDraft.getState().vehicleId ?? undefined } });
   };
 
   const foundKey = records.length === 1 ? 'logv2.foundOne' : records.length === 2 ? 'logv2.foundTwo' : 'logv2.foundMany';
@@ -177,12 +208,12 @@ export default function ReviewAll() {
                 {r.kind === 'odometer' ? <IconTile icon={Gauge} size={34} /> : <PartArt nameEn={artName(r)} size={34} />}
                 <View className="flex-1">
                   <Text variant="label" className="text-[15px]" numberOfLines={1}>{title(r)}</Text>
-                  {vehicles.length > 1 && vehicle ? <Text variant="caption" className="text-muted" numberOfLines={1}>{vehicle.nickname || `${vehicle.make} ${vehicle.model}`}</Text> : null}
+                  {vehicles.length > 1 && vehicle ? <Text variant="caption" className="text-muted" numberOfLines={1}>{vehicleName(vehicle)}</Text> : null}
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={t('capture.batch.tapHint')} hitSlop={6} onPress={() => edit(r)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
+                <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.editTitle')} hitSlop={7} onPress={() => edit(r)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
                   <Settings2 size={15} color={c.ink} />
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={t('capture.batch.remove')} hitSlop={6} onPress={() => remove(r.key)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
+                <Pressable accessibilityRole="button" accessibilityLabel={t('capture.batch.remove')} hitSlop={7} onPress={() => remove(r.key)} className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
                   <X size={15} color={c.muted} />
                 </Pressable>
               </View>
@@ -204,9 +235,7 @@ export default function ReviewAll() {
               {r.kind === 'odometer' && editing === r.key ? (
                 <Field
                   label={t('capture.batch.odometerTitle')}
-                  value={r.reading ? String(r.reading) : ''}
-                  onChangeText={(v) => update(r.key, { reading: Number(v.replace(/\D/g, '')) || 0, error: undefined })}
-                  keyboardType="number-pad"
+                  {...numField(r.reading ? String(r.reading) : '', (v) => update(r.key, { reading: Number(v) || 0, error: undefined }))}
                   autoFocus
                 />
               ) : null}
@@ -228,9 +257,9 @@ export default function ReviewAll() {
             <Button
               title={records.length === 1 ? t('capture.batch.saveOne') : records.length === 2 ? t('logv2.saveBoth') : t('capture.batch.saveMany', { count: records.length })}
               icon={<ArrowRight size={17} color={c.onbtn} strokeWidth={2} style={{ transform: [{ scaleX: arabic ? -1 : 1 }] }} />}
-              onPress={() => save.mutate()}
+              onPress={() => once(() => save.mutateAsync())} // mutationFn never throws
               disabled={!!blocked}
-              loading={save.isPending}
+              loading={save.isPending || (!mapping && !jobMap.isError)}
             />
             <TextLink title={t('logv2.redo')} onPress={() => restart('voice')} />
           </>

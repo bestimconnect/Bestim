@@ -7,15 +7,16 @@ import { useTranslation } from 'react-i18next';
 import { PressableScale, Text } from '@/components/ui';
 import { shadows, useColors } from '@/lib/theme';
 
-/** v2 flat page top: round white back button, title (with an optional line), an optional action at the other end. */
-export function PageHeader({ title, sub, right, back = true }: { title?: string; sub?: string; right?: ReactNode; back?: boolean }) {
+/** v2 flat page top: round white back button, title (with an optional line), an optional action at the other end.
+ * `onBack` replaces router.back (e.g. one step back in a form); `fallback` = where back goes when there is nothing to go back to (a screen opened from a link). */
+export function PageHeader({ title, sub, right, back = true, onBack, fallback }: { title?: string; sub?: string; right?: ReactNode; back?: boolean; onBack?: () => void; fallback?: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const Back = I18nManager.isRTL ? ChevronRight : ChevronLeft;
   return (
     <View className="min-h-[60px] flex-row items-center gap-3 px-6 pb-2 pt-2">
-      {back && router.canGoBack() ? (
-        <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={router.back} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
+      {back && (onBack || router.canGoBack() || fallback) ? (
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (onBack ? onBack() : router.canGoBack() ? router.back() : fallback?.())} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
           <Back size={22} color={c.ink} />
         </PressableScale>
       ) : null}

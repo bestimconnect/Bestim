@@ -1,10 +1,10 @@
-import { Check, Mic, MicOff } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Check, Mic, MicOff, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { Button, PressableScale, Text } from '@/components/ui';
+import { Button, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { shadows, useColors } from '@/lib/theme';
 
 // The pieces of the v2 voice sheet (design-v2 flow 4, flow 8 failed states, flow 13). capture/voice.tsx picks one per state.
@@ -12,7 +12,7 @@ import { shadows, useColors } from '@/lib/theme';
 
 /** The sheet's frame: grabber, then the content with the bottom inset. */
 export function SheetBody({ children, gap = 16 }: { children: ReactNode; gap?: number }) {
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   return (
     <View className="bg-white px-5 pt-3" style={{ gap, paddingBottom: bottom + 14 }}>
       <View className="h-1 w-[38px] self-center rounded-full bg-tick" />
@@ -24,8 +24,8 @@ export function SheetBody({ children, gap = 16 }: { children: ReactNode; gap?: n
 /** A quiet text-only action under the main button. */
 export function TextLink({ title, onPress }: { title: string; onPress: () => void }) {
   return (
-    <PressableScale accessibilityRole="button" onPress={onPress} scale={0.98} className="min-h-11 items-center justify-center">
-      <Text variant="caption" className="text-muted">{title}</Text>
+    <PressableScale accessibilityRole="button" onPress={onPress} scale={0.98} className="min-h-[48px] items-center justify-center">
+      <Text variant="caption" className="text-ink">{title}</Text>
     </PressableScale>
   );
 }
@@ -73,16 +73,38 @@ export function FlatWave({ height, bars, opacity }: { height: number; bars: numb
 /** Flow 13, "Log: ready": nothing is recording until the owner taps the button. */
 export function VoiceIdle({ onStart, onType }: { onStart: () => void; onType: () => void }) {
   const { t } = useTranslation();
+  const c = useColors();
   return (
     <SheetBody>
       <View className="flex-row items-center gap-1.5">
         <View className="h-[7px] w-[7px] rounded-full bg-tick" />
-        <Text variant="caption" className="text-muted">{t('logv2.tap')}</Text>
+        <Text variant="caption" className="flex-1 text-ink">{t('logv2.tap')}</Text>
+        {/* SC-16: a visible way out besides the drag handle. */}
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} hitSlop={7} className="h-10 w-10 items-center justify-center rounded-full bg-paper">
+          <X size={18} color={c.ink} />
+        </PressableScale>
       </View>
       <FlatWave height={104} bars={17} opacity={0.5} />
-      <Text className="px-2.5 text-center text-muted">{t('logv2.readyBody')}</Text>
+      <Text className="px-2.5 text-center text-ink">{t('logv2.readyBody')}</Text>
       <RecordButton onPress={onStart} label={t('logv2.tap')} />
-      <TextLink title={t('logv2.typeInstead')} onPress={onType} />
+      <PaperButton title={t('logv2.typeInstead')} onPress={onType} />
+    </SheetBody>
+  );
+}
+
+/** #105 (Q55): our own short note before the phone's microphone question; the phone asks once, after "OK". */
+export function VoiceAsk({ onAllow, onType }: { onAllow: () => void; onType: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <SheetBody gap={12}>
+      <View className="h-[60px] w-[60px] items-center justify-center rounded-full bg-paper">
+        <Mic size={28} color={c.ink} strokeWidth={1.9} />
+      </View>
+      <Text variant="heading">{t('logv2.askTitle')}</Text>
+      <Text className="leading-[26px] text-ink">{t('logv2.askBody')}</Text>
+      <Button title={t('logv2.askOk')} onPress={onAllow} />
+      <PaperButton title={t('logv2.typeInstead')} onPress={onType} />
     </SheetBody>
   );
 }
@@ -130,12 +152,12 @@ export function VoiceBlocked({ onSettings, onType }: { onSettings: () => void; o
 }
 
 /** Flow 8, "Speech not understood". */
-export function VoiceNotHeard({ onRetry, onType }: { onRetry: () => void; onType: () => void }) {
+export function VoiceNotHeard({ quiet, onRetry, onType }: { quiet?: boolean; onRetry: () => void; onType: () => void }) {
   const { t } = useTranslation();
   return (
     <SheetBody gap={12}>
       <FlatWave height={70} bars={13} opacity={0.35} />
-      <Text variant="heading">{t('logv2.u1')}</Text>
+      <Text variant="heading">{t(quiet ? 'logv2.quiet' : 'logv2.u1')}</Text>
       <Text variant="caption" className="text-muted">{t('logv2.u2')}</Text>
       <View className="gap-[7px]">
         {[t('logv2.ex1'), t('logv2.ex2')].map((x) => (

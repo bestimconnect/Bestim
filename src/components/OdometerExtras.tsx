@@ -33,7 +33,7 @@ export function Nudge({ shown, step, max }: { shown: SharedValue<number>; step: 
         timer.current = setTimeout(loop, 380);
       }}
       onPressOut={stop}
-      className="h-10 min-w-[56px] items-center justify-center rounded-full bg-paper px-3">
+      className="h-12 min-w-[56px] items-center justify-center rounded-full bg-paper px-3">
       <Text variant="caption" className="text-ink" style={{ fontFamily: 'Poppins_400Regular' }}>{sign}{Math.abs(step)}</Text>
     </PressableScale>
   );

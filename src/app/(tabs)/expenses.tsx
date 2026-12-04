@@ -1,10 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Banknote, CircleEllipsis, Droplets, Gauge, Fuel, Plus, ParkingCircle, Receipt, Settings, ShieldCheck, Trash2, Wallet, Wrench } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Banknote, CircleEllipsis, Droplets, Gauge, Fuel, ParkingCircle, Receipt, Settings, ShieldCheck, Wallet, Wrench } from 'lucide-react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -16,11 +15,10 @@ import { ErrorState, useShowSavedAction } from '@/components/ErrorState';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { Num } from '@/components/money/Num';
 import { Segment } from '@/components/money/Segment';
-import { Backdrop, Card, Group, Item, PressableScale, Section, Text } from '@/components/ui';
+import { Backdrop, Card, Group, Item, Section, Text } from '@/components/ui';
 import { TabHeader } from '@/components/TabHeader';
 import { changePct, fmt, hasOlder, inPeriod, keyOf, periodTotal, series, shift, stats, sumCats, type Mode } from '@/lib/expensePeriods';
 import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories } from '@/lib/queries';
-import { confirmRemove } from '@/components/timeline/confirmRemove';
 import { useColors } from '@/lib/theme';
 
 // Screen 23 — Expenses (167:67034) + empty 40 (167:67235); decisions Q26, Q27, Q30, Q31.
@@ -39,7 +37,6 @@ export default function Expenses() {
   const space = useTabBarSpace();
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const queryClient = useQueryClient();
   const tree = useRecordCategories().data ?? [];
   const query = useExpenses();
   const onShowSaved = useShowSavedAction();
@@ -52,7 +49,7 @@ export default function Expenses() {
   if (query.isError && !query.data) return <ErrorState onRetry={query.refetch} retrying={query.isRefetching} onShowSaved={onShowSaved} />;
   const { mode, key } = view;
   const locale = i18n.language === 'ar' ? ar : enUS;
-  const add = () => router.push({ pathname: '/capture', params: { mode: 'expense', vehicleId: car?.id } });
+  const add = () => router.push({ pathname: '/capture', params: { vehicleId: car?.id } });
   const scoped = inPeriod(expenses, key);
   const total = periodTotal(expenses, key);
   const points = series(expenses, mode, key);
@@ -74,14 +71,7 @@ export default function Expenses() {
       <Backdrop />
       <ScrollView refreshControl={refresh} contentContainerClassName="gap-4 px-6 grow" contentContainerStyle={{ paddingBottom: space }}>
         <TabHeader title={t('expenses.title')} allCars />
-        <View className="flex-row items-center gap-3">
-          <View className="flex-1">
-            <Segment value={mode} onChange={(v) => setView({ mode: v, key: keyOf(v) })} options={(['month', 'year'] as const).map((v) => ({ value: v, label: t(`expenses.period.${v}`) }))} />
-          </View>
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('expenses.add')} onPress={add} className="h-12 w-12 items-center justify-center rounded-full bg-lime">
-            <Plus size={22} color="#171B19" />
-          </PressableScale>
-        </View>
+        <Segment value={mode} onChange={(v) => setView({ mode: v, key: keyOf(v) })} options={(['month', 'year'] as const).map((v) => ({ value: v, label: t(`expenses.period.${v}`) }))} />
         {query.isPending && !query.data ? (
           <LoadingState />
         ) : expenses.length === 0 ? (
@@ -100,6 +90,7 @@ export default function Expenses() {
               canOlder={hasOlder(expenses, key)}
               canNewer={key < keyOf(mode)}
               change={change}
+              bars={scoped.length >= 2}
             />
             <View className="flex-row gap-3">
               <Card className="flex-1 gap-2.5 p-4">
@@ -151,19 +142,10 @@ export default function Expenses() {
                               icon={Receipt}
                               title={sub ? (i18n.language === 'ar' ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`)}
                               subtitle={[`${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), e.description && e.description.length > 24 ? `${e.description.slice(0, 24)}…` : e.description].filter(Boolean).join(' · ')}
-                              // A cost that came from a maintenance log is changed (or deleted) through that log.
-                              onPress={() => router.push(e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/capture', params: { expenseId: e.id } })}
+                              // A visit's cost (an old log's too: /log/[id] forwards to its visit) is changed or deleted through that visit.
+                              onPress={() => router.push(e.visit_id ? { pathname: '/visit/[id]', params: { id: e.visit_id } } : e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/expense/[id]', params: { id: e.id } })}
                             />
                           </View>
-                          {e.from_log ? null : (
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityLabel={t('capture.quick.delete')}
-                              onPress={() => confirmRemove(queryClient, 'expenses', e.id)}
-                              className="h-11 w-11 items-center justify-center">
-                              <Trash2 size={20} color={c.muted} />
-                            </Pressable>
-                          )}
                         </View>
                       );
                     })}

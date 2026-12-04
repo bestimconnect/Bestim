@@ -10,14 +10,24 @@ import { useSettings } from '@/stores/settingsStore';
 /** Q105: a car added without its first reading has `odometer_updated_at` null (current_odometer stays 0, so a real 0 is still possible). */
 export const hasReading = (v: Pick<Vehicle, 'odometer_updated_at'>) => v.odometer_updated_at != null;
 
-type CaptureParams = { vehicleId?: string; serviceTypeId?: string };
+type CaptureParams = { vehicleId?: string; trackedId?: string; jobId?: string; serviceTypeId?: string }; // serviceTypeId: old links, mapped to a job by add-record
 
-/** Runs `go` for the car, or first asks for its opening reading (Q105). */
+/** BUG-003: no car yet, so nothing can be saved: say so and offer Add car (the open form stays underneath). */
+export function askForCar() {
+  const t = i18n.t.bind(i18n);
+  sheet(t('reading.noCar.title'), undefined, [
+    { text: t('reading.noCar.add'), onPress: () => router.push({ pathname: '/add-vehicle', params: { mode: 'extra' } }) },
+    { text: t('reading.prompt.later'), style: 'cancel' },
+  ]);
+}
+
+/** Runs `go` for the car, or first asks for a car (BUG-003) or its opening reading (Q105). */
 function withReading(params: CaptureParams | undefined, go: (carId?: string) => void) {
   const cars = queryClient.getQueryData<Vehicle[]>(['vehicles']) ?? [];
   const id = params?.vehicleId ?? useSettings.getState().currentVehicleId;
   const car = cars.find((v) => v.id === id) ?? cars[0];
-  if (!car || hasReading(car)) return go(car?.id);
+  if (!car) return askForCar();
+  if (hasReading(car)) return go(car.id);
   const t = i18n.t.bind(i18n);
   sheet(t('reading.prompt.title'), undefined, [
     { text: t('reading.prompt.add'), onPress: () => router.push({ pathname: '/update-odometer', params: { vehicleId: car.id } }) },
@@ -25,10 +35,10 @@ function withReading(params: CaptureParams | undefined, go: (carId?: string) => 
   ]);
 }
 
-/** Every way into a new record: the voice sheet, idle until tapped, with a type-instead link (straight to quick-add when a part is already chosen). */
+/** Every way into a new record: the voice sheet, idle until tapped, with a type-instead link (straight to the form when a part is already chosen). */
 export function openCapture(params?: CaptureParams) {
   withReading(params, (carId) => {
-    if (params?.serviceTypeId) return router.push({ pathname: '/add-record', params });
+    if (params?.trackedId || params?.jobId || params?.serviceTypeId) return router.push({ pathname: '/add-record', params });
     useLogDraft.getState().reset({ vehicleId: params?.vehicleId ?? carId ?? null });
     router.push('/capture/voice');
   });

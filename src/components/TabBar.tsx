@@ -4,7 +4,7 @@ import { Banknote, Car, Clock, House, Mic, PencilLine, Plus, X, type LucideIcon 
 import { useEffect, useState } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import { I18nManager, Keyboard, Modal, Platform, Pressable, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -25,7 +25,7 @@ export function useTabBarSpace() {
 }
 
 /**
- * v2 nav (Q133): a floating pill with the tabs (active = lime pill with its label, others icon only) and the round lime
+ * v2 nav (Q133, Q165): a floating pill with fixed-width tabs, each an icon with its label under it (active = lime) and the round lime
  * voice button beside it, on every tab. In RTL the row flips, so the pill sits at the start and the voice button at the end.
  * The voice button isn't a tab: it opens the capture flow (say it / type it) like the old centre "+".
  */
@@ -43,13 +43,14 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
     return () => subs.forEach((x) => x.remove());
   }, []);
   // A stack inside a tab (none today) shows its sub-pages without the bar.
-  if (typing || (state.routes[state.index].state?.index ?? 0) > 0) return null;
+  if ((state.routes[state.index].state?.index ?? 0) > 0) return null;
+  // While the Android keyboard is up the bar is hidden, not unmounted: unmounting it with an exit animation and mounting it again when
+  // the keyboard closes made Fabric re-insert a view that still had a parent ("addViewAt … already has a parent"), killing the app (BUG-007).
   return (
     <Animated.View
       entering={FadeIn.duration(180)}
-      exiting={FadeOut.duration(120)}
       className="absolute flex-row items-center gap-2.5"
-      style={{ bottom: Math.max(bottom, 16), start: 18, end: 18 }}>
+      style={{ bottom: Math.max(bottom, 16), start: 18, end: 18, display: typing ? 'none' : 'flex' }}>
       <View className="h-16 flex-1 flex-row items-center gap-1 rounded-full bg-nav p-1.5" style={{ boxShadow: shadows.navPill }}>
         {state.routes.map((route, i) => {
           const focused = state.index === i;
@@ -62,28 +63,19 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             if (!focused && !e.defaultPrevented) navigation.navigate(route.name);
           };
           return (
-            <Animated.View
-              key={route.key}
-              ref={route.name === 'expenses' ? expensesTarget : undefined}
-              collapsable={false}
-              layout={LinearTransition.duration(220).easing(CALM)}
-              style={{ flex: focused ? 2.3 : 1 }}>
+            <View key={route.key} ref={route.name === 'expenses' ? expensesTarget : undefined} collapsable={false} className="flex-1">
               <PressableScale
                 scale={0.98}
                 onPress={onPress}
                 accessibilityRole="tab"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: focused }}
-                className="h-[50px] w-full flex-row items-center justify-center gap-1.5 overflow-hidden rounded-full">
+                className="h-[52px] w-full items-center justify-center gap-0.5 overflow-hidden rounded-full">
                 {focused ? <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(100)} className="absolute inset-0 rounded-full bg-lime" /> : null}
-                <Icon size={21} color={focused ? ON_LIME : c.ink} strokeWidth={focused ? 2.2 : 1.6} fill={focused && route.name === 'index' ? ON_LIME : 'none'} />
-                {focused ? (
-                  <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(80)} className="shrink">
-                    <Text variant="label" className="!text-[13px] text-[#171B19]" numberOfLines={1}>{label}</Text>
-                  </Animated.View>
-                ) : null}
+                <Icon size={20} color={focused ? ON_LIME : c.ink} strokeWidth={focused ? 2.2 : 1.6} fill={focused && route.name === 'index' ? ON_LIME : 'none'} />
+                <Text variant="caption" className={`!text-[11px] ${focused ? 'text-[#171B19]' : 'text-ink'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>{label}</Text>
               </PressableScale>
-            </Animated.View>
+            </View>
           );
         })}
       </View>
@@ -108,6 +100,7 @@ const ARC = [30, 78]; // degrees above the horizontal, bending toward the screen
 
 /** One fan action: fades in at its slot on the arc with a small drift outward. */
 function FanItem({ Icon, label, onPress, lime, deg, i, rtl, go }: { Icon: LucideIcon; label: string; onPress: () => void; lime: boolean; deg: number; i: number; rtl: boolean; go: SharedValue<number> }) {
+  const c = useColors(); // white circles and labels follow the theme (dark: card colour with light ink)
   const dx = Math.cos((deg * Math.PI) / 180) * R * (rtl ? 1 : -1); // the + sits at the screen's start in RTL (left), end in LTR (right)
   const dy = -Math.sin((deg * Math.PI) / 180) * R;
   const style = useAnimatedStyle(() => {
@@ -116,12 +109,12 @@ function FanItem({ Icon, label, onPress, lime, deg, i, rtl, go }: { Icon: Lucide
     return { opacity: p, transform: [{ translateX: dx * reach }, { translateY: dy * reach }, { scale: 0.97 + 0.03 * p }] };
   });
   return (
-    <Animated.View className="absolute items-center" style={[{ width: 76, bottom: 2, start: -6 }, style]}>
+    <Animated.View className="absolute items-center" style={[{ width: 76, bottom: 22, start: -6 }, style]}>
       <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} className={`h-[60px] w-[60px] items-center justify-center rounded-full ${lime ? 'bg-lime' : 'bg-white'}`} style={{ boxShadow: shadows.fab }}>
-        <Icon size={25} color={ON_LIME} strokeWidth={1.9} />
+        <Icon size={25} color={lime ? ON_LIME : c.ink} strokeWidth={1.9} />
       </PressableScale>
       <View className="mt-1.5 rounded-full bg-white px-2.5 py-1" pointerEvents="none">
-        <Text variant="caption" numberOfLines={1} className="text-[#171B19]">{label}</Text>
+        <Text variant="caption" numberOfLines={1} className="text-ink">{label}</Text>
       </View>
     </Animated.View>
   );

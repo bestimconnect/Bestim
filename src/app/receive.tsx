@@ -16,7 +16,7 @@ import { useSettings } from '@/stores/settingsStore';
 
 // Screen 42 — Receive vehicle history (decisions Q44, Q49); ar-light 42/استلام تاريخ سيارة.png
 export default function ReceiveScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const { token } = useLocalSearchParams<{ token?: string }>();
   const share = useQuery({
@@ -29,6 +29,16 @@ export default function ReceiveScreen() {
       return data[0] ?? null; // plain JSON only (query data is persisted)
     },
   });
+  // get_share sends the English make/model; the catalog gives the names in the app's language (the catalog is public).
+  const names = useQuery({
+    queryKey: ['catalog-name', share.data?.make, share.data?.model],
+    enabled: !!share.data,
+    queryFn: async () => {
+      const d = share.data!;
+      const { data } = await supabase.from('car_models').select('name_ar, name_en, car_makes!inner(name_ar, name_en)').eq('name_en', d.model).eq('car_makes.name_en', d.make).limit(1).maybeSingle();
+      return data ?? null;
+    },
+  });
   const accept = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.rpc('accept_share', { token: token! });
@@ -38,28 +48,31 @@ export default function ReceiveScreen() {
     onSuccess: async (id) => {
       await Promise.all(['vehicles', 'logs', 'expenses'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
       useSettings.getState().setCurrentVehicle(id);
-      router.replace('/');
+      router.dismissTo('/');
     },
   });
-  const home = () => router.replace('/');
+  const home = () => router.dismissTo('/');
   const s = share.data;
-  // Invalid / expired / used (no row), or own share, or accept failed: the 48-style state.
-  const bad = !token || (share.isSuccess && (!s || s.own)) || accept.isError;
-  if (bad || share.isError)
+  // Invalid / expired / used (no row), own share, or accept said so: the 48-style state.
+  // Any other accept error (network, server) is worth another try, not "invalid link" (BUG-026).
+  const gone = accept.isError && /share not found|own share/.test(accept.error.message);
+  const retry = share.isError || (accept.isError && !gone);
+  const bad = !token || (share.isSuccess && (!s || s.own)) || gone;
+  if (bad || retry)
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-          <PageHeader title={t('receive.header')} />
+          <PageHeader title={t('receive.header')} fallback={home} />
         <View className="flex-1 justify-center px-6">
           <EmptyState
             icon={CloudOff}
-            tone={share.isError ? 'amber' : 'blush'}
-            title={share.isError ? t('receive.retryTitle') : t('receive.invalidTitle')}
-            body={share.isError ? t('receive.retryBody') : s?.own ? t('receive.own') : t('receive.invalidBody')}
+            tone={retry ? 'amber' : 'blush'}
+            title={retry ? t('receive.retryTitle') : s?.own ? t('receive.ownTitle') : t('receive.invalidTitle')}
+            body={share.isError ? t('receive.retryBody') : retry ? t('receive.addFailed') : s?.own ? t('receive.own') : t('receive.invalidBody')}
           />
         </View>
         <FooterBar inset={false}>
-          {share.isError ? <Button title={t('receive.retry')} onPress={() => share.refetch()} loading={share.isFetching} /> : null}
-          <Button title={t('receive.home')} variant={share.isError ? 'secondary' : 'primary'} onPress={home} />
+          {retry ? <Button title={t('receive.retry')} onPress={() => (share.isError ? share.refetch() : accept.mutate())} loading={share.isFetching || accept.isPending} /> : null}
+          <Button title={t('receive.home')} variant={retry ? 'secondary' : 'primary'} onPress={home} />
         </FooterBar>
       </SafeAreaView>
     );
@@ -68,13 +81,13 @@ export default function ReceiveScreen() {
   // ponytail: the strip also lists the records and shows km and workshops; get_share only returns the count, so those wait for the backend.
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-      <PageHeader title={t('receive.header')} />
+      <PageHeader title={t('receive.header')} fallback={home} />
       <View className="flex-1 gap-4 px-6 pt-2">
         {s ? (
           <>
             <View className="items-center"><Image source={vehicleArt(s.vehicle_type)} contentFit="contain" style={{ width: 260, height: 130 }} /></View>
             <View className="gap-0.5">
-              <Text variant="title" numberOfLines={2}>{s.nickname?.trim() || `${s.make} ${s.model}`}</Text>
+              <Text variant="title" numberOfLines={2}>{s.nickname?.trim() || (names.data ? (i18n.language === 'ar' ? `${names.data.car_makes.name_ar} ${names.data.name_ar}` : `${names.data.car_makes.name_en} ${names.data.name_en}`) : `${s.make} ${s.model}`)}</Text>
               <Text variant="caption" className="text-muted">{t('receive.fromOwner', { name: s.shared_by_name || t('receive.fallbackName') })}</Text>
             </View>
             <View className="flex-row gap-3">

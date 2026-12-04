@@ -11,8 +11,9 @@ import { Wrench } from 'lucide-react-native';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Chip, PressableScale, Segment, Text, Ticks } from '@/components/ui';
-import { useCurrentVehicle } from '@/lib/queries';
-import { bilingual, useCatalogNames, useJobTypes, useSpecialists, useSystems, useTracked, usePartSearch, useVisits, visitTotals, type CatalogPick } from '@/lib/services';
+import { useCarParts, useCurrentVehicle } from '@/lib/queries';
+import { bilingual, useJobTypes, useSpecialists, useSystems, usePartSearch, useVisits, visitTotals, type CatalogPick } from '@/lib/services';
+import { partLife } from '@/lib/health';
 import { useColors } from '@/lib/theme';
 
 // v2 flow 12 "Services": the tracked parts of the car grouped by system (health %, km left, tick bar), and every visit with filters.
@@ -27,21 +28,16 @@ export default function ServicesScreen() {
   const [seg, setSeg] = useState<'tracked' | 'visits'>('tracked');
   const [specialist, setSpecialist] = useState<string | null>(null);
   const [part, setPart] = useState<CatalogPick | null>(null);
-  const tracked = useTracked(vehicle?.id);
+  const tracked = useCarParts(vehicle); // the same parts as Home and Timeline, so they agree by construction
   const visits = useVisits(vehicle?.id);
   const systems = useSystems().data ?? [];
   const jobTypes = useJobTypes().data ?? [];
   const specialists = useSpecialists().data ?? [];
-  const items = tracked.data ?? [];
-  const catalogNames = useCatalogNames(items.flatMap((i) => (i.catalog_item_id ? [i.catalog_item_id] : []))).data ?? [];
+  const items = tracked.parts;
   const unit = t(`vehicles.unit.${(vehicle?.odometer_unit ?? 'km') as 'km'}`);
 
-  const nameOf = (i: (typeof items)[number]) => {
-    const r = i.job_type_id ? jobTypes.find((j) => j.id === i.job_type_id) : catalogNames.find((x) => x.id === i.catalog_item_id);
-    return r ? bilingual(r, arabic) : '—';
-  };
   const bySystem = systems
-    .map((s) => ({ s, rows: items.filter((i) => i.system_id === s.id).sort((a, b) => (a.health ?? 2) - (b.health ?? 2)) }))
+    .map((s) => ({ s, rows: items.filter((i) => i.systemId === s.id) }))
     .filter((g) => g.rows.length);
 
   const search = () => {
@@ -65,7 +61,7 @@ export default function ServicesScreen() {
       <PageHeader
         title={t('services.title')}
         right={
-          <PressableScale accessibilityRole="button" accessibilityLabel={t('services.search')} onPress={search} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+          <PressableScale accessibilityRole="button" accessibilityLabel={t('services.search')} onPress={search} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white">
             <Search size={20} color={c.ink} />
           </PressableScale>
         }
@@ -85,21 +81,21 @@ export default function ServicesScreen() {
                 <View key={s.id} className="gap-2">
                   <Text variant="caption" className="px-1 text-muted">{bilingual(s, arabic)}</Text>
                   {rows.map((i) => {
-                    const tone = i.state === 'overdue' ? 'late' : i.state === 'soon' ? 'soon' : 'ok';
-                    const pct = i.health != null ? Math.round(i.health * 100) : null;
+                    const { state, remainingKm: km, remainingDays: days } = i.status;
+                    const tone = state === 'overdue' ? 'late' : state === 'soon' ? 'soon' : 'ok';
+                    const pct = Math.round(partLife(i) * 100);
                     const left =
-                      i.health == null ? t('services.notDone')
-                        : i.remaining_km != null && i.remaining_km <= 0 ? t('services.overdueBy', { n: n(-i.remaining_km) })
-                        : i.remaining_km != null ? `${t('services.kmLeft', { n: n(i.remaining_km) })}`.replace(/km|كم/, unit)
-                        : i.remaining_days != null && i.remaining_days <= 0 ? t('services.overdueDays', { n: n(-i.remaining_days) })
-                        : t('services.daysLeft', { n: n(i.remaining_days ?? 0) });
+                      km != null && km <= 0 ? t('services.overdueBy', { n: n(-km) })
+                        : km != null ? `${t('services.kmLeft', { n: n(km) })}`.replace(/km|كم/, unit)
+                        : days != null && days <= 0 ? t('services.overdueDays', { n: n(-days) })
+                        : t('services.daysLeft', { n: n(days ?? 0) });
                     return (
-                      <Card key={i.tracked_item_id} className="gap-2 p-3.5">
+                      <Card key={i.id} onPress={() => vehicle && router.push({ pathname: '/part', params: { vehicleId: vehicle.id, trackedId: i.id } })} className="gap-2 p-3.5">
                         <View className="flex-row items-center justify-between gap-2">
-                          <Text variant="label" className="flex-1" numberOfLines={1}>{nameOf(i)}</Text>
-                          <Text variant="label" className={tone === 'late' ? 'text-late' : tone === 'soon' ? 'text-soon' : 'text-ok'}>{pct != null ? `${pct}%` : '—'}</Text>
+                          <Text variant="label" className="flex-1" numberOfLines={1}>{bilingual(i, arabic)}</Text>
+                          <Text variant="label" className={tone === 'late' ? 'text-late' : tone === 'soon' ? 'text-soon' : 'text-ok'}>{pct}%</Text>
                         </View>
-                        <Ticks on={pct != null ? Math.round((pct / 100) * 12) : 0} tone={tone} height={14} />
+                        <Ticks on={Math.round((pct / 100) * 12)} tone={tone} height={14} />
                         <Text variant="caption" className="text-muted">{left}</Text>
                       </Card>
                     );
@@ -111,7 +107,7 @@ export default function ServicesScreen() {
             <>
               {part ? (
                 <View className="flex-row">
-                  <Chip label={t('services.showing', { name: bilingual(part, arabic) })} selected icon={X} onPress={() => setPart(null)} />
+                  <Chip label={t('services.showing', { name: bilingual(part, arabic) })} a11y={`${t('services.showing', { name: bilingual(part, arabic) })}, ${t('history.removeFilter')}`} selected icon={X} onPress={() => setPart(null)} />
                 </View>
               ) : null}
               {used.length > 1 ? (

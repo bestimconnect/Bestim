@@ -24,7 +24,8 @@ export function CarPill({ tone = 'paper', allCars = false }: { tone?: 'panel' | 
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={t('vehicles.title')}
+      accessibilityLabel={t('vehicles.switch')}
+      accessibilityHint={showAll ? t('expenses.allCars') : vehicleName(vehicle)}
       onPress={() =>
         pickVehicle(vehicle.id, (id) => { set({ expensesAll: false }); setCurrent(id); }, allCars ? { active: showAll, onPick: () => set({ expensesAll: true }) } : undefined)
       }
