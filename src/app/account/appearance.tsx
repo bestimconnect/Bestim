@@ -28,6 +28,7 @@ export default function AppearanceScreen() {
         onPress: () => {
           setLanguage(next);
           if (userId) supabase.from('profiles').update({ language: next }).eq('id', userId).then(() => {}); // best effort
+          useSettings.getState().set({ resume: '/account/appearance' }); // reopened after the restart (UX #136)
           applyLanguage(next);
         },
       },
