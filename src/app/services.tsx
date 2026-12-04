@@ -107,7 +107,7 @@ export default function ServicesScreen() {
             <>
               {part ? (
                 <View className="flex-row">
-                  <Chip label={t('services.showing', { name: bilingual(part, arabic) })} selected icon={X} onPress={() => setPart(null)} />
+                  <Chip label={t('services.showing', { name: bilingual(part, arabic) })} a11y={`${t('services.showing', { name: bilingual(part, arabic) })}, ${t('history.removeFilter')}`} selected icon={X} onPress={() => setPart(null)} />
                 </View>
               ) : null}
               {used.length > 1 ? (

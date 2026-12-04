@@ -228,7 +228,7 @@ export default function TimelineScreen() {
             </View>
             {chip ? (
               <View className="flex-row">
-                <Chip label={chip.label} selected icon={X} onPress={() => { setFilterId(null); setShown(PAGE); }} />
+                <Chip label={chip.label} a11y={`${chip.label}, ${t('history.removeFilter')}`} selected icon={X} onPress={() => { setFilterId(null); setShown(PAGE); }} />
               </View>
             ) : null}
             {queued.length ? (
