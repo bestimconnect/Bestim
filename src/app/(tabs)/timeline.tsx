@@ -3,7 +3,7 @@ import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { type Mutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, Clock, Gauge, Wrench, ListFilter, SearchX, Trash2, TriangleAlert, WifiOff, X } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Clock, Gauge, Wrench, ListFilter, SearchX, TriangleAlert, WifiOff, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { I18nManager, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,7 +20,6 @@ import { Label, Row } from '@/components/timeline/Row';
 import { Segments } from '@/components/timeline/Segments';
 import { Trust, trustOf } from '@/components/timeline/Trust';
 import { pace, weeksLeft } from '@/components/timeline/pace';
-import { confirmRemove } from '@/components/timeline/confirmRemove';
 import { DEFAULT_PREF, prefKey, useSchedulePrefs } from '@/components/timeline/schedulePrefs';
 import { useOnline } from '@/lib/online';
 import { Button, Card, Chip, Choice, FooterBar, PressableScale, Text } from '@/components/ui';
@@ -113,11 +112,6 @@ export default function TimelineScreen() {
     const f = fuel?.byFill.get(id);
     return f ? t('fuel.perFill', { n: f.lPer100.toLocaleString('en-US', { maximumFractionDigits: 1 }) }) : null;
   };
-  const trash = (table: 'visits' | 'expenses', id: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.delete')} hitSlop={15} onPress={() => confirmRemove(qc, table, id)}>
-      <Trash2 size={18} color={c.muted} />
-    </Pressable>
-  );
   const chip = options.find((o) => o.id === filterId);
 
   const entries = carLog(logs.data ?? [], costs, readings, kind, scopeOf(filterId, systemOf));
@@ -282,7 +276,8 @@ export default function TimelineScreen() {
                         leading={<PartArt nameEn={sub?.name_en} size={50} />}
                         title={sub ? name(sub) : t(`expenses.chip.${x.category}`)}
                         sub={[`${n(x.amount)} ${t('expenses.currency')}`, x.description, x.liters != null ? t('history.liters', { n: n(x.liters) }) : null, perFill(x.id)].filter(Boolean).join(' · ')}
-                        aside={x.from_log ? undefined : trash('expenses', x.id)}
+                        // Q171: a cost opens the expense sheet (delete is inside it); a visit's or old log's cost opens that record.
+                        onPress={() => router.push(x.visit_id ? { pathname: '/visit/[id]', params: { id: x.visit_id } } : x.from_log && x.log_id ? { pathname: '/log/[id]', params: { id: x.log_id } } : { pathname: '/capture', params: { expenseId: x.id } })}
                       />
                     );
                   }
@@ -296,7 +291,6 @@ export default function TimelineScreen() {
                       title={label.title(l)}
                       sub={[format(parseISO(l.visit_date), 'd MMM', { locale }), l.odometer != null ? `${n(l.odometer)} ${unit}` : null, cost ? `${n(cost)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
                       below={<View className="flex-row items-center gap-2"><Trust kind={trustOf(l)} />{flag ? <Text variant="caption" className={l.needs_review ? 'text-soon' : 'text-teal'} style={{ fontSize: 11.5 }}>{flag}</Text> : null}</View>}
-                      aside={trash('visits', l.id)}
                       onPress={() => router.push({ pathname: '/visit/[id]', params: { id: l.id } })}
                     />
                   );

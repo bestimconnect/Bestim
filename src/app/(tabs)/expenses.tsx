@@ -1,10 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Banknote, CircleEllipsis, Droplets, Gauge, Fuel, Plus, ParkingCircle, Receipt, Settings, ShieldCheck, Trash2, Wallet, Wrench } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Banknote, CircleEllipsis, Droplets, Gauge, Fuel, Plus, ParkingCircle, Receipt, Settings, ShieldCheck, Wallet, Wrench } from 'lucide-react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -20,7 +19,6 @@ import { Backdrop, Card, Group, Item, PressableScale, Section, Text } from '@/co
 import { TabHeader } from '@/components/TabHeader';
 import { changePct, fmt, hasOlder, inPeriod, keyOf, periodTotal, series, shift, stats, sumCats, type Mode } from '@/lib/expensePeriods';
 import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories } from '@/lib/queries';
-import { confirmRemove } from '@/components/timeline/confirmRemove';
 import { useColors } from '@/lib/theme';
 
 // Screen 23 — Expenses (167:67034) + empty 40 (167:67235); decisions Q26, Q27, Q30, Q31.
@@ -39,7 +37,6 @@ export default function Expenses() {
   const space = useTabBarSpace();
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const queryClient = useQueryClient();
   const tree = useRecordCategories().data ?? [];
   const query = useExpenses();
   const onShowSaved = useShowSavedAction();
@@ -158,16 +155,6 @@ export default function Expenses() {
                               onPress={() => router.push(e.visit_id ? { pathname: '/visit/[id]', params: { id: e.visit_id } } : e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/capture', params: { expenseId: e.id } })}
                             />
                           </View>
-                          {e.from_log || e.visit_id ? null : (
-                            <Pressable
-                              accessibilityRole="button"
-                              accessibilityLabel={t('capture.quick.delete')}
-                              onPress={() => confirmRemove(queryClient, 'expenses', e.id)}
-                              hitSlop={5}
-                              className="h-11 w-11 items-center justify-center">
-                              <Trash2 size={20} color={c.muted} />
-                            </Pressable>
-                          )}
                         </View>
                       );
                     })}
