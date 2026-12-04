@@ -1,50 +1,58 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Camera, Fuel, ListTree, Plus, Repeat } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { CalendarDays, Camera, Check, Fuel, Mic, Pencil, Plus, Repeat, Search } from 'lucide-react-native';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/PageHeader';
+import { PartArt } from '@/components/PartArt';
+import { Receipt } from '@/components/receipt/Receipt';
+import { SystemPage } from '@/components/record/SystemPage';
 import { toast, toastError } from '@/components/Toast';
-import { Button, Card, Chip, Field, FooterBar, Note, PressableScale, Text } from '@/components/ui';
+import { BottomSheet, Button, Card, Chip, Field, FooterBar, Note, PressableScale, Progress, Text } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
 import { searchCatalog, type CatalogJob, type CatalogPart, type Hit } from '@/lib/catalogSearch';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
-import { NUM_MAX, num, numField, shown } from '@/lib/numberInput';
+import { NUM_MAX, noAutofill, num, numField, shown } from '@/lib/numberInput';
+import { systemArt } from '@/lib/partArt';
 import { useOnce } from '@/lib/useOnce';
 import { pickPhoto } from '@/lib/photo';
-import { askForCar } from '@/lib/reading';
-import { useCarParts, useCurrentVehicle, useServiceJobMap, useServiceTypes, useVehicle, useVisit } from '@/lib/queries';
+import { askForCar, openCapture } from '@/lib/reading';
+import { useCarParts, useCurrentVehicle, useServiceJobMap, useServiceTypes, useVehicle, useVisit, vehicleName } from '@/lib/queries';
 import { forgetSave, watchedSaves } from '@/lib/queryClient';
 import { isFresh } from '@/lib/quickAdd';
 import { refreshRecords } from '@/lib/removeRecord';
 import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit';
-import { bilingual, usePartSearch, useSpecialists, useVisits, type CatalogPick } from '@/lib/services';
+import { bilingual, useSpecialists, useVisits } from '@/lib/services';
 import { pickOption, sheet, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
-import { supabase } from '@/lib/supabase';
 import { buildJobs, fromVoiceCard, jobTotal, type DraftJob } from '@/lib/visitDraft';
 import { useVoiceBatch } from '@/stores/voiceBatch';
 import { useColors } from '@/lib/theme';
 
-// v2 flow 14 "Add a record by hand": ONE ladder. Find (due now, repeat last visit, recent, common, or type: jobs then parts, with Arabic aliases)
-// → Quick form (job + total cost + Save) → "Add details" (labor / parts / consumables, suggested items, phone, notes, receipt)
-// → "Add another job" (summary with subtotals and the visit total). Search runs on the phone (lib/catalog.ts), so it is instant and works offline;
-// saving goes through save_visit and, offline, waits in the mutation queue. Target: an oil change in 3 taps.
-// Opened with ?trackedId (a part's "Mark done"), ?jobId (Home's empty-card chips) or ?serviceTypeId (old links, through service_type_job_map) it starts on that job.
-// ?visitId edits that visit (free for 24 hours, then with a reason: Q149). ?batch=<key> edits one voice card and Save writes back to
-// the review list (capture/review-all), not the database. ?notice = a voice fallback line shown on top.
-type Step = 'find' | 'quick' | 'details' | 'summary';
+// Phase 6B "Service by hand" (record-flow.html m1–m8): one question per screen. 1 what (search, due now, repeat last visit, the 16
+// systems → a system's jobs or its parts tree, picks collect in a dark tray) → 2 how much → 3 when + odometer → 4 who + where (+ more)
+// → review as the receipt (tap a line to change it) → save, then the saved visit opens as its receipt with the "تم" stamp.
+// Search runs on the phone (lib/catalog.ts), so it is instant and works offline; saving goes through save_visit and, offline, waits in the
+// mutation queue. Opened with ?trackedId (a part's "Mark done"), ?jobId (Home's chips) or ?serviceTypeId (old links, through
+// service_type_job_map) it starts on "how much" for that job. ?visitId edits that visit (free for 24 hours, then with a reason: Q149) and
+// ?batch=<key> edits one voice card (Save writes back to the review list, not the database): both open on the review. ?notice = a voice fallback line.
+type Step = 'what' | 'system' | 'amount' | 'when' | 'who' | 'review';
+const ORDER: Step[] = ['what', 'system', 'amount', 'when', 'who', 'review'];
+const NUMBER: Partial<Record<Step, number>> = { what: 1, system: 1, amount: 2, when: 3, who: 4 };
 const n = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
 const today = () => format(new Date(), 'yyyy-MM-dd');
+const ago = (i: number) => format(addDays(new Date(), -i), 'yyyy-MM-dd');
 const key = () => Math.random().toString(36).slice(2);
 const NOTICES = { micDenied: 'capture.micDenied', aiFailed: 'capture.batch.aiFailed', dailyLimit: 'capture.batch.dailyLimit' } as const;
 const MONEY = ['cost', 'labor', 'partsAmt', 'consumables', 'chosen', 'detailed'];
+const fits = (fuel: string | undefined, r: { fuel_types: string[] | null }) => !fuel || !r.fuel_types || r.fuel_types.includes(fuel);
 
 export default function AddRecordScreen() {
   const { t, i18n } = useTranslation();
@@ -61,19 +69,24 @@ export default function AddRecordScreen() {
   const car = useVehicle(vehicleId).vehicle; // the car being logged for, not always the current one
   const carParts = useCarParts(car).parts;
   const jobMap = useServiceJobMap().data;
-  const { jobs: catJobs, parts: catParts, load, ready } = useCatalog();
+  const { jobs: catJobs, parts: catParts, systems, load, ready } = useCatalog();
   const specialists = useSpecialists().data ?? [];
   const visits = useVisits(vehicleId).data ?? [];
   const oldTypes = useServiceTypes().data ?? [];
   const save = useMutation<string, Error, SaveVisitInput>({ mutationKey: SAVE_VISIT_KEY });
 
-  const [step, setStep] = useState<Step>('find');
+  const [step, setStep] = useState<Step>('what');
+  const [sys, setSys] = useState<number | null>(null); // the system open on 'system' (null = whole-car jobs)
   const [q, setQ] = useState('');
   const [jobs, setJobs] = useState<DraftJob[]>([]);
-  const [at, setAt] = useState(0); // the job being edited
+  const [lump, setLump] = useState(''); // "how much" with several jobs: the total typed at once, the first job takes what the others don't
+  const [laborOpen, setLaborOpen] = useState(false);
+  const [line, setLine] = useState<number | null>(null); // the review line open in the sheet
   const [date, setDate] = useState(today());
   const [km, setKm] = useState(car?.current_odometer ? String(car.current_odometer) : '');
   const [workshop, setWorkshop] = useState('');
+  const [newPlace, setNewPlace] = useState(false);
+  const [more, setMore] = useState(false);
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -86,11 +99,12 @@ export default function AddRecordScreen() {
   // Q167: only what was typed counts (picking a job or a day alone closes at once).
   const pass = useAskBeforeLeaving(useEdited([jobs.map((j) => [j.cost, j.labor, j.partsAmt, j.consumables].join('')).join(''), km, phone, notes, photoUri, reason], filled) && !busy);
   const reasonMode = !!saved && (!isFresh(saved.created_at) || needsReason);
-  const job = jobs[at];
   const unit = t(`vehicles.unit.${(car?.odometer_unit ?? 'km') as 'km'}`);
 
   useEffect(() => { load(); }, [load]);
   const jobById = useMemo(() => new Map(catJobs.map((j) => [j.id, j])), [catJobs]);
+  const partById = useMemo(() => new Map(catParts.map((x) => [x.id, x])), [catParts]);
+  const sysById = useMemo(() => new Map(systems.map((s) => [s.id, s])), [systems]);
 
   const nameOfJob = (id: string | null) => (id ? jobById.get(id) : undefined);
   const due = new Set(carParts.filter((x) => x.status.state !== 'ok' && x.jobTypeId).map((x) => x.jobTypeId!));
@@ -98,21 +112,29 @@ export default function AddRecordScreen() {
   visits.slice(0, 20).forEach((v) => v.jobs.forEach((j) => j.job_type_id && recent.set(j.job_type_id, (recent.get(j.job_type_id) ?? 0) + 1)));
   const fuel = (car as { fuel_type?: string } | null)?.fuel_type;
   const hits = q.trim() ? searchCatalog(q, catJobs, catParts, fuel, { due, recent }) : [];
+  const fitJobs = useMemo(() => catJobs.filter((j) => fits(fuel, j)), [catJobs, fuel]);
+  const fitParts = useMemo(() => catParts.filter((x) => fits(fuel, x)), [catParts, fuel]);
 
-  // ── start a job ──
+  // ── pick jobs (each pick toggles; nothing changes step) ──
   const lastWorkshopFor = (jobTypeId?: string) => visits.find((v) => v.workshop_name && v.jobs.some((j) => j.job_type_id === jobTypeId))?.workshop_name ?? '';
   const startJob = (d: Pick<DraftJob, 'jobTypeId' | 'customName' | 'nameEn' | 'nameAr' | 'specialist'> & Partial<DraftJob>) => {
     const next: DraftJob = { key: key(), cost: '', detailed: false, labor: '', partsAmt: '', consumables: '', chosen: [], ...d };
     setJobs((js) => [...js, next]);
-    setAt(jobs.length);
     if (!workshop) setWorkshop(lastWorkshopFor(d.jobTypeId));
-    setStep('quick');
   };
+  const partOf = (j: DraftJob) => (!j.jobTypeId && j.chosen.length === 1 ? j.chosen[0].id : undefined);
+  const picked = (kind: 'job' | 'part', id: string) => jobs.some((j) => (kind === 'job' ? j.jobTypeId === id : partOf(j) === id));
+  const drop = (kind: 'job' | 'part', id: string) => setJobs((js) => js.filter((j) => (kind === 'job' ? j.jobTypeId !== id : partOf(j) !== id)));
   const fromJob = (j: CatalogJob) => startJob({ jobTypeId: j.id, nameEn: j.name_en, nameAr: j.name_ar, specialist: j.specialist_key });
   const fromPart = (x: CatalogPart) => startJob({ customName: arabic ? x.name_ar : x.name_en, nameEn: x.name_en, nameAr: x.name_ar, specialist: 'other', chosen: [{ id: x.id, name_en: x.name_en, name_ar: x.name_ar }] });
-  const fromCustom = () => startJob({ customName: q.trim(), nameEn: q.trim(), nameAr: q.trim(), specialist: 'other' });
+  const fromCustom = (name: string) => startJob({ customName: name, nameEn: name, nameAr: name, specialist: 'other' });
+  const toggleJob = (j: CatalogJob) => (picked('job', j.id) ? drop('job', j.id) : fromJob(j));
+  const togglePart = (x: CatalogPart) => (picked('part', x.id) ? drop('part', x.id) : fromPart(x));
+  const pick = (h: Hit) => (h.kind === 'job' ? toggleJob(h.row) : togglePart(h.row));
+  const typeOther = () => pickOption({ title: t('flow.otherTitle'), options: [], allowCustom: true, onPick: ({ label }) => label.trim() && fromCustom(label.trim()) });
+
   /* eslint-disable react-hooks/set-state-in-effect */
-  // Where the form starts: a saved visit, a voice card, a part ("Mark done"), or an old service type link.
+  // Where the flow starts: a saved visit or a voice card (on the review), a part ("Mark done") or an old service type link (on "how much").
   useEffect(() => {
     if (filled || !ready) return;
     const s = (x: number | null | undefined) => (x != null ? String(x) : '');
@@ -137,48 +159,33 @@ export default function AddRecordScreen() {
       setWorkshop(saved.workshop_name ?? '');
       setPhone(saved.workshop_phone ?? '');
       setNotes(saved.notes ?? '');
-      setStep(js.length > 1 ? 'summary' : 'quick');
+      setStep('review');
     } else if (card?.kind === 'maintenance') {
       if (!jobMap || !oldTypes.length) return;
-      const js = card.jobs ?? [fromVoiceCard(card, key(), oldTypes, jobMap, catJobs)];
-      setJobs(js);
+      setJobs(card.jobs ?? [fromVoiceCard(card, key(), oldTypes, jobMap, catJobs)]);
       setDate(card.date ?? today());
       setKm(s(card.odometer));
       setWorkshop(card.location);
       setNotes(card.notes);
       setPhotoUri(card.photoUri);
-      setStep(js.length > 1 ? 'summary' : 'quick');
+      setStep('review');
     } else if (p.trackedId) {
       const part = carParts.find((x) => x.id === p.trackedId);
       if (!part) return;
       const j = jobById.get(part.jobTypeId ?? '');
-      if (j) fromJob(j);
-      else setQ(arabic ? part.name_ar : part.name_en);
+      if (j) { fromJob(j); setStep('amount'); } else setQ(arabic ? part.name_ar : part.name_en);
     } else if (p.jobId) {
       const j = jobById.get(p.jobId);
-      if (j) fromJob(j);
+      if (j) { fromJob(j); setStep('amount'); }
     } else if (p.serviceTypeId) {
       if (!jobMap || !oldTypes.length) return;
       const j = jobById.get(jobMap[p.serviceTypeId] ?? '');
       const st = oldTypes.find((x) => x.id === p.serviceTypeId);
-      if (j) fromJob(j);
-      else if (st) setQ(arabic ? st.name_ar : st.name_en);
+      if (j) { fromJob(j); setStep('amount'); } else if (st) setQ(arabic ? st.name_ar : st.name_en);
     }
     setFilled(true);
   }, [filled, ready, saved, card, carParts, jobMap, oldTypes, jobById, p.visitId, p.trackedId, p.jobId, p.serviceTypeId, arabic, catJobs]); // eslint-disable-line react-hooks/exhaustive-deps
   /* eslint-enable react-hooks/set-state-in-effect */
-  const pick = (h: Hit) => (h.kind === 'job' ? fromJob(h.row) : fromPart(h.row));
-  const browse = () => {
-    usePartSearch.setState({
-      vehicleId,
-      pops: 1,
-      onPick: (x: CatalogPick) => {
-        const part = catParts.find((y) => y.id === x.id);
-        if (part) fromPart(part);
-      },
-    });
-    router.push('/part-browse');
-  };
   const repeatLast = () => {
     const v = visits[0];
     if (!v) return;
@@ -191,24 +198,31 @@ export default function AddRecordScreen() {
         return { key: key(), jobTypeId: j.job_type_id ?? undefined, customName: j.custom_name ?? undefined, nameEn: jt?.name_en ?? j.custom_name ?? '', nameAr: jt?.name_ar ?? j.custom_name ?? '', specialist: j.specialist_key, cost: total ? String(total) : '', detailed: false, labor: '', partsAmt: '', consumables: '', chosen: [] };
       });
     setJobs(copy);
-    setAt(0);
     setWorkshop(v.workshop_name ?? '');
-    setStep(copy.length > 1 ? 'summary' : 'quick');
+    setStep('review');
   };
 
   // Touching a cost drops a saved job's own lines: they are rebuilt from the form.
   const total = jobs.reduce((s, j) => s + jobTotal(j), 0);
   // A key that would take the visit total past what the database holds (labour + parts + consumables add up) is ignored, like one past a field's own limit.
-  const patch = (d: Partial<DraftJob>) => {
+  const patch = (i: number, d: Partial<DraftJob>) => {
+    const job = jobs[i];
     const money = MONEY.some((k) => k in d);
     if (money && job && total - jobTotal(job) + jobTotal({ ...job, ...d }) > NUM_MAX.money) return;
-    setJobs((js) => js.map((j, i) => (i === at ? { ...j, ...d, ...(money ? { items: undefined } : {}) } : j)));
+    setJobs((js) => js.map((j, x) => (x === i ? { ...j, ...d, ...(money ? { items: undefined } : {}) } : j)));
+  };
+  // Several jobs: the big number is the visit total; the first job takes what the other lines don't.
+  const split = (big: string, js: DraftJob[]) => js.map((j, i) => (i ? j : { ...j, cost: String(Math.max(0, num(big) - js.slice(1).reduce((s, x) => s + jobTotal(x), 0))), detailed: false, items: undefined }));
+  const setBig = (v: string) => (jobs.length === 1 ? patch(0, { cost: v, detailed: false }) : (setLump(v), setJobs((js) => split(v, js))));
+  const setRow = (i: number, v: string) => {
+    if (i === 0) setLump('');
+    setJobs((js) => { const next = js.map((j, x) => (x === i ? { ...j, cost: v, detailed: false, items: undefined } : j)); return lump && i ? split(lump, next) : next; });
   };
   const specialistName = (k: string) => { const s = specialists.find((x) => x.key === k); return s ? bilingual(s, arabic) : k; };
   const jobName = (j: DraftJob) => (arabic ? j.nameAr : j.nameEn);
-
+  const setWho = (k: string) => setJobs((js) => js.map((j) => ({ ...j, specialist: k })));
   const choosePerson = () =>
-    pickOption({ title: t('add.specialist'), options: specialists.map((s) => ({ id: s.key, label: bilingual(s, arabic), also: bilingual({ name_en: s.name_ar, name_ar: s.name_en }, arabic) })), allowCustom: false, onPick: ({ id }) => id && patch({ specialist: id }) });
+    pickOption({ title: t('add.specialist'), options: specialists.map((s) => ({ id: s.key, label: bilingual(s, arabic), also: bilingual({ name_en: s.name_ar, name_ar: s.name_en }, arabic) })), allowCustom: false, onPick: ({ id }) => id && setWho(id) });
   const chooseDate = () =>
     pickOption({
       title: t('add.date'),
@@ -245,13 +259,15 @@ export default function AddRecordScreen() {
       if (!online) {
         save.mutate(input); // paused until the connection is back, kept across restarts
         toast(photoUri ? `${t('add.savedOffline')} ${t('toast.photoOffline')}` : t('add.savedOffline'));
+        pass();
+        router.back();
       } else {
         watchedSaves.add(input);
         const id = await save.mutateAsync(input);
-        toast(t('add.saved'), { label: t('services.undo'), onPress: async () => { await supabase.rpc('soft_delete_visit', { p_visit_id: id }); save.reset(); } });
+        pass();
+        // The saved visit opens as its receipt and the "تم" stamp lands (no Undo toast: the visit page has delete).
+        router.replace({ pathname: '/visit/[id]', params: { id, stamp: '1' } });
       }
-      pass();
-      router.back();
       afterRecordSaved(); // Q151 (BUG-027): the first saved record, online or queued, asks for reminders once
     } catch (e) {
       forgetSave(input); // the error is on this form; it shouldn't also wait on Timeline
@@ -279,191 +295,302 @@ export default function AddRecordScreen() {
       setError(t('add.failed'));
     }
   };
-  const reasonField = reasonMode ? (
-    <>
-      <Field label={t('capture.quick.why')} value={reason} onChangeText={setReason} multiline />
-      <Text variant="caption" className="text-muted">{t('capture.quick.originalStays')}</Text>
-    </>
+
+  // Q167 (#33): one way back, the top arrow, one step at a time; leaving from step 1 asks first when something was typed.
+  const back = () => (step === 'what' ? router.back() : setStep(step === 'amount' ? 'what' : ORDER[ORDER.indexOf(step) - 1]));
+  const nextStep = () => setStep(ORDER[ORDER.indexOf(step) + 1]);
+
+  // ═════ the steps ═════
+  const tray = jobs.length ? (
+    <PressableScale accessibilityRole="button" onPress={() => setStep('amount')} className="min-h-[56px] flex-row items-center gap-3 rounded-2xl bg-panel px-5">
+      <Text variant="label" className="flex-1 text-onpanel">{t('flow.picked', { n: jobs.length })}</Text>
+      <Text variant="label" className="text-onpanel">{t('flow.next')} {i18n.dir() === 'rtl' ? '‹' : '›'}</Text>
+    </PressableScale>
   ) : null;
-
-  const total$ = (
-    <View className="flex-row items-center justify-between px-1 pb-2">
-      <Text variant="caption" className="text-muted">{t('add.visitTotal')}</Text>
-      <Text variant="label">{n(total)}</Text>
-    </View>
-  );
-  // Q167 (#33): one way back, the top arrow, one step at a time; leaving the form itself asks first when something was typed.
-  const back = () => (step === 'find' || step === 'summary' || (step === 'quick' && jobs.length <= 1) ? router.back() : setStep(step === 'details' ? 'quick' : jobs.length > 1 ? 'summary' : 'find'));
-
-  // ═════ FIND ═════
-  if (step === 'find') {
-    // Each job is offered once (#73, SC-18): due first, then recent, then the most common, always by its catalog name.
-    const dueJobs = [...due].map((id) => nameOfJob(id)).filter(Boolean).slice(0, 4) as CatalogJob[];
-    const recentJobs = [...recent.keys()].filter((id) => !due.has(id)).map((id) => nameOfJob(id)).filter(Boolean).slice(0, 6) as CatalogJob[];
-    const offered = new Set([...dueJobs, ...recentJobs].map((j) => j.id));
-    const common = catJobs.filter((j) => j.tracked && !offered.has(j.id) && (!fuel || !j.fuel_types || j.fuel_types.includes(fuel))).slice(0, 8);
-    const row = (h: Hit) => (
-      <Card key={`${h.kind}-${h.row.id}`} onPress={() => pick(h)} className="px-4 py-3">
-        <Text variant="label" numberOfLines={2}>{bilingual(h.row, arabic)}</Text>
-        <Text variant="caption" className="text-muted" numberOfLines={1}>{h.alias ? `${bilingual({ name_en: h.row.name_ar, name_ar: h.row.name_en }, arabic)} · ${h.alias}` : bilingual({ name_en: h.row.name_ar, name_ar: h.row.name_en }, arabic)}</Text>
+  const ask = (s: string) => <Text variant="title-m" className="pt-1">{s}</Text>;
+  const row = (h: Hit) => {
+    const on = picked(h.kind === 'job' ? 'job' : 'part', h.row.id);
+    return (
+      <Card key={`${h.kind}-${h.row.id}`} onPress={() => pick(h)} accessibilityState={{ checked: on }} className="flex-row items-center gap-3 px-4 py-3">
+        <View className="flex-1">
+          <Text variant="label" numberOfLines={2}>{bilingual(h.row, arabic)}</Text>
+          <Text variant="caption" className="text-muted" numberOfLines={1}>{h.alias ? `${bilingual({ name_en: h.row.name_ar, name_ar: h.row.name_en }, arabic)} · ${h.alias}` : bilingual({ name_en: h.row.name_ar, name_ar: h.row.name_en }, arabic)}</Text>
+        </View>
+        {on ? <Check size={18} color={c.ink} /> : null}
       </Card>
     );
-    const group = (label: string, list: CatalogJob[]) =>
-      list.length ? (
-        // On a white card, so the paper chips read as chips (#71).
-        <Card className="gap-2.5 p-3.5">
-          <Text variant="caption" className="text-muted">{label}</Text>
-          <View className="flex-row flex-wrap gap-2">{list.map((j) => <Chip key={j.id} label={bilingual(j, arabic)} onPress={() => fromJob(j)} />)}</View>
-        </Card>
-      ) : null;
-    return (
-      <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-        <PageHeader title={t('add.title')} />
-        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">
-          {p.notice && NOTICES[p.notice] ? <Note tone="info" text={t(NOTICES[p.notice])} /> : null}
-          {!online ? <Text variant="caption" className="text-muted">{t('add.offline')}</Text> : null}
-          {/* No autoFocus: the keyboard waits for a tap on the box, so the shortcuts below stay in view (SC-18.a). */}
-          <Field label={t('add.search')} value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" />
-          {q.trim() ? (
-            <>
-              {hits.filter((h) => h.kind === 'job').length ? <View className="gap-2"><Text variant="caption" className="px-1 text-muted">{t('services.kindJob')}</Text>{hits.filter((h) => h.kind === 'job').map(row)}</View> : null}
-              {hits.filter((h) => h.kind === 'item').length ? <View className="gap-2"><Text variant="caption" className="px-1 text-muted">{t('services.kindPart')}</Text>{hits.filter((h) => h.kind === 'item').map(row)}</View> : null}
-              {hits.length === 0 ? <Text variant="caption" className="px-1 text-muted">{t('services.noResult')}</Text> : null}
-              {hits.length === 0 ? <Card tone="amber" onPress={fromCustom} className="flex-row items-center gap-2 px-4 py-3"><Plus size={18} color={c.ink} /><Text variant="label" className="flex-1">{t('services.custom', { q: q.trim() })}</Text></Card> : null}
-            </>
-          ) : (
-            <>
-              {group(t('add.dueNow'), dueJobs)}
-              {visits[0] ? (
-                <Card onPress={repeatLast} className="flex-row items-center gap-3 px-4 py-3">
-                  <Repeat size={18} color={c.ink} />
-                  <View className="flex-1">
-                    <Text variant="label">{t('add.repeat')}</Text>
-                    <Text variant="caption" className="text-muted" numberOfLines={1}>{format(parseISO(visits[0].visit_date), 'd MMM', { locale })} · {visits[0].jobs.map((j) => { const x = nameOfJob(j.job_type_id); return x ? bilingual(x, arabic) : (j.custom_name ?? ''); }).join('، ')}</Text>
-                  </View>
-                </Card>
-              ) : null}
-              {group(t('add.recent'), recentJobs)}
-              {group(t('add.common'), common)}
-            </>
-          )}
-          <PressableScale accessibilityRole="button" onPress={browse} className="min-h-[48px] flex-row items-center gap-2 self-start px-1 py-2">
-            <ListTree size={16} color={c.muted} /><Text variant="caption" className="text-ink">{t('services.browse')}</Text>
+  };
+  const tile = (k: string, art: number, title: string, sub: string, onPress: () => void) => (
+    <Card key={k} onPress={onPress} className="w-[31.5%] items-center gap-1 px-2 py-3">
+      <Image accessible={false} source={art} contentFit="contain" style={{ width: 48, height: 48 }} />
+      <Text variant="caption" className="text-center font-medium" numberOfLines={2}>{title}</Text>
+      <Text variant="tag" className="text-center text-muted" numberOfLines={1}>{sub}</Text>
+    </Card>
+  );
+
+  let body: ReactNode = null;
+  let footer: ReactNode = null;
+  let title = t('add.title');
+  if (step === 'what') {
+    const dueParts = carParts.filter((x) => x.status.state !== 'ok' && x.jobTypeId && jobById.has(x.jobTypeId)).slice(0, 6);
+    const count = (id: number | null) => fitJobs.filter((j) => j.system_id === id).length;
+    footer = tray;
+    body = (
+      <>
+        {p.notice && NOTICES[p.notice] ? <Note tone="info" text={t(NOTICES[p.notice])} /> : null}
+        {!online ? <Text variant="caption" className="text-muted">{t('add.offline')}</Text> : null}
+        {ask(t('flow.question'))}
+        {/* No autoFocus: the keyboard waits for a tap on the box, so the shortcuts below stay in view (SC-18.a). */}
+        <View className="min-h-[48px] flex-row items-center gap-2 rounded-input bg-white px-4">
+          <Search size={18} color={c.muted} />
+          <TextInput value={q} onChangeText={setQ} placeholder={t('flow.search', { parts: n(fitParts.length), jobs: n(fitJobs.length) })} placeholderTextColor={c.muted} autoCorrect={false} returnKeyType="search" accessibilityLabel={t('add.search')} className="flex-1 py-3 text-ink" style={{ fontSize: 15, textAlign: arabic ? 'right' : 'left', fontFamily: arabic ? 'Tajawal_500Medium' : 'Poppins_500Medium' }} />
+        </View>
+        {q.trim() ? (
+          <>
+            {hits.filter((h) => h.kind === 'job').length ? <View className="gap-2"><Text variant="caption" className="px-1 text-muted">{t('services.kindJob')}</Text>{hits.filter((h) => h.kind === 'job').map(row)}</View> : null}
+            {hits.filter((h) => h.kind === 'item').length ? <View className="gap-2"><Text variant="caption" className="px-1 text-muted">{t('services.kindPart')}</Text>{hits.filter((h) => h.kind === 'item').map(row)}</View> : null}
+            {hits.length === 0 ? <Text variant="caption" className="px-1 text-muted">{t('services.noResult')}</Text> : null}
+            {hits.length === 0 ? <Card tone="amber" onPress={() => { fromCustom(q.trim()); setQ(''); }} className="flex-row items-center gap-2 px-4 py-3"><Plus size={18} color={c.ink} /><Text variant="label" className="flex-1">{t('services.custom', { q: q.trim() })}</Text></Card> : null}
+          </>
+        ) : (
+          <>
+            {dueParts.length ? (
+              <View className="gap-2">
+                <Text variant="caption" className="px-1 text-muted">{t('flow.dueNow')}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2.5 px-1 py-1">
+                  {dueParts.map((x) => {
+                    const late = x.status.state === 'overdue';
+                    const on = picked('job', x.jobTypeId!);
+                    return (
+                      <Card key={x.id} tone={late ? 'blush' : 'amber'} onPress={() => toggleJob(jobById.get(x.jobTypeId!)!)} accessibilityState={{ checked: on }} className={`w-[132px] gap-1 p-3 ${on ? 'border-2 border-ink' : ''}`}>
+                        <PartArt nameEn={x.art} size={48} state={late ? 'late' : 'soon'} />
+                        <Text variant="caption" className="font-medium" numberOfLines={2}>{bilingual(x, arabic)}</Text>
+                        <Text variant="tag" className={late ? 'text-danger' : 'text-muted'}>{late ? t('flow.late') : t('flow.soon')}</Text>
+                      </Card>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
+            {visits[0] ? (
+              <Card onPress={repeatLast} className="flex-row items-center gap-3 px-4 py-3">
+                <Repeat size={18} color={c.ink} />
+                <View className="flex-1">
+                  <Text variant="label">{t('add.repeat')}</Text>
+                  <Text variant="caption" className="text-muted" numberOfLines={1}>{format(parseISO(visits[0].visit_date), 'd MMM', { locale })} · {visits[0].jobs.map((j) => { const x = nameOfJob(j.job_type_id); return x ? bilingual(x, arabic) : (j.custom_name ?? ''); }).join('، ')}</Text>
+                </View>
+              </Card>
+            ) : null}
+            <Text variant="caption" className="px-1 text-muted">{t('flow.pickSystem')}</Text>
+            <View className="flex-row flex-wrap justify-between gap-y-2.5">
+              {systems.filter((s) => count(s.id)).map((s) => tile(String(s.id), systemArt(s.id), bilingual(s, arabic), t('flow.jobsCount', { n: count(s.id) }), () => { setSys(s.id); setStep('system'); }))}
+              {count(null) ? tile('whole', systemArt(null), t('flow.wholeCar'), t('flow.jobsCount', { n: count(null) }), () => { setSys(null); setStep('system'); }) : null}
+              {tile('other', systemArt(-1), t('flow.somethingElse'), t('flow.typeIt'), typeOther)}
+            </View>
+          </>
+        )}
+        <View className="flex-row flex-wrap gap-x-4">
+          <PressableScale accessibilityRole="button" onPress={() => openCapture({ vehicleId })} className="min-h-[48px] flex-row items-center gap-2 px-1 py-2">
+            <Mic size={16} color={c.muted} /><Text variant="caption" className="text-ink">{t('flow.voice')}</Text>
           </PressableScale>
-          <PressableScale accessibilityRole="button" onPress={() => router.replace('/capture')} className="min-h-[48px] flex-row items-center gap-2 self-start px-1 py-2">
+          <PressableScale accessibilityRole="button" onPress={() => router.replace('/capture')} className="min-h-[48px] flex-row items-center gap-2 px-1 py-2">
             <Fuel size={16} color={c.muted} /><Text variant="caption" className="text-ink">{t('add.runningCost')}</Text>
           </PressableScale>
-        </ScrollView>
-      </SafeAreaView>
+        </View>
+      </>
     );
-  }
-
-  // ═════ SUMMARY (more than one job) ═════
-  if (step === 'summary')
-    return (
-      <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-        <PageHeader title={t('add.review')} onBack={back} />
-        <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2">
-          {jobs.map((j, i) => (
-            <Card key={j.key} onPress={() => { setAt(i); setStep('quick'); }} className="flex-row items-center gap-3 px-4 py-3">
-              <View className="flex-1">
-                <Text variant="label" numberOfLines={1}>{jobName(j)}</Text>
-                <Text variant="caption" className="text-muted" numberOfLines={1}>{specialistName(j.specialist)}</Text>
+  } else if (step === 'system') {
+    const name = sys == null ? t('flow.wholeCar') : bilingual(sysById.get(sys) ?? { name_en: '', name_ar: '' }, arabic);
+    title = name;
+    footer = tray;
+    body = <SystemPage systemId={sys} name={name} jobs={fitJobs.filter((j) => j.system_id === sys)} parts={sys == null ? [] : fitParts.filter((x) => x.system_id === sys)} picked={picked} onJob={toggleJob} onPart={togglePart} />;
+  } else if (step === 'amount') {
+    const big = jobs.length === 1 ? (jobs[0]?.cost ?? '') : lump || (total ? String(total) : '');
+    footer = <Button title={t('flow.next')} onPress={nextStep} />;
+    body = (
+      <>
+        {ask(t('flow.howMuch'))}
+        <View className="flex-row items-baseline justify-center gap-2 py-4" style={{ direction: 'ltr' }}>
+          <TextInput {...numField(big, setBig, 'money')} autoFocus placeholder="0" placeholderTextColor={c.muted} accessibilityLabel={t('flow.howMuch')} className="text-ink" style={{ fontSize: 52, fontFamily: 'Poppins_300Light', minWidth: 80, textAlign: 'center' }} />
+          <Text variant="heading" className="text-muted">{t('expenses.currency')}</Text>
+        </View>
+        {jobs.length > 1 ? (
+          <Card className="gap-1 px-4 py-2">
+            <Text variant="caption" className="py-1 text-muted">{t('flow.split')}</Text>
+            {jobs.map((j, i) => (
+              <View key={j.key} className="min-h-[48px] flex-row items-center gap-3">
+                <Text variant="body-sm" className="flex-1" numberOfLines={1}>{jobName(j)}</Text>
+                <TextInput {...numField(j.detailed ? String(jobTotal(j) || '') : j.cost, (v) => setRow(i, v), 'money')} editable={!j.detailed} placeholder="0" placeholderTextColor={c.muted} accessibilityLabel={jobName(j)} className="min-h-[44px] w-28 rounded-xl bg-paper px-3 text-ink" style={{ textAlign: 'center', fontFamily: 'Poppins_500Medium' }} />
               </View>
-              <Text variant="label">{n(jobTotal(j))}</Text>
+            ))}
+          </Card>
+        ) : jobs[0] && (laborOpen || jobs[0].labor) ? (
+          <Field label={t('flow.ofLabor')} {...numField(jobs[0].labor, (v) => patch(0, { labor: v }), 'money')} editable={!jobs[0].detailed} />
+        ) : (
+          <Chip label={t('flow.ofLabor')} icon={Plus} onPress={() => setLaborOpen(true)} />
+        )}
+        <PressableScale accessibilityRole="button" onPress={() => setStep('when')} className="min-h-[48px] items-center justify-center">
+          <Text variant="caption" className="text-muted">{t('flow.skip')}</Text>
+        </PressableScale>
+      </>
+    );
+  } else if (step === 'when') {
+    const days = [0, 1, 2].map((i) => ago(i));
+    const picked3 = days.includes(date);
+    footer = <Button title={t('flow.next')} onPress={nextStep} />;
+    body = (
+      <>
+        {ask(t('flow.when'))}
+        <View className="flex-row gap-2">
+          {days.map((d, i) => (
+            <Card key={d} onPress={() => setDate(d)} accessibilityState={{ selected: date === d }} className={`flex-1 items-center gap-0.5 py-3 ${date === d ? 'border-2 border-ink' : ''}`}>
+              <Text variant="title-m">{format(parseISO(d), 'd')}</Text>
+              <Text variant="tag" className="text-muted" numberOfLines={1}>{i === 0 ? t('add.today') : i === 1 ? t('add.yesterday') : format(parseISO(d), 'EEEE', { locale })}</Text>
             </Card>
           ))}
-          <Button title={t('add.another')} variant="soft" icon={<Plus size={18} color={c.ink} />} onPress={() => { setQ(''); setStep('find'); }} />
-          {reasonField}
-          {error ? <Text variant="caption" className="text-danger">{error}</Text> : null}
-        </ScrollView>
-        <FooterBar inset={false}>{total$}<Button title={t('add.saveVisit')} loading={busy} onPress={() => once(submit)} /></FooterBar>
-      </SafeAreaView>
+          <Card onPress={chooseDate} accessibilityState={{ selected: !picked3 }} className={`flex-1 items-center gap-0.5 py-3 ${!picked3 ? 'border-2 border-ink' : ''}`}>
+            <CalendarDays size={22} color={c.ink} />
+            <Text variant="tag" className="text-muted" numberOfLines={1}>{picked3 ? t('add.other') : format(parseISO(date), 'd MMM', { locale })}</Text>
+          </Card>
+        </View>
+        <View className="gap-1 rounded-tile bg-panel px-5 py-4">
+          <Text variant="caption" className="text-onpanel opacity-70">{t('flow.odometerThen')}</Text>
+          <View className="flex-row items-center gap-2" style={{ direction: 'ltr' }}>
+            <TextInput {...numField(km, setKm)} accessibilityLabel={`${t('add.odometer')} (${unit})`} className="flex-1 text-onpanel" style={{ fontSize: 40, fontFamily: 'Poppins_300Light', color: c.onpanel }} />
+            <Text variant="body" className="text-onpanel">{unit}</Text>
+            <Pencil size={16} color={c.onpanel} />
+          </View>
+          <Text variant="tag" className="text-onpanel opacity-70">{t('flow.tapToChange')}</Text>
+        </View>
+      </>
     );
-
-  if (!job) return null;
-  // ═════ DETAILS ═════
-  if (step === 'details') {
-    const suggested = (nameOfJob(job.jobTypeId ?? null)?.suggested_items ?? []).map((id) => catParts.find((x) => x.id === id)).filter(Boolean) as CatalogPart[];
-    return (
-      <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-        <PageHeader title={jobName(job)} sub={t('add.details')} onBack={back} />
-        <KeyboardAvoidingView className="flex-1" behavior="padding">
-        <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
-          <Field label={t('services.labor')} {...numField(job.detailed ? job.labor : '', (v) => patch({ detailed: true, labor: v, partsAmt: job.detailed ? job.partsAmt : job.cost }), 'money')} />
-          <Field label={t('services.parts')} {...numField(job.partsAmt, (v) => patch({ detailed: true, partsAmt: v }), 'money')} />
-          <Field label={t('services.consumables')} {...numField(job.consumables, (v) => patch({ detailed: true, consumables: v }), 'money')} />
-          {suggested.length ? (
-            <View className="gap-2">
-              <Text variant="caption" className="px-1 text-muted">{t('add.suggested')}</Text>
-              <View className="flex-row flex-wrap gap-2">
-                {suggested.map((s) => {
-                  const on = job.chosen.some((x) => x.id === s.id);
-                  return <Chip key={s.id} label={bilingual(s, arabic)} selected={on} onPress={() => patch({ detailed: true, chosen: on ? job.chosen.filter((x) => x.id !== s.id) : [...job.chosen, { id: s.id, name_en: s.name_en, name_ar: s.name_ar }] })} />;
-                })}
-              </View>
+  } else if (step === 'who') {
+    // The specialist as tags: the jobs' own, the ones used lately, me, the dealer; "+ غيرهم" opens the full list. Picking one sets it for every job.
+    const lately = visits.flatMap((v) => v.jobs.map((j) => j.specialist_key));
+    const whoOptions = [...new Set([...jobs.map((j) => j.specialist), ...lately.slice(0, 6), 'self_diy', 'dealer_authorized_service_center'])].filter((k) => k !== 'other' || jobs.some((j) => j.specialist === k)).slice(0, 5);
+    const seen = new Map<string, string>(); // this car's workshops, most recent first, with their last visit
+    visits.forEach((v) => { const w = v.workshop_name?.trim(); if (w && !seen.has(w)) seen.set(w, v.visit_date); });
+    const places = [...seen].slice(0, 4);
+    const known = places.some(([w]) => w === workshop.trim());
+    footer = <Button title={t('flow.reviewBtn')} onPress={nextStep} />;
+    body = (
+      <>
+        {ask(t('flow.who'))}
+        <View className="flex-row flex-wrap gap-2">
+          {whoOptions.map((k) => <Chip key={k} label={specialistName(k)} selected={jobs.length > 0 && jobs.every((j) => j.specialist === k)} onPress={() => setWho(k)} />)}
+          <Chip label={t('add.more')} icon={Plus} onPress={choosePerson} />
+        </View>
+        {places.map(([w, d]) => (
+          <Card key={w} onPress={() => { setWorkshop(w); setNewPlace(false); }} accessibilityState={{ selected: workshop.trim() === w }} className={`flex-row items-center gap-3 px-4 py-3 ${workshop.trim() === w ? 'border-2 border-ink' : ''}`}>
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-paper"><Text variant="label">{w.slice(0, 1)}</Text></View>
+            <View className="flex-1">
+              <Text variant="label" numberOfLines={1}>{w}</Text>
+              <Text variant="caption" className="text-muted">{t('flow.lastTime', { date: format(parseISO(d), 'd MMM yyyy', { locale }) })}</Text>
             </View>
-          ) : null}
-          <Field label={t('add.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={30} error={phone.length >= 30 ? t('add.phoneMax', { n: 30 }) : undefined} />
-          <Field label={t('add.notes')} value={notes} onChangeText={setNotes} multiline maxLength={2000} />
-          <Chip icon={Camera} label={photoUri ? t('add.receiptDone') : t('add.receipt')} selected={!!photoUri} onPress={async () => { const u = await pickPhoto(); if (u) setPhotoUri(u); }} />
-          {reasonField}
-          {error ? <Text variant="caption" className="text-danger">{error}</Text> : null}
-        </ScrollView>
-        <FooterBar inset={false}>
-          {total$}
-          <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : once(submit))} />
-        </FooterBar>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+          </Card>
+        ))}
+        {newPlace || (workshop && !known) ? (
+          <Field label={t('add.workshop')} value={workshop} onChangeText={setWorkshop} maxLength={200} autoFocus={newPlace} />
+        ) : (
+          <Chip label={t('flow.newPlace')} icon={Plus} onPress={() => { setWorkshop(''); setNewPlace(true); }} />
+        )}
+        {more ? (
+          <>
+            <Field label={t('add.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={30} error={phone.length >= 30 ? t('add.phoneMax', { n: 30 }) : undefined} {...noAutofill} />
+            <Field label={t('add.notes')} value={notes} onChangeText={setNotes} multiline maxLength={2000} />
+            <Chip icon={Camera} label={photoUri ? t('add.receiptDone') : t('add.receipt')} selected={!!photoUri} onPress={async () => { const u = await pickPhoto(); if (u) setPhotoUri(u); }} />
+            {jobs.map((job, i) => {
+              const suggested = (nameOfJob(job.jobTypeId ?? null)?.suggested_items ?? []).map((id) => partById.get(id)).filter(Boolean) as CatalogPart[];
+              return (
+                <Card key={job.key} className="gap-3 p-3.5">
+                  <Text variant="label" numberOfLines={1}>{jobName(job)}</Text>
+                  <Field label={t('services.labor')} {...numField(job.detailed ? job.labor : '', (v) => patch(i, { detailed: true, labor: v, partsAmt: job.detailed ? job.partsAmt : job.cost }), 'money')} />
+                  <Field label={t('services.parts')} {...numField(job.partsAmt, (v) => patch(i, { detailed: true, partsAmt: v }), 'money')} />
+                  <Field label={t('services.consumables')} {...numField(job.consumables, (v) => patch(i, { detailed: true, consumables: v }), 'money')} />
+                  {suggested.length ? (
+                    <View className="gap-2">
+                      <Text variant="caption" className="px-1 text-muted">{t('add.suggested')}</Text>
+                      <View className="flex-row flex-wrap gap-2">
+                        {suggested.map((s) => {
+                          const on = job.chosen.some((x) => x.id === s.id);
+                          return <Chip key={s.id} label={bilingual(s, arabic)} selected={on} onPress={() => patch(i, { detailed: true, chosen: on ? job.chosen.filter((x) => x.id !== s.id) : [...job.chosen, { id: s.id, name_en: s.name_en, name_ar: s.name_ar }] })} />;
+                        })}
+                      </View>
+                    </View>
+                  ) : null}
+                </Card>
+              );
+            })}
+          </>
+        ) : (
+          <Chip label={t('flow.more')} icon={Plus} onPress={() => setMore(true)} />
+        )}
+      </>
+    );
+  } else {
+    title = t('flow.reviewTitle');
+    const art = (j: DraftJob) => {
+      const sid = j.jobTypeId ? nameOfJob(j.jobTypeId)?.system_id : partById.get(partOf(j) ?? '')?.system_id;
+      return { art: j.jobTypeId || partOf(j) ? systemArt(sid) : systemArt(-1), sub: sid != null ? bilingual(sysById.get(sid) ?? { name_en: '', name_ar: '' }, arabic) : undefined };
+    };
+    footer = (
+      <>
+        {reasonMode ? (
+          <>
+            <Field label={t('capture.quick.why')} value={reason} onChangeText={setReason} multiline />
+            <Text variant="caption" className="text-muted">{t('capture.quick.originalStays')}</Text>
+          </>
+        ) : null}
+        {error ? <Text variant="caption" className="text-danger">{error}</Text> : null}
+        <Button title={t('add.save')} loading={busy} disabled={!jobs.length} onPress={() => once(submit)} />
+      </>
+    );
+    body = (
+      <Receipt
+        title={workshop.trim() || (jobs[0] ? jobName(jobs[0]) : '')}
+        subtitle={jobs[0] ? specialistName(jobs[0].specialist) : undefined}
+        refNo={car ? vehicleName(car) : undefined}
+        meta={[
+          { label: t('add.date'), value: format(parseISO(date), 'd MMMM yyyy', { locale }) },
+          ...(km.trim() ? [{ label: t('add.odometer'), value: `${shown(km)} ${unit}`, ltr: true }] : []),
+        ]}
+        lines={jobs.map((j, i) => ({ key: j.key, name: jobName(j), amount: jobTotal(j), ...art(j), onPress: () => setLine(i) }))}
+        onAdd={() => { setQ(''); setStep('what'); }}
+        total={total}
+      />
     );
   }
 
-  // ═════ QUICK FORM ═════
-  // The specialist as tags: the job's own, the ones used lately, me, the dealer; "+ غيرهم" opens the full list.
-  const lately = visits.flatMap((v) => v.jobs.map((j) => j.specialist_key));
-  // One "other" only: "+ غيرهم" (#75); the "other" tag shows only when it is this job's choice.
-  const whoOptions = [...new Set([job.specialist, ...lately.slice(0, 6), 'self_diy', 'dealer_authorized_service_center'])].filter((k) => k !== 'other' || k === job.specialist).slice(0, 5);
-  const isToday = date === today();
-  const isYesterday = date === format(addDays(new Date(), -1), 'yyyy-MM-dd');
+  const number = NUMBER[step];
+  const open = line != null ? jobs[line] : undefined;
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-      <PageHeader title={jobName(job)} sub={specialistName(job.specialist)} onBack={back} />
-      {/* Keeps حفظ above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
+      <PageHeader title={title} onBack={back} />
+      {/* Keeps the footer above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
       <KeyboardAvoidingView className="flex-1" behavior="padding">
-      <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
-        <Field label={t('add.cost')} {...numField(job.cost, (v) => patch({ cost: v, detailed: false }), 'money')} value={shown(job.detailed ? String(jobTotal(job) || '') : job.cost)} editable={!job.detailed} />
-        <Field label={t('add.labor')} {...numField(job.labor, (v) => patch({ labor: v }), 'money')} editable={!job.detailed} />
-        {!job.detailed && num(job.labor) > num(job.cost) ? <Text variant="caption" className="px-1 text-muted">{t('add.laborAbove', { n: n(num(job.labor)) })}</Text> : null}
-        <Card className="gap-2.5 p-3.5">
-          <Text variant="caption" className="text-muted">{t('add.when')}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            <Chip label={t('add.today')} selected={isToday} onPress={() => setDate(today())} />
-            <Chip label={t('add.yesterday')} selected={isYesterday} onPress={() => setDate(format(addDays(new Date(), -1), 'yyyy-MM-dd'))} />
-            <Chip label={isToday || isYesterday ? t('add.other') : format(parseISO(date), 'd MMM yyyy', { locale })} selected={!isToday && !isYesterday} onPress={chooseDate} />
+        {number ? (
+          <View className="gap-1.5 px-6 pb-1">
+            <Progress value={number / 4} />
+            <Text variant="tag" className="text-muted">{t('flow.stepOf', { n: number })}</Text>
           </View>
-        </Card>
-        <Card className="gap-2.5 p-3.5">
-          <Text variant="caption" className="text-muted">{t('add.who')}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {whoOptions.map((k) => <Chip key={k} label={specialistName(k)} selected={job.specialist === k} onPress={() => patch({ specialist: k })} />)}
-            <Chip label={t('add.more')} icon={Plus} onPress={choosePerson} />
-          </View>
-        </Card>
-        <Field label={`${t('add.odometer')} (${unit})`} {...numField(km, setKm)} />
-        <Field label={t('add.workshop')} value={workshop} onChangeText={setWorkshop} maxLength={200} />
-        <View className="flex-row flex-wrap gap-2 pt-1">
-          <Chip label={t('add.details')} onPress={() => setStep('details')} />
-          <Chip label={t('add.another')} icon={Plus} onPress={() => { setQ(''); setStep('find'); }} />
-          {jobs.length > 1 ? <Chip label={t('add.remove')} onPress={() => { setJobs((js) => js.filter((_, i) => i !== at)); setAt(0); setStep(jobs.length > 2 ? 'summary' : 'find'); }} /> : null}
-        </View>
-        {reasonField}
-        {error ? <Text variant="caption" className="text-danger">{error}</Text> : null}
-      </ScrollView>
-      <FooterBar inset={false}>
-        <Button title={jobs.length > 1 ? t('add.review') : t('add.save')} loading={busy} onPress={() => (jobs.length > 1 ? setStep('summary') : once(submit))} />
-      </FooterBar>
+        ) : null}
+        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">{body}</ScrollView>
+        {footer ? <FooterBar inset={false}>{footer}</FooterBar> : null}
       </KeyboardAvoidingView>
+      <BottomSheet open={!!open} onClose={() => setLine(null)}>
+        {open && line != null ? (
+          <>
+            <Text variant="heading" numberOfLines={2}>{jobName(open)}</Text>
+            <Field label={t('flow.amount')} {...numField(open.cost, (v) => patch(line, { cost: v, detailed: false }), 'money')} value={shown(open.detailed ? String(jobTotal(open) || '') : open.cost)} editable={!open.detailed} />
+            <Field label={t('flow.ofLabor')} {...numField(open.labor, (v) => patch(line, { labor: v }), 'money')} editable={!open.detailed} />
+            {!open.detailed && num(open.labor) > num(open.cost) ? <Text variant="caption" className="px-1 text-muted">{t('add.laborAbove', { n: n(num(open.labor)) })}</Text> : null}
+            <View className="flex-row gap-3">
+              <Button className="flex-1" title={t('flow.removeLine')} variant="soft" onPress={() => { const left = jobs.length - 1; setJobs((js) => js.filter((_, i) => i !== line)); setLine(null); setLump(''); if (!left) setStep('what'); }} />
+              <Button className="flex-1" title={t('flow.done')} onPress={() => setLine(null)} />
+            </View>
+          </>
+        ) : null}
+      </BottomSheet>
     </SafeAreaView>
   );
 }
