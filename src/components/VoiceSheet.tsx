@@ -24,8 +24,8 @@ export function SheetBody({ children, gap = 16 }: { children: ReactNode; gap?: n
 /** A quiet text-only action under the main button. */
 export function TextLink({ title, onPress }: { title: string; onPress: () => void }) {
   return (
-    <PressableScale accessibilityRole="button" onPress={onPress} scale={0.98} className="min-h-11 items-center justify-center">
-      <Text variant="caption" className="text-muted">{title}</Text>
+    <PressableScale accessibilityRole="button" onPress={onPress} scale={0.98} className="min-h-[48px] items-center justify-center">
+      <Text variant="caption" className="text-ink">{title}</Text>
     </PressableScale>
   );
 }

@@ -318,7 +318,7 @@ export default function AddRecordScreen() {
               {group(t('add.common'), common)}
             </>
           )}
-          <PressableScale accessibilityRole="button" onPress={browse} className="flex-row items-center gap-2 self-start px-1 py-2">
+          <PressableScale accessibilityRole="button" onPress={browse} className="min-h-[48px] flex-row items-center gap-2 self-start px-1 py-2">
             <ListTree size={16} color={c.muted} /><Text variant="caption" className="text-ink">{t('services.browse')}</Text>
           </PressableScale>
           <PressableScale accessibilityRole="button" onPress={() => router.replace('/capture')} className="flex-row items-center gap-2 self-start px-1 py-2">

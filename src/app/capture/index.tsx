@@ -285,7 +285,7 @@ function CaptureSheet() {
         {error ? <Note tone="warning" text={error} /> : null}
         {saveButton}
         {expenseId && filled ? (
-          <Pressable accessibilityRole="button" onPress={remove} className="h-11 items-center justify-center">
+          <Pressable accessibilityRole="button" onPress={remove} className="h-[48px] items-center justify-center">
             <Text variant="label" className="text-danger">{t('capture.quick.delete')}</Text>
           </Pressable>
         ) : null}

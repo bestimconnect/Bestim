@@ -74,8 +74,8 @@ export default function DeleteAccount() {
         <PressableScale accessibilityRole="button" accessibilityState={{ disabled: !match || busy }} disabled={busy || !match} onPress={run} className={`h-[54px] items-center justify-center rounded-full bg-danger ${match ? '' : 'opacity-40'}`}>
           {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text variant="label" className="text-[#FFFFFF]" numberOfLines={1}>{t('feedback.deleteAccount.confirm')}</Text>}
         </PressableScale>
-        <PressableScale accessibilityRole="button" onPress={router.back} className="min-h-11 items-center justify-center">
-          <Text variant="caption" className="text-muted" style={{ fontSize: 13.5 }}>{t('feedback.deleteAccount.keep')}</Text>
+        <PressableScale accessibilityRole="button" onPress={router.back} className="min-h-[48px] items-center justify-center">
+          <Text variant="caption" className="text-ink" style={{ fontSize: 13.5 }}>{t('feedback.deleteAccount.keep')}</Text>
         </PressableScale>
       </View>
     </SafeAreaView>

@@ -83,7 +83,7 @@ export default function PartSearchScreen() {
         {q.trim() && hits && !busy && hits.length === 0 ? (
           <View className="flex-row items-center gap-2 px-1"><Search size={16} color="#8A948F" /><Text variant="caption" className="text-muted">{t('services.noResult')}</Text></View>
         ) : null}
-        <PressableScale accessibilityRole="button" onPress={() => router.push('/part-browse')} className="flex-row items-center gap-2 self-start px-1 py-3">
+        <PressableScale accessibilityRole="button" onPress={() => router.push('/part-browse')} className="min-h-[48px] flex-row items-center gap-2 self-start px-1 py-3">
           <ListTree size={16} color="#8A948F" />
           <Text variant="caption" className="text-ink">{t('services.browse')}</Text>
         </PressableScale>

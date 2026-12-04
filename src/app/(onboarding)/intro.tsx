@@ -201,8 +201,8 @@ export default function IntroScreen() {
       </GestureDetector>
       {/* Stays still while the slides move; only the button label cross-fades. */}
       <Animated.View className="absolute" style={[{ top: top + 6, end: 14 }, chrome]}>
-        <PressableScale accessibilityRole="button" onPress={open} className="min-h-11 justify-center px-2.5">
-          <Text className="!text-[15px]" style={{ color: c.muted }}>{t('onboarding.skip')}</Text>
+        <PressableScale accessibilityRole="button" onPress={open} className="min-h-[48px] justify-center px-2.5">
+          <Text className="!text-[15px]" style={{ color: c.ink }}>{t('onboarding.skip')}</Text>
         </PressableScale>
       </Animated.View>
       <Animated.View className="absolute inset-x-6 items-center" style={[{ bottom: safe }, chrome]}>
@@ -222,8 +222,8 @@ export default function IntroScreen() {
             <Text variant="label" className="!text-[16px]" style={{ color: c.onbtn }}>{t('onboarding.start')}</Text>
           </Animated.View>
         </PressableScale>
-        <PressableScale accessibilityRole="button" onPress={open} className="mt-1 min-h-11 justify-center px-3">
-          <Text className="!text-[15px]" style={{ color: c.muted }}>{t('onboarding.welcome.have')}</Text>
+        <PressableScale accessibilityRole="button" onPress={open} className="mt-1 min-h-[48px] justify-center px-3">
+          <Text className="!text-[15px]" style={{ color: c.ink }}>{t('onboarding.welcome.have')}</Text>
         </PressableScale>
       </Animated.View>
     </View>

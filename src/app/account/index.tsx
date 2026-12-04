@@ -89,7 +89,7 @@ export default function AccountScreen() {
         <PressableScale accessibilityRole="button" onPress={confirmSignOut} className="h-[50px] items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
           <Text variant="label" style={{ fontSize: 14 }}>{t('account.signOut')}</Text>
         </PressableScale>
-        <PressableScale accessibilityRole="button" onPress={() => router.push('/delete-account')} className="min-h-11 items-center justify-center">
+        <PressableScale accessibilityRole="button" onPress={() => router.push('/delete-account')} className="min-h-[48px] items-center justify-center">
           <Text variant="caption" className="text-danger" style={{ fontSize: 13 }}>{t('account.deleteAccount')}</Text>
         </PressableScale>
       </ScrollView>

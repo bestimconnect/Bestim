@@ -122,7 +122,7 @@ export function StrengthBar({ password }: { password: string }) {
 export function CheckRow({ checked, onToggle, children }: { checked: boolean; onToggle: () => void; children: ReactNode }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onToggle} className="mt-3.5 min-h-11 flex-row items-center gap-2.5">
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onToggle} className="mt-3.5 min-h-[48px] flex-row items-center gap-2.5">
       <View className="h-5 w-5 items-center justify-center rounded-[7px]" style={{ borderWidth: 1.6, borderColor: checked ? c.ink : c.muted, backgroundColor: checked ? c.ink : 'transparent' }}>
         {checked ? <Check size={12} color={c.paper} strokeWidth={3} /> : null}
       </View>
@@ -134,8 +134,8 @@ export function CheckRow({ checked, onToggle, children }: { checked: boolean; on
 /** The quiet text link under the main button ("I already have an account"). */
 export function TextLink({ title, onPress, underline }: { title: string; onPress: () => void; underline?: boolean }) {
   return (
-    <Pressable accessibilityRole="link" onPress={onPress} className="min-h-11 items-center justify-center p-1">
-      <Text className="text-muted" style={{ fontSize: 13.5, textDecorationLine: underline ? 'underline' : 'none' }}>{title}</Text>
+    <Pressable accessibilityRole="link" onPress={onPress} className="min-h-[48px] items-center justify-center p-1">
+      <Text className="text-ink" style={{ fontSize: 13.5, textDecorationLine: underline ? 'underline' : 'none' }}>{title}</Text>
     </Pressable>
   );
 }

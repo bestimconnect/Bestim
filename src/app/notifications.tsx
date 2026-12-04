@@ -64,7 +64,7 @@ export default function NotificationsScreen() {
               <View className="min-h-[28px] flex-row items-center justify-between px-1">
                 <Text variant="caption" className="text-muted">{t(g.key === 'new' ? 'inbox.new' : 'inbox.earlier')}</Text>
                 {g.key === 'new' ? (
-                  <PressableScale accessibilityRole="button" onPress={markAllRead} className="min-h-[44px] justify-center">
+                  <PressableScale accessibilityRole="button" onPress={markAllRead} className="min-h-[48px] justify-center">
                     <Text variant="caption" className="text-ink">{t('inbox.markAll')}</Text>
                   </PressableScale>
                 ) : null}

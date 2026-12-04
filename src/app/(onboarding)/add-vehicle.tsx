@@ -283,8 +283,8 @@ export default function AddVehicleInfoScreen() {
               <View className="mt-3.5">
                 <Button title={t('onboarding.addVehicle.odo.done')} disabled={!vinOk(draft.vin)} loading={save.isPending} onPress={() => done(reading > 0 ? reading : null)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
               </View>
-              <PressableScale accessibilityRole="button" onPress={() => done(null)} className="mt-2.5 min-h-11 items-center justify-center">
-                <Text className="!text-[13.5px] text-muted">{t('onboarding.addVehicle.odo.skip')}</Text>
+              <PressableScale accessibilityRole="button" onPress={() => done(null)} className="mt-2.5 min-h-[48px] items-center justify-center">
+                <Text className="!text-[13.5px] text-ink">{t('onboarding.addVehicle.odo.skip')}</Text>
               </PressableScale>
             </>
           )}

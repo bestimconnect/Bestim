@@ -56,7 +56,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
     <View className="flex-1 bg-paper">
       <View className="flex-row items-center justify-between px-6" style={{ paddingTop: insets.top + 8 }}>
         {first ? (
-          <PressableScale accessibilityRole="button" onPress={done} className="h-11 items-center justify-center rounded-full bg-white px-4" style={{ boxShadow: shadows.ring }}>
+          <PressableScale accessibilityRole="button" onPress={done} hitSlop={5} className="h-11 items-center justify-center rounded-full bg-white px-4" style={{ boxShadow: shadows.ring }}>
             <Text variant="caption" className="text-ink">{t('plans.welcome.skip')}</Text>
           </PressableScale>
         ) : close}

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Card, IconCircle, PressableScale, Text } from '@/components/ui';
+import { Button, Card, Grabber, IconCircle, PressableScale, Text } from '@/components/ui';
 import { useSheet, type SheetAction } from '@/lib/sheet';
 import { useColors } from '@/lib/theme';
 
@@ -25,7 +25,8 @@ export default function Sheet() {
   // because lib/sheet.ts (the SheetAction type) is shared with the confirm sheets.
   if (title === t('account.photo.title') && !body) {
     return (
-      <View className="gap-2.5 rounded-t-screen bg-sheet px-6 pt-6" style={{ paddingBottom: bottom + 16 }}>
+      <View className="gap-2.5 rounded-t-screen bg-sheet px-6 pt-3" style={{ paddingBottom: bottom + 16 }}>
+        <Grabber />
         <Text variant="heading" className="pb-1">{title}</Text>
         {choices.map((a, i) => {
           const bad = a.style === 'destructive';
@@ -37,8 +38,8 @@ export default function Sheet() {
           );
         })}
         {cancel ? (
-          <PressableScale accessibilityRole="button" onPress={() => run(cancel)} className="min-h-11 items-center justify-center">
-            <Text className="text-muted" style={{ fontSize: 14 }}>{cancel.text}</Text>
+          <PressableScale accessibilityRole="button" onPress={() => run(cancel)} className="min-h-[48px] items-center justify-center">
+            <Text className="text-ink" style={{ fontSize: 14 }}>{cancel.text}</Text>
           </PressableScale>
         ) : null}
       </View>

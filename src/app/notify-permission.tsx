@@ -55,8 +55,8 @@ export default function NotifyPermission() {
       </View>
       <FooterBar inset={false}>
         <Button title={t('feedback.notify.enable')} onPress={enable} />
-        <PressableScale accessibilityRole="button" onPress={next} className="min-h-11 items-center justify-center">
-          <Text className="!text-[14px] text-muted">{t('feedback.notify.later')}</Text>
+        <PressableScale accessibilityRole="button" onPress={next} className="min-h-[48px] items-center justify-center">
+          <Text className="!text-[14px] text-ink">{t('feedback.notify.later')}</Text>
         </PressableScale>
       </FooterBar>
     </SafeAreaView>

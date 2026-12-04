@@ -89,7 +89,7 @@ export default function LoginScreen() {
           )}
         />
       </View>
-      <Pressable accessibilityRole="link" onPress={() => router.push('/forgot-password')} className="mt-3.5 min-h-11 justify-center self-start">
+      <Pressable accessibilityRole="link" onPress={() => router.push('/forgot-password')} className="mt-3.5 min-h-[48px] justify-center self-start">
         <Text style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{t('auth.login.forgotPassword')}</Text>
       </Pressable>
 
