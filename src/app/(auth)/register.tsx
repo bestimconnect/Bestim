@@ -83,7 +83,6 @@ export default function RegisterScreen() {
     <AuthScreen
       footer={
         <>
-          <Button title={t('auth.v2.create')} loading={loading} disabled={!agreed} onPress={handleSubmit(onSubmit)} />
           <TextLink title={t('auth.v2.have')} onPress={() => router.replace('/login')} />
         </>
       }>
@@ -137,6 +136,8 @@ export default function RegisterScreen() {
           />
         </Text>
       </CheckRow>
+      {/* Q104: the email form and its button first, then "أو", then Google last. */}
+      <Button title={t('auth.v2.create')} loading={loading} disabled={!agreed} onPress={handleSubmit(onSubmit)} className="mt-2" />
 
       {google || apple ? (
         <View>

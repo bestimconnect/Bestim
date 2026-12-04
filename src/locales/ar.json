@@ -93,7 +93,7 @@
       "heading": "نتعرّف؟"
     },
     "common": {
-      "or": "أو بالبريد الإلكتروني",
+      "or": "أو",
       "googleContinue": "كمّل بـ Google",
       "appleContinue": "كمّل بـ Apple",
       "errors": {
@@ -103,7 +103,9 @@
         "fullNameRequired": "اكتب اسمك",
         "passwordMismatch": "كلمتين المرور مش زي بعض"
       },
-      "backToLogin": "ارجع للدخول"
+      "backToLogin": "ارجع للدخول",
+      "showPassword": "اظهر كلمة المرور",
+      "hidePassword": "اخفي كلمة المرور"
     },
     "v2": {
       "signTitle": "أهلاً بيك",
@@ -121,7 +123,7 @@
       "good": "جيدة",
       "strong": "قوية",
       "rule": "8 حروف على الأقل، فيها رقم",
-      "create": "إنشاء الحساب",
+      "create": "اعمل حسابي",
       "have": "عندي حساب بالفعل",
       "exists": "عندك حساب بالبريد ده بالفعل. سجّل دخول، ولو نسيت كلمة المرور غيّرها.",
       "verifyTitle": "افتح بريدك",

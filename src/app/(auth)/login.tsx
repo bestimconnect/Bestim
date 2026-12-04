@@ -63,11 +63,10 @@ export default function LoginScreen() {
       back={false}
       footer={
         <>
-          <Button title={t('auth.v2.signIn')} loading={loading} onPress={handleSubmit(onSubmit)} />
           <TextLink title={`${t('auth.login.noAccount')} ${t('auth.login.createAccount')}`} onPress={() => router.replace('/register')} />
         </>
       }>
-      <AuthTitle title={t('auth.v2.signTitle')} sub={t('auth.v2.signSub')} />
+      <AuthTitle title={t('auth.v2.signTitle')} sub={t('splash.promise')} />
 
       {notice === 'passwordUpdated' ? <AuthBanner ok text={t('auth.login.passwordUpdated')} /> : null}
       {notice === 'linkExpired' ? <AuthBanner text={t('auth.login.linkExpired')} /> : null}
@@ -92,6 +91,8 @@ export default function LoginScreen() {
       <Pressable accessibilityRole="link" onPress={() => router.push('/forgot-password')} className="mt-3.5 min-h-[48px] justify-center self-start">
         <Text style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{t('auth.login.forgotPassword')}</Text>
       </Pressable>
+      {/* Q104: the email form and its button first, then "أو", then Google last. */}
+      <Button title={t('auth.v2.signIn')} loading={loading} onPress={handleSubmit(onSubmit)} className="mt-2" />
 
       {google || apple ? (
         <View>

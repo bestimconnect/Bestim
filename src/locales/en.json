@@ -93,7 +93,7 @@
       "heading": "Let's get to know you"
     },
     "common": {
-      "or": "or use email",
+      "or": "or",
       "googleContinue": "Continue with Google",
       "appleContinue": "Continue with Apple",
       "errors": {
@@ -103,7 +103,9 @@
         "fullNameRequired": "Enter your full name",
         "passwordMismatch": "Passwords do not match"
       },
-      "backToLogin": "Back to sign in"
+      "backToLogin": "Back to sign in",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "v2": {
       "signTitle": "Welcome back",
