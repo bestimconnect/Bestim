@@ -47,7 +47,7 @@ export function Button({ title, variant = 'primary', size = 'md', loading, icon,
       ) : (
         <>
           {icon}
-          <Text variant="label" className={`shrink ${off ? 'text-muted' : s.text}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</Text>
+          <Text variant="label" className={`shrink ${off ? 'text-muted' : s.text}`} numberOfLines={1} adjustsFontSizeToFit={title.length > 18} minimumFontScale={0.8}>{title}</Text>
         </>
       )}
     </PressableScale>
