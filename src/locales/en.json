@@ -114,7 +114,6 @@
     },
     "v2": {
       "signTitle": "Welcome back",
-      "signSub": "Sign in to your account",
       "wrongBanner": "Wrong email or password. Try again.",
       "wrongField": "That password is not right",
       "signIn": "Sign in",
@@ -493,9 +492,7 @@
       "label": "Chassis number (VIN)",
       "hint": "17 characters",
       "error": "It has 17 letters and digits"
-    },
-    "deleteShort": "Delete",
-    "editShort": "Edit"
+    }
   },
   "pick": {
     "search": "Search",
@@ -599,7 +596,6 @@
     "viewLogs": "All logs"
   },
   "capture": {
-    "newRecord": "New record",
     "voice": {
       "header": "Log by voice",
       "listening": "Listening...",
@@ -678,7 +674,6 @@
       "say": "Say it",
       "mostUsed": "Most used",
       "more": "More",
-      "moreDetails": "More details",
       "today": "Today",
       "yesterday": "Yesterday",
       "other": "Other day",
@@ -1312,7 +1307,6 @@
   },
   "toast": {
     "vehicleDeleted": "Car deleted. Bring it back from Recently deleted within 30 days",
-    "accountDeleted": "Your account was deleted",
     "photoOffline": "Photos need a connection."
   },
   "errors": {
