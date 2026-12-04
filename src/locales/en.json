@@ -1165,7 +1165,10 @@
     "workshop": "Workshop",
     "self": "Self-logged",
     "share": "Share with buyer",
-    "empty": "Add records to build the passport."
+    "empty": "Add records to build the passport.",
+    "start": "Start its history",
+    "lastReading": "Last reading",
+    "pdf": "Export PDF"
   },
   "share": {
     "header": "Share car history",
