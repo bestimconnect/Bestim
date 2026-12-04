@@ -5,13 +5,13 @@ import { useSettings } from '@/stores/settingsStore';
 import type { Tables } from '@/types/database';
 
 import i18n from './i18n';
-import { latestPerType, partStatus, type PartStatus, type Unit } from './parts';
+import { buildParts, type CarPart, type TrackedRow } from './parts';
 import { useSession } from './session';
 import { supabase } from './supabase';
 
 // Shared query hooks (several screens read the same data). Keys: ['vehicles'], ['logs', vehicleId],
-// ['log', id], ['service_types'], ['record_categories'], ['snoozes', vehicleId], ['expenses', 'all']. After a write, invalidate
-// ['vehicles'], ['logs'] and ['expenses'] (a log's cost becomes an expense via a DB trigger).
+// ['parts', userId, vehicleId], ['visits', userId, vehicleId], ['service_types'], ['record_categories'], ['expenses', 'all']. After a write, invalidate
+// through refreshRecords (src/lib/removeRecord.ts).
 
 type Names = { name_en: string; name_ar: string };
 /** The linked catalog model and brand names; null for a car typed by hand. */
@@ -22,7 +22,7 @@ export type RecordCategory = Tables<'record_categories'>;
 /** A service with its subcategory and category; both null for a retired service (old logs still resolve it, pickers skip it). */
 export type Service = ServiceType & { subcategory: RecordCategory | null; parentCategory: RecordCategory | null }; // (`category` is an old text column of service_types)
 export type Log = Tables<'maintenance_logs'> & { service_types: ServiceType | null };
-export type Part = { serviceType: ServiceType; log: Log; status: PartStatus; snoozedUntil: string | null };
+export type Part = CarPart; // one tracked item with its status (src/lib/parts.ts buildParts)
 export type Expense = Tables<'expenses'> & { vehicles: Pick<Vehicle, 'id' | 'make' | 'model' | 'nickname' | 'car_models'> | null };
 
 /** Select list that joins a vehicle's catalog model and brand names. */
@@ -145,56 +145,6 @@ export function useServiceTypes() {
   return { ...types, data };
 }
 
-/** All logs of a vehicle, newest first, with their service type. */
-export function useVehicleLogs(vehicleId: string | undefined) {
-  return useQuery({
-    queryKey: ['logs', vehicleId],
-    enabled: !!vehicleId,
-    queryFn: async (): Promise<Log[]> => {
-      const { data, error } = await supabase
-        .from('maintenance_logs')
-        .select('*, service_types(*)')
-        .eq('vehicle_id', vehicleId!)
-        .order('service_date', { ascending: false })
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
-}
-
-export function useLog(id: string | undefined) {
-  return useQuery({
-    queryKey: ['log', id],
-    enabled: !!id,
-    queryFn: async (): Promise<Log> => {
-      const { data, error } = await supabase.from('maintenance_logs').select('*, service_types(*)').eq('id', id!).single();
-      if (error) throw error;
-      return data;
-    },
-  });
-}
-
-/** Active snoozes (screen 22 "snooze a week", Q24): reminders rows with status 'dismissed', hidden until due_date. */
-export function useSnoozes(vehicleId: string | undefined) {
-  return useQuery({
-    queryKey: ['snoozes', vehicleId],
-    enabled: !!vehicleId,
-    queryFn: async () => {
-      const today = new Date().toLocaleDateString('en-CA');
-      const { data, error } = await supabase
-        .from('reminders')
-        .select('service_type_id, due_date')
-        .eq('vehicle_id', vehicleId!)
-        .eq('status', 'dismissed')
-        .gt('due_date', today);
-      if (error) throw error;
-      // A plain object, not a Map: query data is persisted as JSON for offline use (src/lib/queryClient.ts).
-      return Object.fromEntries(data.map((r) => [r.service_type_id, r.due_date])) as Record<string, string | null>;
-    },
-  });
-}
-
 /** Odometer readings of a car (a trigger writes one whenever the reading changes), newest first. Under 'vehicles' so a reading change refreshes it. */
 export function useOdometerReadings(vehicleId: string | undefined) {
   return useQuery({
@@ -208,27 +158,60 @@ export function useOdometerReadings(vehicleId: string | undefined) {
   });
 }
 
-/** Tracked parts of a vehicle, most urgent first (decisions Q10). */
-export function useVehicleParts(vehicle: Vehicle | null | undefined) {
-  const logs = useVehicleLogs(vehicle?.id);
-  const snoozes = useSnoozes(vehicle?.id);
-  const parts: Part[] = [];
-  if (vehicle && logs.data)
-    for (const log of latestPerType(logs.data)) {
-      const st = log.service_types;
-      if (!st?.has_reminder) continue;
-      const status = partStatus({
-        odometer: vehicle.current_odometer,
-        unit: vehicle.odometer_unit as Unit,
-        lastReading: log.odometer_reading,
-        lastDate: log.service_date,
-        intervalKm: log.interval_km ?? st.default_interval_km,
-        intervalMonths: log.interval_months ?? st.default_interval_months,
-      });
-      if (status) parts.push({ serviceType: st, log, status, snoozedUntil: snoozes.data?.[st.id] ?? null });
-    }
-  parts.sort((a, b) => a.status.urgency - b.status.urgency);
-  return { ...logs, parts };
+/** A car's tracked_items rows as buildParts reads them (useCarParts; the widgets fetch the other cars with it). */
+export async function fetchTrackedRows(vehicleId: string): Promise<TrackedRow[]> {
+  const { data, error } = await supabase
+    .from('tracked_items')
+    .select(
+      'id, job_type_id, interval_km, interval_months, last_done_km, last_done_date, last_done_visit_id, snoozed_until, job_types(name_en, name_ar, system_id, default_interval_km, default_interval_months, systems(health_weight), service_type_job_map(service_types(name_en, sort, image_ok, image_soon, image_late))), catalog_items(name_en, name_ar, system_id, systems(health_weight))',
+    )
+    .eq('vehicle_id', vehicleId);
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * The car's parts from its tracked items (v2, docs/RECORD-BOOK-V2-DESIGN.md 3.11), most urgent first. The status is computed here, from the car's current reading, so a new reading shows at once and offline.
+ * Key ['parts', userId, vehicleId]: a save or delete refreshes it (refreshRecords, the saveVisit default).
+ */
+export function useCarParts(vehicle: Vehicle | null | undefined) {
+  const userId = useSession()?.user.id;
+  const rows = useQuery({ queryKey: ['parts', userId, vehicle?.id], enabled: !!vehicle, queryFn: () => fetchTrackedRows(vehicle!.id) });
+  return { ...rows, parts: vehicle && rows.data ? buildParts(vehicle, rows.data) : [] };
+}
+
+/** A part page's part: ?trackedId, or ?serviceTypeId from old links (delivered bell rows, the previous build's widgets) through service_type_job_map. */
+export function useCarPart(vehicle: Vehicle | null | undefined, p: { trackedId?: string; serviceTypeId?: string }) {
+  const { parts, isPending } = useCarParts(vehicle);
+  const job = useServiceJobMap().data?.[p.serviceTypeId ?? ''];
+  return { part: parts.find((x) => x.id === p.trackedId || (job && x.jobTypeId === job)), isPending };
+}
+
+/** One visit with its jobs and line items, by id (any of the user's cars; RLS hides deleted ones). */
+export function useVisit(id: string | undefined) {
+  const userId = useSession()?.user.id;
+  return useQuery({
+    queryKey: ['visits', userId, 'one', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('visits').select('*, jobs(*, line_items(*))').eq('id', id!).single();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Old service type id → catalog job id (service_type_job_map): voice output and old links name a service type. Plain object (persisted as JSON). */
+export function useServiceJobMap() {
+  return useQuery({
+    queryKey: ['service-job-map'],
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('service_type_job_map').select('service_type_id, job_type_id');
+      if (error) throw error;
+      return Object.fromEntries(data.map((r) => [r.service_type_id, r.job_type_id])) as Record<string, string>;
+    },
+  });
 }
 
 /** Soon/overdue parts that aren't snoozed: Home "today's priority", 09 overview, 21 "needs attention". */
@@ -266,6 +249,19 @@ export function useExpenses() {
         .select(`*, vehicles(id, make, model, nickname, ${CATALOG_JOIN})`)
         .order('expense_date', { ascending: false })
         .limit(1000);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** One expense by id (null when deleted). */
+export function useExpense(id: string | undefined) {
+  return useQuery({
+    queryKey: ['expenses', 'one', id],
+    enabled: !!id,
+    queryFn: async (): Promise<Expense | null> => {
+      const { data, error } = await supabase.from('expenses').select(`*, vehicles(id, make, model, nickname, ${CATALOG_JOIN})`).eq('id', id!).maybeSingle();
       if (error) throw error;
       return data;
     },

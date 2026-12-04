@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 
+import { afterSheet, shrink } from './photo';
 import { supabase } from './supabase';
 
 export const DENIED = 'camera permission denied';
@@ -31,6 +32,7 @@ export function useAvatarActions(userId: string | undefined, current: string | n
 
   const pick = async (from: 'camera' | 'library') => {
     if (!userId) return false;
+    await afterSheet(); // opened from the photo sheet
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6 };
     if (from === 'camera') {
       const ok = await ImagePicker.requestCameraPermissionsAsync();
@@ -39,7 +41,7 @@ export function useAvatarActions(userId: string | undefined, current: string | n
     const r = await (from === 'camera' ? ImagePicker.launchCameraAsync(opts) : ImagePicker.launchImageLibraryAsync(opts));
     if (r.canceled) return false;
     const path = `${userId}/avatar-${Date.now()}.jpg`;
-    const body = await (await fetch(r.assets[0].uri)).arrayBuffer();
+    const body = await (await fetch(await shrink(r.assets[0], 512))).arrayBuffer();
     const { error } = await supabase.storage.from('avatars').upload(path, body, { contentType: 'image/jpeg' });
     if (error) throw error;
     try {

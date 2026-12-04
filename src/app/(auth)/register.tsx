@@ -33,10 +33,11 @@ export default function RegisterScreen() {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [exists, setExists] = useState(false); // the email already has an account (BUG-022)
   const [agreed, setAgreed] = useState(false); // store rule: an unticked box the user ticks themselves
   const google = useGoogleAvailable();
   const apple = useAppleAvailable();
-  const { control, handleSubmit, formState: { errors } } = useForm<Form>({
+  const { control, handleSubmit, setFocus, formState: { errors } } = useForm<Form>({
     resolver: zodResolver(schema(t)),
     defaultValues: { email: '', password: '', confirmPassword: '' },
   });
@@ -45,14 +46,24 @@ export default function RegisterScreen() {
   const onSubmit = async ({ email, password }: Form) => {
     setLoading(true);
     setError(null);
-    // A guest (anonymous account, decisions Q17) upgrades in place: same user id, so their data stays.
-    const { data } = await supabase.auth.getUser();
-    const { error } = data.user?.is_anonymous
-      ? await supabase.auth.updateUser({ email, password }, { emailRedirectTo: EMAIL_LINK })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: EMAIL_LINK } });
-    setLoading(false);
-    if (error) setError(errorText(error));
-    else router.push({ pathname: '/verify-email', params: { email } });
+    setExists(false);
+    try {
+      // A guest (anonymous account, decisions Q17) upgrades in place: same user id, so their data stays.
+      // A failed check must stop here: signing up instead would leave the guest's data on the old account.
+      const { data, error: userError } = await supabase.auth.getUser();
+      if (userError && userError.name !== 'AuthSessionMissingError') throw userError;
+      const { data: res, error } = data.user?.is_anonymous
+        ? await supabase.auth.updateUser({ email, password }, { emailRedirectTo: EMAIL_LINK })
+        : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: EMAIL_LINK } });
+      // With email confirmation on, a repeated sign-up "succeeds" with no identities and sends nothing.
+      if (error?.code === 'email_exists' || error?.code === 'user_already_exists' || (!error && res.user?.identities?.length === 0)) setExists(true);
+      else if (error) setError(errorText(error));
+      else router.push({ pathname: '/verify-email', params: { email } });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const socialBusy = useRef(false);
@@ -72,27 +83,35 @@ export default function RegisterScreen() {
     <AuthScreen
       footer={
         <>
-          <Button title={t('auth.v2.create')} loading={loading} disabled={!agreed} onPress={handleSubmit(onSubmit)} />
           <TextLink title={t('auth.v2.have')} onPress={() => router.replace('/login')} />
         </>
       }>
       <AuthTitle title={t('auth.v2.createTitle')} sub={t('auth.v2.createSub')} />
       {error ? <AuthBanner text={error} /> : null}
+      {exists ? (
+        <View>
+          <AuthBanner text={t('auth.v2.exists')} />
+          <View className="mt-1 flex-row justify-center gap-4">
+            <TextLink underline title={t('auth.v2.signIn')} onPress={() => router.replace('/login')} />
+            <TextLink underline title={t('auth.login.forgotPassword')} onPress={() => router.push('/forgot-password')} />
+          </View>
+        </View>
+      ) : null}
 
       <View className="mt-[22px] gap-[9px]">
         <Controller
           control={control}
           name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField label={t('auth.v2.email')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField label={t('auth.v2.email')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" ref={ref} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => setFocus('password')} />
           )}
         />
         <View>
           <Controller
             control={control}
             name="password"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <AuthField label={t('auth.v2.password')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.password?.message} secureTextEntry autoComplete="password-new" />
+            render={({ field: { ref, onChange, onBlur, value } }) => (
+              <AuthField label={t('auth.v2.password')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.password?.message} secureTextEntry autoComplete="password-new" ref={ref} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => setFocus('confirmPassword')} />
             )}
           />
           <StrengthBar password={password} />
@@ -100,8 +119,8 @@ export default function RegisterScreen() {
         <Controller
           control={control}
           name="confirmPassword"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField className="mt-1.5" label={t('auth.v2.password2')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.confirmPassword?.message} secureTextEntry autoComplete="password-new" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField className="mt-1.5" label={t('auth.v2.password2')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.confirmPassword?.message} secureTextEntry autoComplete="password-new" ref={ref} returnKeyType="go" onSubmitEditing={agreed ? handleSubmit(onSubmit) : undefined} />
           )}
         />
       </View>
@@ -117,6 +136,8 @@ export default function RegisterScreen() {
           />
         </Text>
       </CheckRow>
+      {/* Q104: the email form and its button first, then "أو", then Google last. */}
+      <Button title={t('auth.v2.create')} loading={loading} disabled={!agreed} onPress={handleSubmit(onSubmit)} className="mt-2" />
 
       {google || apple ? (
         <View>

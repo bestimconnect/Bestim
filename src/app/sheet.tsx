@@ -1,10 +1,9 @@
 import { router } from 'expo-router';
 import { Camera, Image as ImageIcon, Trash2, X } from 'lucide-react-native';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Card, IconCircle, PressableScale, Text } from '@/components/ui';
+import { Button, Card, Grabber, IconCircle, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { useSheet, type SheetAction } from '@/lib/sheet';
 import { useColors } from '@/lib/theme';
 
@@ -12,7 +11,7 @@ import { useColors } from '@/lib/theme';
 export default function Sheet() {
   const c = useColors();
   const { t } = useTranslation();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const { title, body, actions } = useSheet();
   const choices = actions.filter((a) => a.style !== 'cancel');
   const cancel = actions.find((a) => a.style === 'cancel');
@@ -25,7 +24,8 @@ export default function Sheet() {
   // because lib/sheet.ts (the SheetAction type) is shared with the confirm sheets.
   if (title === t('account.photo.title') && !body) {
     return (
-      <View className="gap-2.5 rounded-t-screen bg-sheet px-6 pt-6" style={{ paddingBottom: bottom + 16 }}>
+      <View className="gap-2.5 rounded-t-screen bg-sheet px-6 pt-3" style={{ paddingBottom: bottom + 16 }}>
+        <Grabber />
         <Text variant="heading" className="pb-1">{title}</Text>
         {choices.map((a, i) => {
           const bad = a.style === 'destructive';
@@ -37,8 +37,8 @@ export default function Sheet() {
           );
         })}
         {cancel ? (
-          <PressableScale accessibilityRole="button" onPress={() => run(cancel)} className="min-h-11 items-center justify-center">
-            <Text className="text-muted" style={{ fontSize: 14 }}>{cancel.text}</Text>
+          <PressableScale accessibilityRole="button" onPress={() => run(cancel)} className="min-h-[48px] items-center justify-center">
+            <Text className="text-ink" style={{ fontSize: 14 }}>{cancel.text}</Text>
           </PressableScale>
         ) : null}
       </View>
@@ -49,7 +49,7 @@ export default function Sheet() {
     <View className="gap-4 rounded-t-screen border-t border-line bg-sheet px-6 pt-6" style={{ paddingBottom: bottom + 16 }}>
       <View className="min-h-11 flex-row items-center gap-3">
         <Text variant="heading" className="flex-1">{title}</Text>
-        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white">
           <X size={20} color={c.ink} />
         </PressableScale>
       </View>

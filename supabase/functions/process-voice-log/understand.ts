@@ -10,7 +10,7 @@ export const AUDIO_MIME: Record<string, string> = { 'audio/wav': 'audio/wav', 'a
 // (.aac) that Android phones recording directly send (Q79), so index.ts gives those recordings to Gemini.
 export const OPENAI_FILE: Record<string, string> = { 'audio/wav': 'audio.wav', 'audio/mp4': 'audio.m4a', 'audio/mpeg': 'audio.mp3' };
 
-export const GEMINI_MODEL = 'gemini-3.8-flash';
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite'; // Shady 2026-12-04: best of 8 in the model test (47/47, 0.8 s typical)
 export const OPENAI_MODEL = 'gpt-6-luna';
 const TIMEOUT = 45_000; // a stuck call must not hold the owner on the listening screen
 
@@ -202,4 +202,25 @@ export async function openai(said: Said, system: string, key: string, model = OP
     .map((c: { type: string; text?: string }) => (c.type === 'output_text' ? c.text ?? '' : ''))
     .join('');
   return { ...parse('openai', answer, out.status), transcript: text };
+}
+
+// BUG-008: from silence or room hum the model can write a plausible sentence out of the car list. The phone's own
+// recognizer heard the same recording, so an answer that shares no word with it was made up.
+// ponytail: one shared word is lenient on purpose (the two write Egyptian Arabic differently); tighten if inventions slip through.
+const words = (s: string) =>
+  s.normalize('NFKC')
+    .replace(/[ً-ْـ]/g, '') // harakat, tatweel
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 2);
+
+/** Too little to go on: fewer than 3 letters or digits. */
+export const nearEmpty = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length < 3;
+
+/** Does the model's transcript share at least one word with what the phone heard? */
+export function grounded(heard: string, phone: string) {
+  const p = new Set(words(phone));
+  return words(heard).some((w) => p.has(w));
 }

@@ -2,7 +2,7 @@
   "ios": {
     "NSMicrophoneUsageDescription": "يستخدم بستيم الميكروفون لتسجّل الصيانة بصوتك.",
     "NSSpeechRecognitionUsageDescription": "يحوّل بستيم كلامك إلى سجل باستخدام ذكاء Google الاصطناعي.",
-    "NSCameraUsageDescription": "يستخدم بستيم الكاميرا لقراءة عدّاد المسافة.",
-    "NSPhotoLibraryUsageDescription": "يُرفق بستيم صور الفواتير بسجلاتك."
+    "NSCameraUsageDescription": "يستخدم بستيم الكاميرا لقراءة عدّاد المسافة، ولتصوير صورة حسابك أو صورة الفاتورة.",
+    "NSPhotoLibraryUsageDescription": "يستخدم بستيم صورك لصورة حسابك ولصور الفواتير في سجلاتك."
   }
 }

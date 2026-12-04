@@ -1,6 +1,8 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { storageKey } from './session';
 import { supabase } from './supabase';
 
 // Native Google sign-in → identity token → Supabase session (spec §6). Returns false when the user
@@ -107,10 +109,17 @@ export async function signOut() {
   const { syncNotifications } = await import('./notifications');
   const { useSettings } = await import('@/stores/settingsStore');
   await (await import('./pushToken')).forgetPushToken();
-  await supabase.auth.signOut();
+  // Offline with an expired login, the server sign-out fails and Supabase keeps the login saved, so the next online start
+  // signs the user back in behind the intro (BUG-021). Forget it on this phone anyway; the local sign-out then finds
+  // nothing to load and tells the app (SIGNED_OUT).
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    await AsyncStorage.removeItem(storageKey);
+    await supabase.auth.signOut({ scope: 'local' });
+  }
   import('@react-native-google-signin/google-signin').then(({ GoogleSignin }) => GoogleSignin.signOut()).catch(() => {});
   useSettings.getState().setCurrentVehicle(null);
-  useSettings.getState().set({ pendingShareToken: null, expensesAll: false });
+  useSettings.getState().set({ pendingShareToken: null, expensesAll: false, notifyAsked: false }); // the reminders question belongs to the account (Q173)
   syncNotifications(); // no user → cancels every scheduled reminder
   const { useVoiceQueue } = await import('@/stores/voiceQueue');
   const { dropVoice } = await import('./voiceSend');

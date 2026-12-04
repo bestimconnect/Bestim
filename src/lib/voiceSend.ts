@@ -19,7 +19,8 @@ export async function sendVoice(input: { audio: string | null; mime: string | nu
   if (!onlineManager.isOnline()) return { ok: false, reason: 'offline' };
   try {
     const { data, error } = await supabase.functions.invoke('process-voice-log', {
-      body: { ...(input.audio ? { audio_base64: input.audio, mime: input.mime } : { transcript: input.text }), vehicle_id: input.vehicleId, lang: input.lang },
+      // The phone's own text goes with the recording too: the server checks the AI's answer against it (BUG-008).
+      body: { ...(input.audio ? { audio_base64: input.audio, mime: input.mime } : {}), transcript: input.text, vehicle_id: input.vehicleId, lang: input.lang },
       timeout: TIMEOUT_MS,
     });
     if (error) {

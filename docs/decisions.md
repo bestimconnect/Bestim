@@ -1441,3 +1441,141 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 - Each admin message carries an action: **info only** (default, a tap just opens the bell), **open a screen** (fixed list: Home, Services, Money, Garage, Notifications, Upgrade) or **open an https link** (browser). Same action in the bell copy.
 - "Sent 1 / failed 0" only means Expo accepted the message. The dashboard history now has **Check delivery**, which reads Expo's receipts (Apple/Google result, ~15 min later) and shows the real error. Messages are sent with high priority. Migration `20261125090000_push_actions.sql`.
 - A closed app getting nothing is normally the Apple push key missing in EAS (`eas credentials`), not code.
+
+### Q149 — Record book v2: 24-hour edit rule on visits (PM decision, 2026-12-02)
+- **Keep it as with logs (option a):** a visit can be changed freely for 24 hours; after that a short reason is asked, a `visit_corrections` row keeps the before and after, and the record shows "corrected". Same for every car, shared or not.
+- **Why:** Already decided by the founder (Q99); moving to visits changes where the record lives, not the rule. A rule only for shared cars would let someone tidy the history just before sharing.
+
+### Q150 — Record book v2: car health score (PM decision, 2026-12-02; Ahmed to confirm)
+- **Build with the weighted score (option a):** brakes and tyres count double, as in spec 2.8 and the server's `car_health`. `health.ts carHealth` becomes the weighted average; scores shift a little once at the update.
+- **Why:** One number everywhere (app, Services, future server reminders) and it follows the spec; safety parts should pull the score down more than wipers do.
+- Ahmed to confirm: "Should brakes and tyres count double in the car's health score (spec), or should every part count the same (today's app)?"
+
+### Q151 — Record book v2: when we ask to turn on reminders (PM decision, 2026-12-02)
+- **After the first saved service record, however it was added (option a):** voice, the one form, or "Mark done". Not after a cost-only save (fuel, other costs) and not from the widget (no screen). Still asked once only, "Later" never re-asks (Q39 unchanged).
+- **Why:** This is Q39's rule ("after the first log the user ever saves"), which the quick-add sheet narrowed by accident (BUG-027). A service record is when "we'll remind you" makes sense; a fuel receipt isn't.
+
+### Q152 — Record book v2: several services in one voice recording (PM decision, 2026-12-02)
+- **One visit per car and date (option a):** cards for the same car and the same date become one visit with several jobs and one total. If the cards name different workshops, each workshop gets its own visit.
+- **Why:** One trip to the workshop is one record, which is how the manual form already records it; splitting by workshop keeps two separate trips on the same day apart.
+
+### Q153 — Record book v2: how long old app versions keep working (PM decision, 2026-12-02)
+- **Option b:** the copying trigger stays for 60 days after the new version is on both stores. From release day the new app's version is what we ask for: an in-app "please update" prompt (dismissible) shows for old versions during the 60 days; after day 60 the prompt can't be dismissed, then the cleanup migration runs.
+- **Why:** 60 days covers most automatic updates, and an old version silently missing records (or a received car's history) is worse for trust than one update screen. Keeping two record books forever doubles every future change.
+- Not yet: the "minimum version" check and prompt need building before release day; the 60 days start from the store release date.
+
+### Q154 — Record book v2: what a buyer gets from a shared car (PM decision, 2026-12-02)
+- **Copied:** visits, jobs, workshop names, part names, brands and part numbers, corrections, tracked parts and their intervals (costs only if the seller included them).
+- **Not copied:** workshop phone numbers and receipt photos.
+- **Why:** The buyer needs to see what was done and where; the seller's contacts and private files stay theirs. Photos were already left out in v1 (Q44).
+
+### Q155 — Record book v2: "records removed" with soft delete (PM decision, 2026-12-02)
+- **Count it, take it back on restore:** deleting a visit older than one day adds 1 to the car's "records removed"; restoring it within the 30 days takes the 1 back off. A visit deleted in its first day is not counted (Q100).
+- **Why:** The count is there so a shared history is honest about removals (Q100); a record that came back was never really removed.
+
+### Q156 — Record book v2: old service types with no tracked catalog job (PM decision, 2026-12-02; Ahmed to confirm)
+- **Option a:** add Brake Inspection, Coolant Check, AC Service and Transmission Check to the catalog as tracked jobs, and mark Battery Check, Wheel Alignment, Full Inspection and Brake Disc as tracked, each with the v1 interval as its default. The map then points the old types at these jobs.
+- **Why:** Users who had these reminders in v1 should not silently lose them in the move. Mapping to a "nearest" job would put the wrong name on their records.
+- Ahmed to confirm: "Are v1's intervals right for these 8 jobs (Brake Inspection, Coolant Check, AC Service, Transmission Check, Battery Check, Wheel Alignment, Full Inspection, Brake Disc), and should they remind at all?" He can change them in the catalog later.
+
+### Q157 — Record book v2: same service logged twice on the same day (PM decision, 2026-12-02)
+- **Option a, in Phase 3:** before saving, a soft question "You already logged {job} today for this car. Save again?" with Save / Cancel. Never blocked (a second oil change the same day can be real). Not part of this move.
+- **Why:** Catches the accidental double save seen in BUG-006 without stopping real records. The widget already allows one "Mark done" per service per day (Q115), unchanged.
+
+### Q158 — Fuel fill-up with a higher km raises the car's reading (PM decision, 2026-12-03; NEW-17)
+- **Not intended; fix it.** Saving a fuel fill-up whose km is higher than the car's latest reading raises the reading to it, like a visit does. Up only: a lower km never lowers the car (Q101), and other costs keep no km.
+- **Why:** The km typed at the pump is the freshest reading the user has; Home showing an older number looks broken and delays km reminders.
+- **Spec for dev:** a trigger on `expenses` (fuel rows with a reading) in the database, so the form, voice "save all" and older app builds all get it.
+
+### Q159 — Voice transcript and photos on a voice visit (PM decision, 2026-12-03; NEW-19)
+- **Transcript: drop it.** No `visits.voice_transcript`. In v1 it was never shown, edited, exported or shared (Q19, Q42, Q44); it only cost storage and privacy. Old v1 logs keep theirs.
+- **Photos: keep them all.** When several voice cards become one visit, every receipt photo the user added is saved on that visit, and the visit page shows each one.
+- **Why:** A receipt the user took the trouble to attach must not disappear; a transcript nobody can see has no user value.
+
+### Q160 — "Predict" and "remind me before" reset once after the record book move (PM decision, 2026-12-03; NEW-21)
+- **Accept the one-time reset; no migration.** These two settings live only on the phone, change only how the Timeline estimates weeks (reminders don't use them), and fall back to the defaults (predict on, 500 km). Few users changed them, and mapping old service types to tracked parts on each phone costs more than setting them again.
+- **Why:** Smallest change with no real loss; the user can set them again from the part's sheet.
+
+### Q161 — Language screen reacts to the pick at once (PM decision, 2026-12-04; UX #1, #159, #2, SC-01)
+- **Decision:** The moment a language card is tapped, the screen's title, sub-line and Continue button switch to that language (the app language itself still changes on Continue). The preselected card stays the phone's language.
+- **Why:** An Arabic reader who taps "العربية" must see Arabic straight away as proof the tap worked; preselecting by region adds logic for no gain when Arabic phones already get Arabic.
+
+### Q162 — Intro slides: three slides, Start goes to Create account (PM decision, 2026-12-04; UX #5, #6, #7, #8, #160, #161)
+- **Decision:** The intro stays at three slides (this updates Q125's "4 slides"). "ابدأ" opens Create account; "تخطّي" and "عندي حساب" open Sign in (adjusts Q104, which ended every path on Sign in). Skip is hidden on the last slide (Q104). Page dots run right to left in Arabic. Slide 2's bars use the app's colour rule (green = fine, amber = soon, red = due) with one word under each; slide 3's grey placeholder bars become two real lines (e.g. "12 سجل صيانة", "آخر تحديث للعداد").
+- **Why:** A new person who taps Start expects to start, not to be asked for an account they don't have. The slides must look finished and explain themselves.
+
+### Q163 — One voice: Egyptian Arabic on every app screen (PM decision, 2026-12-04; UX #12, #24, #28, #45, #90, #106, SC-38.d)
+- **Decision:** Every app screen, sheet and toast uses the same short Egyptian wording as the slides ("معندكش حساب؟ اعمل حساب", "اتحفظ", "إمبارح", "اكتب بدل كده"). Inside Arabic text the brand is written "بستيم", never "Bestim". Legal pages and the promise line (Q125) stay as they are.
+- **Why:** The switch from Egyptian slides to formal sign-in and edit sheets feels like two different apps. BRAND.md asks for friendly and plain.
+
+### Q164 — One name for each thing (PM decision, 2026-12-04; UX #30, #38, #49, #70, #73, #100, #114, SC-47.b, SC-51)
+- **Decision:** Garage = "الجراج" everywhere (no "الكراج" or "سياراتي"). Inbox = "الإشعارات"; its settings page = "إعدادات الإشعارات". Labels say "سيارة". VIN = "رقم الشاسيه (VIN)" everywhere, export included. In Arabic the car's make and model show in Arabic ("هيونداي إلنترا") on every screen. A menu row has the same name as the page it opens. Skip is "تخطّي" everywhere. A job has one name (the catalog name) in shortcuts, search and history; the two parts both called "Oil drain plug" get distinct names in the catalog.
+- **Why:** Two names for one thing make people think they are two things.
+
+### Q165 — Tab bar, menu and Services entry (PM decision, 2026-12-04; UX #21, #22, #26, #29, #79, C#16, DEC-4)
+- **Decision:** Every tab shows a short label under its icon, and tabs keep a fixed width (no growing pill). The menu is a ☰ icon in the same corner on every tab's top row, replacing the avatar letter. A tab's own page has no back arrow. Services stays a separate page (Q145), opened from a full-width row under the القادم / تم switch that says what it holds ("الخدمات والقطع ›"); it is not added to Home.
+- **Why:** New users could not guess the icons or find the menu, and a back arrow on a tab made them think they were inside something. Fixed tab widths stop taps from landing on the wrong tab.
+
+### Q166 — Menu and settings: one row per setting (PM decision, 2026-12-04; UX #41, #42, #44, #46, #47, #48, #135, DEC-5)
+- **Decision:** One row "المظهر واللغة". A "الباقة" row shows the current plan and opens Plans (the pill stays as decoration). "الوحدات" becomes plain text, not a card. Locked rows show a small "برو" tag (as Q121 already says). Appearance keeps only the two preview cards (no extra switch). Notification settings save the moment a toggle changes; the "احفظ تفضيلاتي" button goes.
+- **Why:** Every other app applies toggles at once, and people left without saving and lost changes. Two controls for one choice and fake-tappable cards confuse.
+
+### Q167 — Leaving a form with typed data asks first (PM decision, 2026-12-04; UX #33, #34, #108, #118, #128, C#12, C#18)
+- **Decision:** Forms have one way back: the top arrow (the bottom "رجوع" goes). If anything was typed or found (voice results), back, X, swipe-down and Android back ask "تتجاهل التغييرات؟" (تجاهل / كمّل). Nothing typed = closes at once. No drafts are kept after the app is killed.
+- **Why:** Silently losing typed data or found voice records breaks trust; drafts for a rare system kill are not worth the code.
+
+### Q168 — Empty screens lead to the first action (PM decision, 2026-12-04; UX #25, #27, #62)
+- **Decision:** On Home's empty card the mic starts voice and each chip (زيت / بنزين / فرامل) opens the manual form with that job picked. Timeline with nothing shows the same kind of empty card with one button. Expenses with nothing shows only its "أضف أول مصروف" button (the small + is hidden until there is a cost).
+- **Why:** Q106 rule 4: an empty screen says what to do next. Things that look like buttons must act like buttons.
+
+### Q169 — Adding and editing a car (PM decision, 2026-12-04; UX #52, #53, #57, #58, #95, #101)
+- **Decision:** The brand search also finds models ("إلنترا ← هيونداي"). When the next list opens on its own, it ignores taps for a short moment so a stray tap can't pick. "تخطي" becomes "بعدين"; with no reading typed, step 2 shows one button only. After saving, the user lands on Home with "تمت إضافة سيارتك". Edit car can change make, model and year (not the reading, Q101). Delete in Edit car is red, as everywhere.
+- **Why:** A wrong model picked by accident should not force delete and re-add, and a new car deserves a clear "done".
+
+### Q170 — Odometer: one sheet from everywhere, and fixing a typo (PM decision, 2026-12-04; UX #81, #84, #85, DEC-3)
+- **Decision:** Car details' "العداد" card opens the same update sheet as Home. Saving shows "اتحفظت القراءة". A reading typed by hand can be corrected from that sheet for 24 hours ("صحّح آخر قراءة"), to any value not below the highest reading on a saved record; after 24 hours Q101 stands (fix the record that set it).
+- **Why:** A typo like an extra zero otherwise blocks every later record. 24 hours matches the record edit rule (Q99/Q149).
+
+### Q171 — Money: one expense form for add and edit (PM decision, 2026-12-04; UX #74, #80, #87, #88, #89, #92, #113, #119, #120, DEC-2)
+- **Decision:** One expense sheet everywhere (+ › يدوي › بنزين أو مصروف تاني, the Expenses +, tapping a cost). Categories: وقود / صيانة / قطع غيار / أخرى (car wash gone). Fuel shows litres, "فوّلت التانك للآخر" (on by default) and the reading; other categories show no reading. The reading box is empty with a label, never a grey number that looks saved. Tapping a cost opens it; delete moves inside the sheet (no trash on the card). The voice edit sheet stays until voice uses the shared form (Q146).
+- **Why:** Three forms with different fields meant litres could only be added afterwards and readings looked saved when they weren't.
+
+### Q172 — Record form details (PM decision, 2026-12-04; UX #71, #75, #78, #112, #133, C#19, C#20)
+- **Decision:** Job shortcuts are real chips. "مين عمل الخدمة" keeps one "+ غيرهم" (no "أخرى"). The "تسجيل ذاتي" tag becomes "سجّلته بنفسك". A job form opens with an empty total ("كرر آخر زيارة" fills it only when tapped). When labour is above the total, a short line says the total became the labour. An empty total stays allowed (Q146). Same-day duplicates get Q157's question.
+- **Why:** A silently pre-filled 150 logged duplicates; two "other" choices and an ambiguous tag confused testers.
+
+### Q173 — Notifications inbox and permission (PM decision, 2026-12-04; UX #23, #37, PT-B8, SC-38.a)
+- **Decision:** Tapping a notification marks it read where it is and runs its action (Q148); the list regroups next time it opens. No red dot on the bell when there is nothing new to read. The "turn on reminders" question is remembered per account, not per phone. Before sending the user to phone settings, the app says "هنفتح إعدادات الموبايل".
+- **Why:** Cards jumping under the finger cause wrong taps, and a dot on an empty account distracts from adding the car.
+
+### Q174 — Plans screens and tour (PM decision, 2026-12-04; UX #96, #115, #144, #154, SC-44, SC-50)
+- **Decision:** The plans tour shows after the success screen, never before it. It shows once per account on a phone (every account that saw it is remembered). The limit sheet says the limit in words ("سيارتين") and Pro lists "سيارات بلا حد". The current plan's tile is clearly highlighted; the two compare tables get "أساسي / برو" headers. A billing note waits until payments exist (Q121).
+- **Why:** The reward moment comes first; seeing the tour again after every account switch feels like nagging.
+
+### Q175 — Passport only says "ready to sell" when there is something to show (PM decision, 2026-12-04; UX #104, #134, SC-35.a)
+- **Decision:** With no records the passport says "ابدأ سجلّها" and shows no score or 0%; "جاهزة للبيع" appears only with at least one record. The two grey placeholder bars become real lines (records count, last reading date).
+- **Why:** "Ready to sell" with nothing in it reads as broken and undermines trust.
+
+### Q176 — Export, share and receive (PM decision, 2026-12-04; UX #146, #147, #148, #149, #156, #165, PT-B6, PT-B9, SC-41)
+- **Decision:** Export has a car picker when there are 2+ cars; an empty period shows a message, not an empty file; after export a toast says the file is ready. Share: "بدون" stays (10 years is no expiry in practice); the car picker only picks (no edit/delete); add "انسخ الرابط"; "وصلك رابط؟" stays on the screen under its own heading. Receive: "اكتفي بالعرض" opens the shared history page (Q84 web link). Opening your own link says "دي مشاركتك", not "invalid".
+- **Why:** Each change removes a dead end or a wrong message; no new screens.
+
+### Q177 — Deleting and switching cars (PM decision, 2026-12-04; UX #66, #67, #97, #99)
+- **Decision:** Deleting a car asks the user to type "حذف" (as Delete account), not the model name. "احذف السيارة" is a red text button at the end of the car page, not a big button where + usually is. The switch-car sheet only switches (edit and delete live on the car page). The "deleted" toast says it can be brought back from المحذوفات within 30 days.
+- **Why:** The English model name blocked Arabic users; destructive actions should never sit where people expect "add".
+
+### Q178 — Home and Timeline numbers say something true (PM decision, 2026-12-04; UX #86, #93, #121, #122, #125)
+- **Decision:** An overdue part reads "متأخر 500 كم", never "0 كم". A snoozed part shows as "مؤجّلة" on Timeline, not overdue. Fuel averages appear after two full-tank fill-ups. Garage drops the km total across cars. The Expenses chart is hidden until a period has two costs.
+- **Why:** Numbers with no meaning or that contradict each other make people distrust the rest.
+
+### Q179 — 360° view stays off; no dead-end links (PM decision, 2026-12-04; UX #130, #142)
+- **Decision:** The 360° view stays switched off (no artwork yet). Any link to a missing or off screen shows the error page with a back button instead of a spinner; `bestim://upgrade` with no or unknown feature opens Plans.
+- **Why:** A spinner with no exit traps the user.
+
+### Q180 — Reset email says to open it on the phone (PM decision, 2026-12-04; UX #19)
+- **Decision:** The reset-password email (Arabic and English) adds one line: "افتح الرابط من نفس الموبايل اللي طلبت منه". No code switch.
+- **Why:** The link only works on the same phone; a one-line note is far smaller than changing to 6-digit codes.
+
+### Q181 — Recording a record: category-first steps, a receipt, and a "تم" stamp (Shady, 2026-12-04; Phase 6B)
+- **Decision:** Manual service entry becomes four calm steps (what → how much → when and odometer → who and where). "What" starts from the car's 16 systems as pictures, then the system's services or its parts tree (sub-system → group → part), with due parts on top and one search over everything. Every save (manual, voice, expense) ends on a printed receipt with a green "تم" stamp and what changed for the car. Old records (visits and plain expenses) open as that receipt. The duplicate + on the Expenses tab is removed (the nav-bar + covers it). This replaces Q98's "no success screen for hand entry". Design: https://claude.ai/artifact/RqbXzK3DSpXrRdDGCxUwnn
+- **Why:** The old form was text-only and felt like paperwork; with 2,047 parts and 229 services a flat list can't work, and a reward at the end shows the record mattered.

@@ -1,11 +1,11 @@
 import { useRefresh } from '@/components/Refresh';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { useMutationState, useQueryClient } from '@tanstack/react-query';
+import { type Mutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
-import { Check, Clock, Gauge, Wrench, ListFilter, SearchX, Trash2, TriangleAlert, WifiOff, X } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Clock, Gauge, Wrench, ListFilter, SearchX, TriangleAlert, WifiOff, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { I18nManager, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -20,19 +20,22 @@ import { Label, Row } from '@/components/timeline/Row';
 import { Segments } from '@/components/timeline/Segments';
 import { Trust, trustOf } from '@/components/timeline/Trust';
 import { pace, weeksLeft } from '@/components/timeline/pace';
-import { confirmRemove } from '@/components/timeline/confirmRemove';
 import { DEFAULT_PREF, prefKey, useSchedulePrefs } from '@/components/timeline/schedulePrefs';
 import { useOnline } from '@/lib/online';
-import { Button, Card, Chip, Choice, FooterBar, Text } from '@/components/ui';
+import { Button, Card, Chip, Choice, FooterBar, PressableScale, Text } from '@/components/ui';
 import { openCapture } from '@/lib/reading';
 import { carLog, scopeOf, type Kind } from '@/lib/carLog';
 import { consumption } from '@/lib/fuel';
-import { useCurrentVehicle, useExpenses, useFuelFills, useOdometerReadings, useRecordCategories, useServiceTypes, useVehicleLogs, useVehicleParts, type Part } from '@/lib/queries';
-import { SAVE_LOG_KEY, type SaveLogInput } from '@/lib/saveLog';
+import { useCarParts, useCurrentVehicle, useExpenses, useFuelFills, useOdometerReadings, useRecordCategories, useServiceJobMap, type Part } from '@/lib/queries';
+import { useCorrectedVisits, useJobTypes, useSystems, useVisitLabel, useVisits, visitTotals } from '@/lib/services';
+import { SAVE_KEYS } from '@/lib/queryClient';
+import { type SaveLogInput } from '@/lib/saveLog';
+import { type SaveVisitInput } from '@/lib/saveVisit';
 import { pickOption, type PickOption } from '@/lib/sheet';
 import { shadows, useColors } from '@/lib/theme';
 
-// Timeline tab (v2 flow 5): "Coming up" = parts by how soon they are due, "Done" = the car log (maintenance, costs, readings).
+// Timeline tab (v2 flow 5): "Coming up" = parts by how soon they are due, "Done" = the car log (visits, costs, readings).
+// Both read the one record book (visits + tracked items, BUG-006), the same data as Home and Services.
 // The same screen is the /history route (opened from links): there it has a back button and an add button.
 const n = (x: number) => x.toLocaleString('en-US');
 const KINDS: Kind[] = ['all', 'maintenance', 'cost', 'reading'];
@@ -46,11 +49,15 @@ export default function TimelineScreen() {
   const p = useLocalSearchParams<{ vehicleId?: string; filter?: string; item?: string }>(); // filter: a category, subcategory or service id
   const { vehicle: current } = useCurrentVehicle();
   const vehicleId = p.vehicleId ?? current?.id;
-  const logs = useVehicleLogs(vehicleId);
-  const { parts } = useVehicleParts(current && current.id === vehicleId ? current : undefined);
+  const logs = useVisits(vehicleId);
+  const corrected = useCorrectedVisits().data ?? [];
+  const label = useVisitLabel(i18n.language === 'ar');
+  const jobMap = useServiceJobMap().data;
+  const { parts } = useCarParts(current && current.id === vehicleId ? current : undefined);
   const costs = (useExpenses().data ?? []).filter((e) => e.vehicle_id === vehicleId);
   const readings = useOdometerReadings(vehicleId).data ?? [];
-  const services = useServiceTypes().data ?? [];
+  const systems = useSystems().data ?? [];
+  const systemOf = Object.fromEntries((useJobTypes().data ?? []).map((j) => [j.id, j.system_id]));
   const tree = useRecordCategories().data ?? [];
   const onShowSaved = useShowSavedAction();
   const tab = usePathname() === '/timeline';
@@ -62,57 +69,52 @@ export default function TimelineScreen() {
   const [item, setItem] = useState<Part | null>(null);
   const online = useOnline();
   const prefs = useSchedulePrefs((x) => x.prefs);
-  const prefOf = (x: Part) => prefs[prefKey(vehicleId ?? '', x.serviceType.id)] ?? DEFAULT_PREF;
-  // An alert for a licence or insurance opens that item here: /timeline?item=<service id>.
+  const prefOf = (x: Part) => prefs[prefKey(vehicleId ?? '', x.id)] ?? DEFAULT_PREF;
+  // An alert for a licence or insurance opens that item here: /timeline?item=<tracked item id> (older inbox rows: a service id, through the map).
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    const hit = p.item ? parts.find((x) => x.serviceType.id === p.item) : null;
+    const hit = p.item ? parts.find((x) => x.id === p.item || (x.jobTypeId && x.jobTypeId === jobMap?.[p.item!])) : null;
     if (hit) {
       setSeg('up');
       setItem(hit);
       router.setParams({ item: undefined });
     }
-  }, [p.item, parts]);
+  }, [p.item, parts, jobMap]);
   /* eslint-enable react-hooks/set-state-in-effect */
-  // Q45: logs written offline wait in the mutation queue until they sync.
+  // Q45: records and visits written offline wait in the mutation queue until they sync. One that failed when it was finally sent
+  // stays here with Try again / Discard instead of vanishing (BUG-010).
   const queued = useMutationState({
-    filters: { mutationKey: SAVE_LOG_KEY, status: 'pending' },
-    select: (m) => m.state.variables as SaveLogInput,
-  }).filter((v) => v.vehicleId === vehicleId);
+    filters: { predicate: (m) => SAVE_KEYS.has(String(m.options.mutationKey?.[0])) && m.state.status !== 'success' },
+    select: (m) => m as Mutation<unknown, Error, SaveLogInput | SaveVisitInput>,
+  }).filter((m) => { const v = m.state.variables; return v && ('vehicleId' in v ? v.vehicleId : v.vehicle_id) === vehicleId; });
+  const resend = (m: Mutation<unknown, Error, SaveLogInput | SaveVisitInput>) => {
+    const cache = qc.getMutationCache();
+    cache.remove(m);
+    cache.build(qc, { mutationKey: m.options.mutationKey }).execute(m.state.variables!).catch(() => {}); // a new failure shows here again
+  };
 
   const arabic = i18n.language === 'ar';
   const locale = arabic ? ar : enUS;
   const name = (x: { name_en: string; name_ar: string }, other = false) => (arabic !== other ? x.name_ar : x.name_en);
   const unit = t(`vehicles.unit.${(current?.odometer_unit ?? 'km') as 'km'}`);
   const perDay = pace(readings);
-  // The filter list as a tree: each category, then its subcategories, each followed by its services (indented).
-  const options: PickOption[] = tree
-    .filter((x) => !x.parent_id)
-    .flatMap((cat) => [
-      { id: cat.id, label: name(cat), hint: t('history.level.category'), also: name(cat, true), depth: 0 },
-      ...tree
-        .filter((sub) => sub.parent_id === cat.id)
-        .flatMap((sub) => [
-          { id: sub.id, label: name(sub), hint: `${t('history.level.subcategory')} · ${name(cat)}`, also: name(sub, true), depth: 1 },
-          ...services
-            .filter((s) => s.category_id === sub.id)
-            .map((s) => ({ id: s.id, label: name(s), hint: `${t('history.level.service')} · ${name(sub)}`, also: name(s, true), depth: 2 })),
-        ]),
-    ]);
+  // The filter list: each system (a job's system, so every job has one), whole-car/own-named jobs, then running-cost categories.
+  const options: PickOption[] = [
+    ...systems.map((x) => ({ id: `s${x.id}`, label: name(x), hint: t('history.level.system'), also: name(x, true) })),
+    { id: 's0', label: t('history.wholeCar'), hint: t('history.level.system') },
+    ...tree
+      .filter((x, i) => x.expense_code && tree.findIndex((y) => y.expense_code === x.expense_code) === i)
+      .map((x) => ({ id: `c${x.expense_code}`, label: name(x), hint: t('history.level.cost'), also: name(x, true) })),
+  ];
   // Fuel: the litres per 100 km of each full tank that closed a pair (src/lib/fuel.ts).
   const fuel = consumption(useFuelFills(vehicleId).data ?? []);
   const perFill = (id: string) => {
     const f = fuel?.byFill.get(id);
     return f ? t('fuel.perFill', { n: f.lPer100.toLocaleString('en-US', { maximumFractionDigits: 1 }) }) : null;
   };
-  const trash = (table: 'maintenance_logs' | 'expenses', id: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.delete')} hitSlop={13} onPress={() => confirmRemove(qc, table, id)}>
-      <Trash2 size={18} color={c.muted} />
-    </Pressable>
-  );
   const chip = options.find((o) => o.id === filterId);
 
-  const entries = carLog(logs.data ?? [], costs, readings, kind, scopeOf(filterId, tree, services));
+  const entries = carLog(logs.data ?? [], costs, readings, kind, scopeOf(filterId, systemOf));
   const groups: { month: string; items: typeof entries }[] = [];
   for (const e of entries.slice(0, shown)) {
     const month = format(parseISO(e.date), 'MMMM yyyy', { locale });
@@ -121,17 +123,20 @@ export default function TimelineScreen() {
     else groups.push({ month, items: [e] });
   }
   const empty = logs.isSuccess && !carLog(logs.data, costs, readings, 'all', null).length && !queued.length;
-  const review = (logs.data ?? []).find((l) => l.status === 'needs_review');
+  const review = (logs.data ?? []).find((l) => l.needs_review);
 
   // Coming up: overdue, due soon (this month), the rest. Flow 8 "all clear": nothing overdue or soon.
-  const clear = parts.length > 0 && parts.every((x) => x.status.state === 'ok');
+  // Q178: a snoozed part sits in its own "مؤجّلة" group, not under overdue.
+  const clear = parts.length > 0 && parts.every((x) => x.status.state === 'ok' || x.snoozedUntil);
   const due: [string, Part[]][] = [
-    [t('tl.overdue'), parts.filter((x) => x.status.state === 'overdue')],
-    [t('tl.thisMonth'), parts.filter((x) => x.status.state === 'soon' || (x.status.state === 'ok' && x.status.remainingKm != null && x.status.remainingKm <= prefOf(x).remindKm))],
+    [t('tl.overdue'), parts.filter((x) => x.status.state === 'overdue' && !x.snoozedUntil)],
+    [t('tl.thisMonth'), parts.filter((x) => (x.status.state === 'soon' && !x.snoozedUntil) || (x.status.state === 'ok' && x.status.remainingKm != null && x.status.remainingKm <= prefOf(x).remindKm))],
     [clear ? t('home.clear.next') : t('tl.later'), parts.filter((x) => x.status.state === 'ok' && !(x.status.remainingKm != null && x.status.remainingKm <= prefOf(x).remindKm))],
+    [t('tl.snoozed'), parts.filter((x) => x.status.state !== 'ok' && x.snoozedUntil)],
   ];
   const when = (x: Part) => {
     const s = x.status;
+    if (s.state !== 'ok' && x.snoozedUntil) return t('tl.snoozed');
     if (s.state === 'overdue')
       return s.remainingDays != null && s.remainingDays < 0 ? t('tl.late', { count: -s.remainingDays }) : t('tl.overBy', { n: n(Math.abs(s.remainingKm ?? 0)), u: unit });
     const w = weeksLeft(s, prefOf(x).predict ? perDay : null);
@@ -146,9 +151,13 @@ export default function TimelineScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <View className="gap-3 px-6">
-        <TabHeader title={t('tabs.timeline')} back={!tab} />
+        <TabHeader title={t('tabs.timeline')} back={tab ? false : 'home'} />
         <Segments value={seg} onChange={setSeg} options={[{ value: 'up', label: t('tl.up') }, { value: 'done', label: t('tl.done') }]} />
-        <View className="flex-row"><Chip label={t('services.title')} icon={Wrench} onPress={() => router.push('/services')} /></View>
+        <PressableScale scale={0.99} accessibilityRole="button" accessibilityLabel={t('tl.servicesRow')} onPress={() => router.push('/services')} className="min-h-12 flex-row items-center gap-2.5 rounded-2xl bg-white px-3.5" style={{ boxShadow: shadows.ring }}>
+          <Wrench size={18} color={c.ink} />
+          <Text variant="label" className="flex-1">{t('tl.servicesRow')}</Text>
+          {I18nManager.isRTL ? <ChevronLeft size={18} color={c.muted} /> : <ChevronRight size={18} color={c.muted} />}
+        </PressableScale>
       </View>
       <ScrollView refreshControl={refresh} className="flex-1" contentContainerClassName="gap-2 px-6 pb-6 pt-3" contentContainerStyle={tab ? { paddingBottom: space } : undefined} showsVerticalScrollIndicator={false}>
         {!online ? (
@@ -171,9 +180,9 @@ export default function TimelineScreen() {
                   <View className="h-[38px] w-[38px] items-center justify-center rounded-full bg-soon"><TriangleAlert size={18} color="#FFFFFF" /></View>
                   <View className="flex-1">
                     <Text variant="label" className="font-normal">{t('tl.eyeTitle')}</Text>
-                    <Text variant="caption" className="text-muted" numberOfLines={2}>{t('tl.eyeSub', { n: n(review.odometer_reading ?? 0), u: unit })}</Text>
+                    <Text variant="caption" className="text-muted" numberOfLines={2}>{t('tl.eyeSub', { n: n(review.odometer ?? 0), u: unit })}</Text>
                   </View>
-                  <Button size="sm" title={t('tl.review')} onPress={() => router.push({ pathname: '/log/review-reading', params: { id: review.id } })} />
+                  <Button size="sm" title={t('tl.review')} onPress={() => router.push({ pathname: '/visit/review-reading', params: { id: review.id } })} />
                 </View>
               </Card>
             ) : null}
@@ -184,18 +193,18 @@ export default function TimelineScreen() {
                 <Text variant="caption" className="text-center text-muted">{t('home.clear.body')}</Text>
               </Card>
             ) : null}
-            {parts.length === 0 && logs.isSuccess ? <EmptyState icon={SearchX} title={t('tl.nothingUp')} body={t('tl.nothingUpBody')} /> : null}
+            {parts.length === 0 && logs.isSuccess ? <EmptyState icon={SearchX} title={t('tl.nothingUp')} body={t('tl.nothingUpBody')} action={t('history.emptyCta')} onAction={() => openCapture()} /> : null}
             {due.map(([label, list]) =>
               list.length ? (
                 <View key={label} className="gap-2">
                   <Label>{label}</Label>
                   {list.map((x) => (
                     <Row
-                      key={x.serviceType.id}
-                      leading={<PartArt nameEn={x.serviceType.name_en} size={50} state={x.status.state === 'overdue' ? 'late' : x.status.state} />}
-                      title={name(x.serviceType)}
+                      key={x.id}
+                      leading={<PartArt nameEn={x.art} size={50} state={x.snoozedUntil && x.status.state !== 'ok' ? 'ok' : x.status.state === 'overdue' ? 'late' : x.status.state} />}
+                      title={name(x)}
                       sub={dueAt(x)}
-                      aside={<Text variant="caption" className={x.status.state === 'overdue' ? 'text-late' : 'text-muted'} style={{ fontSize: 12 }}>{when(x)}</Text>}
+                      aside={<Text variant="caption" className={x.status.state === 'overdue' && !x.snoozedUntil ? 'text-late' : 'text-muted'} style={{ fontSize: 12 }}>{when(x)}</Text>}
                       onPress={() => setItem(x)}
                     />
                   ))}
@@ -212,6 +221,7 @@ export default function TimelineScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('history.filter')}
+                hitSlop={5}
                 onPress={() => pickOption({ title: t('history.filter'), options, allowCustom: false, onPick: ({ id }) => { setFilterId(id); setShown(PAGE); } })}
                 className={`h-11 w-11 items-center justify-center rounded-full ${chip ? 'bg-lime' : 'bg-white'}`}
                 style={{ boxShadow: shadows.ring }}>
@@ -220,15 +230,32 @@ export default function TimelineScreen() {
             </View>
             {chip ? (
               <View className="flex-row">
-                <Chip label={chip.label} selected icon={X} onPress={() => { setFilterId(null); setShown(PAGE); }} />
+                <Chip label={chip.label} a11y={`${chip.label}, ${t('history.removeFilter')}`} selected icon={X} onPress={() => { setFilterId(null); setShown(PAGE); }} />
               </View>
             ) : null}
             {queued.length ? (
               <View className="gap-2">
                 <Label>{t('tl.waiting')}</Label>
-                {queued.map((q, i) => (
-                  <Row key={i} leading={<Clock size={22} color={c.muted} />} title={q.title} sub={`${(q.odometer ?? 0).toLocaleString('en-US')} · ${q.serviceDate}`} />
-                ))}
+                {queued.map((m, i) => {
+                  const v = m.state.variables!;
+                  const failed = m.state.status === 'error';
+                  const title = 'title' in v ? v.title : t('tl.visit');
+                  const sub = `${('odometer' in v && v.odometer ? v.odometer : 0).toLocaleString('en-US')} · ${'serviceDate' in v ? v.serviceDate : v.visit_date}`;
+                  return (
+                    <Row
+                      key={i}
+                      leading={failed ? <TriangleAlert size={22} color={c.danger} /> : <Clock size={22} color={c.muted} />}
+                      title={title}
+                      sub={failed ? t('tl.sendFailed') : sub}
+                      below={failed ? (
+                        <View className="flex-row gap-2">
+                          <Chip label={t('tl.retry')} onPress={() => resend(m)} />
+                          <Chip label={t('tl.discard')} onPress={() => qc.getMutationCache().remove(m)} />
+                        </View>
+                      ) : undefined}
+                    />
+                  );
+                })}
               </View>
             ) : null}
             {groups.length === 0 && !queued.length && logs.isSuccess ? (
@@ -249,21 +276,22 @@ export default function TimelineScreen() {
                         leading={<PartArt nameEn={sub?.name_en} size={50} />}
                         title={sub ? name(sub) : t(`expenses.chip.${x.category}`)}
                         sub={[`${n(x.amount)} ${t('expenses.currency')}`, x.description, x.liters != null ? t('history.liters', { n: n(x.liters) }) : null, perFill(x.id)].filter(Boolean).join(' · ')}
-                        aside={x.from_log ? undefined : trash('expenses', x.id)}
+                        // Q171: a cost opens the expense sheet (delete is inside it); a visit's or old log's cost opens that record.
+                        onPress={() => router.push(x.visit_id ? { pathname: '/visit/[id]', params: { id: x.visit_id } } : x.from_log && x.log_id ? { pathname: '/log/[id]', params: { id: x.log_id } } : { pathname: '/capture', params: { expenseId: x.id } })}
                       />
                     );
                   }
                   const l = e.item;
-                  const flag = l.status === 'needs_review' ? t('history.needsReview') : l.status === 'corrected' ? t('history.corrected') : null;
+                  const cost = visitTotals(l).total;
+                  const flag = l.needs_review ? t('history.needsReview') : corrected.includes(l.id) ? t('history.corrected') : null;
                   return (
                     <Row
                       key={l.id}
-                      leading={<PartArt nameEn={l.service_types?.name_en} size={50} />}
-                      title={l.title}
-                      sub={[format(parseISO(l.service_date), 'd MMM', { locale }), l.odometer_reading != null ? `${n(l.odometer_reading)} ${unit}` : null, l.cost != null ? `${n(l.cost)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
-                      below={<View className="flex-row items-center gap-2"><Trust kind={trustOf(l)} />{flag ? <Text variant="caption" className={l.status === 'needs_review' ? 'text-soon' : 'text-teal'} style={{ fontSize: 11.5 }}>{flag}</Text> : null}</View>}
-                      aside={trash('maintenance_logs', l.id)}
-                      onPress={() => router.push({ pathname: '/log/[id]', params: { id: l.id } })}
+                      leading={<PartArt nameEn={label.art(l)} size={50} />}
+                      title={label.title(l)}
+                      sub={[format(parseISO(l.visit_date), 'd MMM', { locale }), l.odometer != null ? `${n(l.odometer)} ${unit}` : null, cost ? `${n(cost)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ')}
+                      below={<View className="flex-row items-center gap-2"><Trust kind={trustOf(l)} />{flag ? <Text variant="caption" className={l.needs_review ? 'text-soon' : 'text-teal'} style={{ fontSize: 11.5 }}>{flag}</Text> : null}</View>}
+                      onPress={() => router.push({ pathname: '/visit/[id]', params: { id: l.id } })}
                     />
                   );
                 })}

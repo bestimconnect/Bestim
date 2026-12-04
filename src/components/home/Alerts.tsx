@@ -24,13 +24,13 @@ export function AlertRow({ part, vehicle, name }: { part: Part; vehicle: Vehicle
       accessibilityLabel={`${name}, ${partSub(t, part, unit)}`}
       // Licence and insurance have no Part page (no wear): they open their item in the Timeline. Oil, brakes and the rest open the Part page.
       onPress={() =>
-        /licen[cs]e|insurance/i.test(part.serviceType.name_en)
-          ? router.push({ pathname: '/timeline', params: { item: part.serviceType.id } })
-          : router.push({ pathname: '/part', params: { vehicleId: vehicle.id, serviceTypeId: part.serviceType.id } })
+        /licen[cs]e|insurance/i.test(part.name_en)
+          ? router.push({ pathname: '/timeline', params: { item: part.id } })
+          : router.push({ pathname: '/part', params: { vehicleId: vehicle.id, trackedId: part.id } })
       }
       className="min-h-[72px] flex-row items-center gap-3 px-3.5 py-3">
       <View className="h-[50px] w-[50px] items-center justify-center rounded-full bg-paper">
-        <PartArt nameEn={part.serviceType.name_en} size={42} state={ART[state]} />
+        <PartArt nameEn={part.art} size={42} state={ART[state]} />
       </View>
       <View className="min-w-0 flex-1">
         <Text variant="label" numberOfLines={1}>{name}</Text>

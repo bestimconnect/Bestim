@@ -1,7 +1,8 @@
+import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Bell, Wrench } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +24,7 @@ export default function NotifyPermission() {
   const next = () => {
     useSettings.getState().set({ notifyAsked: true });
     router.back();
-    router.push({ pathname: '/success', params });
+    if (params.kind) router.push({ pathname: '/success', params }); // the form has no success screen (BUG-027)
   };
   const enable = async () => {
     await requestNotifications().catch(() => false);
@@ -32,6 +33,8 @@ export default function NotifyPermission() {
 
   return (
     <SafeAreaView className="flex-1 rounded-t-screen bg-paper" edges={['top', 'bottom']}>
+      {/* iOS page sheet: a black backdrop shows above it (P8-I15) */}
+      {Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
       <View className="flex-1 px-6 pt-14">
         {/* the bell: a white halo, a lime disc */}
         <View className="h-[132px] w-[132px] items-center justify-center self-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
@@ -55,8 +58,8 @@ export default function NotifyPermission() {
       </View>
       <FooterBar inset={false}>
         <Button title={t('feedback.notify.enable')} onPress={enable} />
-        <PressableScale accessibilityRole="button" onPress={next} className="min-h-11 items-center justify-center">
-          <Text className="!text-[14px] text-muted">{t('feedback.notify.later')}</Text>
+        <PressableScale accessibilityRole="button" onPress={next} className="min-h-[48px] items-center justify-center">
+          <Text className="!text-[14px] text-ink">{t('feedback.notify.later')}</Text>
         </PressableScale>
       </FooterBar>
     </SafeAreaView>

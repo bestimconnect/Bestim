@@ -1,13 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check, Lock, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { Button, PressableScale, Text } from '@/components/ui';
+import { Button, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import {
-  ctaText, FEATURES, planLabel, planLines, planRaising, planWith, priceText, subscribe, useEntitlements, useFeatureLocks, usePlans, type Feature, type Limit,
+  ctaText, FEATURES, LIMITS, planLabel, planLines, planRaising, planWith, priceText, subscribe, useEntitlements, useFeatureLocks, usePlans, type Feature, type Limit,
 } from '@/lib/entitlements';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -16,7 +15,7 @@ import { shadows, useColors } from '@/lib/theme';
 export default function Upgrade() {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useSheetBottom();
   const { kind, key, n } = useLocalSearchParams<{ kind: 'feature' | 'limit'; key?: string; n?: string }>();
   const ent = useEntitlements().data;
   const plans = usePlans().data ?? [];
@@ -26,7 +25,13 @@ export default function Upgrade() {
   const isFeature = kind === 'feature' && !!key;
   const target = isFeature ? planWith(plans, mine?.id, key as Feature) : planRaising(plans, mine, key as Limit | undefined);
 
-  const title = isFeature ? t(`plans.feature.${key}`) : n && mine ? t('plans.limitTitle', { n, plan: planLabel(mine) }) : t('plans.limitTitleShort');
+  // Q179: a link with no or an unknown kind/key (bestim://upgrade) opens Plans instead of an empty sheet.
+  const known = kind === 'feature' ? FEATURES.includes(key as Feature) : kind === 'limit' && (!key || LIMITS.includes(key as Limit));
+  useEffect(() => {
+    if (!known) router.replace('/plans');
+  }, [known]);
+  // Cars are said in words ("سيارتين", Q174); other limits keep the number.
+  const title = isFeature ? t(`plans.feature.${key}`) : n && mine ? (key === 'max_cars' ? t('plans.limitTitleCars', { plan: planLabel(mine), n: t('plans.carCount', { count: Number(n) }) }) : t('plans.limitTitle', { n, plan: planLabel(mine) })) : t('plans.limitTitleShort');
   const msg = (i18n.language === 'ar' ? lock?.msg_ar : lock?.msg_en) || (isFeature ? t(`plans.featureDesc.${key}`) : t('plans.limitBody'));
   const own = isFeature ? t(`plans.feature.${key}`) : '';
   // features first: they are the reason to upgrade; the limits follow
@@ -57,7 +62,7 @@ export default function Upgrade() {
             </View>
           ) : null}
         </View>
-        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
           <X size={20} color={c.ink} />
         </PressableScale>
       </View>
@@ -82,7 +87,7 @@ export default function Upgrade() {
       {target ? <Text variant="heading">{priceText(t, target)}</Text> : null}
       <View className="gap-2 pt-1">
         {target ? <Button title={ctaText(t, target, ent, true)} loading={busy} onPress={go} /> : null}
-        <Button title={t(target ? 'plans.seeAll' : 'plans.close')} variant="ghost" onPress={target ? seeAll : router.back} />
+        <Button title={t(target ? 'plans.seeAll' : 'plans.close')} variant="secondary" onPress={target ? seeAll : router.back} />
       </View>
     </View>
   );

@@ -32,6 +32,38 @@ export type ExportLog = {
   photos: string[];
 };
 
+/** The fields of a visit the export reads (visits + jobs + line items + job type names + corrections). */
+export type ExportVisit = {
+  visit_date: string;
+  odometer: number | null;
+  workshop_name: string | null;
+  notes: string | null;
+  photos: string[];
+  needs_review: boolean;
+  visit_corrections: unknown[];
+  jobs: { sort: number; custom_name: string | null; job_types: { name_ar: string; name_en: string } | null; line_items: { total: number }[] }[];
+};
+
+/** One export row per visit: title = its job names, cost = the visit total, location = the workshop. */
+export function visitToExportLog(
+  v: ExportVisit,
+  o: { arabic: boolean; currency: string; date: (iso: string) => string; needsReview: string; corrected: string },
+): ExportLog {
+  const jobs = [...v.jobs].sort((a, b) => a.sort - b.sort);
+  const total = jobs.reduce((s, j) => s + j.line_items.reduce((t, li) => t + Number(li.total), 0), 0);
+  return {
+    service_date: o.date(v.visit_date),
+    title: jobs.map((j) => (j.job_types ? (o.arabic ? j.job_types.name_ar : j.job_types.name_en) : j.custom_name ?? '')).join(o.arabic ? '، ' : ', '),
+    odometer_reading: v.odometer,
+    cost: total > 0 ? total : null,
+    currency: o.currency,
+    location: v.workshop_name,
+    description: v.notes,
+    status: v.needs_review ? o.needsReview : v.visit_corrections.length ? o.corrected : '',
+    photos: v.photos,
+  };
+}
+
 export type ExportLabels = {
   title: string; // "Maintenance history"
   date: string;

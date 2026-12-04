@@ -2,8 +2,8 @@ import { format } from 'date-fns';
 import { ar as arLocale, enUS } from 'date-fns/locale';
 
 import { carHealth } from './health';
-import { latestPerType, partStatus, SOON_DISTANCE, type Unit } from './parts';
-import type { Expense, Log, Part, Vehicle } from './queries';
+import { buildParts, SOON_DISTANCE, type TrackedRow, type Unit } from './parts';
+import type { Expense, Vehicle } from './queries';
 
 // The small JSON that the home-screen widgets read (iOS: expo-widgets props; Android: a file the widget task reads).
 // Widgets never hold a login: the app builds this from its own query data and pushes it (src/widgets/sync.ts) on every
@@ -14,7 +14,7 @@ import type { Expense, Log, Part, Vehicle } from './queries';
 
 export type WidgetLang = 'ar' | 'en';
 export type WidgetPart = {
-  id: string; // service type id
+  id: string; // tracked item id (widget_action p_service)
   name: string;
   state: 'ok' | 'soon' | 'overdue';
   kmLeft: number | null; // negative = overdue by that much
@@ -64,30 +64,14 @@ const ago = (lang: WidgetLang, days: number) =>
 export type CarInput = {
   vehicle: Vehicle;
   name: string; // vehicleName(vehicle) in the app language
-  logs: Log[];
-  snoozes: Record<string, string | null>;
+  rows: TrackedRow[]; // the car's tracked items (fetchTrackedRows)
   expenses: Expense[]; // all of the owner's; filtered here
 };
 
 export function buildCar(i: CarInput, lang: WidgetLang, now: Date): WidgetCar {
   const v = i.vehicle;
   const unit = v.odometer_unit as Unit;
-  const parts: Part[] = [];
-  for (const log of latestPerType(i.logs)) {
-    const st = log.service_types;
-    if (!st?.has_reminder) continue;
-    const status = partStatus({
-      odometer: v.current_odometer,
-      unit,
-      lastReading: log.odometer_reading,
-      lastDate: log.service_date,
-      intervalKm: log.interval_km ?? st.default_interval_km,
-      intervalMonths: log.interval_months ?? st.default_interval_months,
-      today: now,
-    });
-    if (status) parts.push({ serviceType: st, log, status, snoozedUntil: i.snoozes[st.id] ?? null });
-  }
-  parts.sort((a, b) => a.status.urgency - b.status.urgency);
+  const parts = buildParts(v, i.rows, now); // the same parts as Home (src/lib/parts.ts)
   const h = carHealth(parts);
 
   const top = parts
@@ -95,18 +79,17 @@ export function buildCar(i: CarInput, lang: WidgetLang, now: Date): WidgetCar {
     .slice(0, 5)
     .map((p): WidgetPart => {
       const st = p.status;
-      const interval = p.log.interval_km ?? p.serviceType.default_interval_km;
-      const kmFraction = st.remainingKm != null && interval ? st.remainingKm / interval : Infinity;
-      const art = p.serviceType as { image_ok?: string | null; image_soon?: string | null; image_late?: string | null }; // catalog columns (migration 20261022100000), not in the generated types yet
-      const remote = (st.state === 'overdue' ? art.image_late : st.state === 'soon' ? art.image_soon : art.image_ok) ?? null;
+      const kmFraction = st.remainingKm != null && p.intervalKm ? st.remainingKm / p.intervalKm : Infinity;
+      const art = i.rows.find((r) => r.id === p.id)?.job_types?.service_type_job_map.find((m) => m.service_types?.name_en === p.art)?.service_types;
+      const remote = (st.state === 'overdue' ? art?.image_late : st.state === 'soon' ? art?.image_soon : art?.image_ok) ?? null;
       return {
-        id: p.serviceType.id,
-        name: lang === 'ar' ? p.serviceType.name_ar : p.serviceType.name_en,
+        id: p.id,
+        name: lang === 'ar' ? p.name_ar : p.name_en,
         state: st.state,
         kmLeft: st.remainingKm,
         daysLeft: st.remainingDays,
         by: st.remainingKm != null && kmFraction <= st.urgency ? 'km' : 'days', // same division as partStatus
-        art: p.serviceType.name_en,
+        art: p.art ?? '',
         remote,
         img: null,
       };

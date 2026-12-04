@@ -17,7 +17,7 @@ import { TabHeader } from '@/components/TabHeader';
 import { openDetails, registerCar } from '@/lib/carFlight';
 import { carHealth, STATE_COLOR } from '@/lib/health';
 import { blockLimit, useEntitlements } from '@/lib/entitlements';
-import { useVehicleParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
+import { useCarParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
 import { useColors } from '@/lib/theme';
 import { hasReading } from '@/lib/reading';
 
@@ -26,7 +26,7 @@ import { hasReading } from '@/lib/reading';
 function CarCard({ vehicle: v }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const c = useColors();
-  const { parts } = useVehicleParts(v);
+  const { parts } = useCarParts(v);
   const health = carHealth(parts);
   const color = health.score == null ? c.line : health.late ? STATE_COLOR.overdue : health.soon ? STATE_COLOR.soon : STATE_COLOR.ok;
   const unit = t(`vehicles.unit.${v.odometer_unit}`);
@@ -47,7 +47,7 @@ function CarCard({ vehicle: v }: { vehicle: Vehicle }) {
           <PlateView plate={v.plate_number} size="sm" />
         </View>
       </View>
-      <CarPhoto vehicle={v} width={136} height={76} slot="list" onPress={() => openDetails(v, 'list')} />
+      <CarPhoto vehicle={v} width={136} height={76} slot="list" inCard onPress={() => openDetails(v, 'list')} />
     </Card>
     </View>
   );
@@ -67,7 +67,7 @@ export default function VehiclesScreen() {
     <SafeAreaView className="flex-1 bg-paper">
       <Backdrop />
       <ScrollView refreshControl={refresh} contentContainerClassName="gap-6 px-6" contentContainerStyle={{ paddingBottom: space }}>
-        <TabHeader title={t('vehicles.title')} back />
+        <TabHeader title={t('vehicles.title')} />
         {!vehicles ? (
           <LoadingState />
         ) : vehicles.length === 0 ? (
@@ -76,7 +76,7 @@ export default function VehiclesScreen() {
           <>
             <View>
               <Text variant="caption" className="pb-3 text-muted">
-                {t('vehicles.summary', { count: vehicles.length, km: vehicles.reduce((s, v) => s + (v.current_odometer ?? 0), 0).toLocaleString('en-US') })}
+                {t('vehicles.summary', { count: vehicles.length })}
               </Text>
               <View className="gap-3">
                 {vehicles.map((v, i) => (

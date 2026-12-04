@@ -6,7 +6,7 @@ import { alertHour, DEFAULT_PREFS, planNotifications, type PlanPart } from './re
 
 const now = new Date(2026, 8, 29, 12, 0); // 29 Sep 2026, noon (local)
 const part = (over: Partial<Parameters<typeof partStatus>[0]>, extra: Partial<PlanPart> = {}): PlanPart => ({
-  vehicleId: 'v', serviceTypeId: 's', name: 'Oil', vehicleName: 'Hilux', unit: 'km', snoozedUntil: null,
+  vehicleId: 'v', trackedItemId: 't', name: 'Oil', vehicleName: 'Hilux', unit: 'km', snoozedUntil: null,
   status: partStatus({ odometer: 100000, unit: 'km', lastReading: 95000, lastDate: '2026-04-20', intervalKm: 10000, intervalMonths: 6, today: now, ...over })!,
   ...extra,
 });

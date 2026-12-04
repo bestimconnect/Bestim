@@ -6,7 +6,7 @@ import { toast } from '@/components/Toast';
 import { DeleteConfirm } from '@/components/DeleteConfirm';
 import { queryClient } from '@/lib/queryClient';
 import { syncNotifications } from '@/lib/notifications';
-import { useVehicles } from '@/lib/queries';
+import { useVehicles, vehicleName } from '@/lib/queries';
 import { supabase } from '@/lib/supabase';
 import { useSettings } from '@/stores/settingsStore';
 
@@ -23,22 +23,24 @@ export default function DeleteVehicle() {
     if (error) throw error;
     const next = vehicles.filter((v) => v.id !== vehicleId).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     useSettings.getState().setCurrentVehicle(next?.id ?? null);
-    for (const key of ['vehicles', 'logs', 'expenses', 'snoozes', 'deleted-items']) queryClient.invalidateQueries({ queryKey: [key] });
+    for (const key of ['vehicles', 'logs', 'expenses', 'parts', 'visits', 'deleted-items']) queryClient.invalidateQueries({ queryKey: [key] });
     syncNotifications();
     toast(t('toast.vehicleDeleted'));
-    router.replace('/');
+    router.dismissTo('/');
   };
 
   return (
     <DeleteConfirm
       header={t('feedback.deleteVehicle.header')}
-      title={vehicle ? t('feedback.deleteVehicle.titleNamed', { name: vehicle.model }) : t('feedback.deleteVehicle.title')}
+      title={vehicle ? t('feedback.deleteVehicle.titleNamed', { name: vehicleName(vehicle) }) : t('feedback.deleteVehicle.title')}
       confirmLabel={t('feedback.deleteVehicle.confirmLabel')}
-      word={vehicle?.model ?? ''}
+      word={t('feedback.deleteVehicle.word')} // Q177: the same word as Delete account, not the (often English) model name
       body={t('feedback.deleteVehicle.body')}
       keep={t('feedback.deleteVehicle.keep')}
       error={t('feedback.deleteVehicle.error')}
+      vehicleId={vehicleId}
       onDelete={remove}
+      onKeep={() => router.dismissTo({ pathname: '/vehicle/[id]', params: { id: vehicleId } })} // back to the car page, also from Edit car
     />
   );
 }

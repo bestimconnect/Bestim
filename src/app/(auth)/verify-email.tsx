@@ -1,3 +1,4 @@
+import { startActivityAsync } from 'expo-intent-launcher';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Mail } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
@@ -16,17 +17,22 @@ import { supabase } from '@/lib/supabase';
 export default function VerifyEmailScreen() {
   const { t } = useTranslation();
   const { email } = useLocalSearchParams<{ email?: string }>();
-  const [wait, setWait] = useState(60); // seconds until "Send it again" works (the link was just sent)
+  // "Send it again" works 60 s after the last send. Counted from the saved time, so it keeps running while the app is in the background (SC-05.a).
+  const [until, setUntil] = useState(() => Date.now() + 60_000);
+  const [now, setNow] = useState(Date.now);
+  const wait = Math.max(0, Math.ceil((until - now) / 1000));
   const [sending, setSending] = useState(false);
   useEffect(() => {
     if (wait <= 0) return;
-    const id = setTimeout(() => setWait(wait - 1), 1000);
+    const id = setTimeout(() => setNow(Date.now()), 1000);
     return () => clearTimeout(id);
-  }, [wait]);
+  }, [wait, now]);
 
+  // iOS: message:// opens Mail's inbox. Android: `mailto:` means "write an email" (BUG-023), so launch the mail app itself.
   const openMail = async () => {
     try {
-      await Linking.openURL(Platform.OS === 'ios' ? 'message://' : 'mailto:');
+      if (Platform.OS === 'ios') await Linking.openURL('message://');
+      else await startActivityAsync('android.intent.action.MAIN', { category: 'android.intent.category.APP_EMAIL', flags: 0x10000000 }); // FLAG_ACTIVITY_NEW_TASK
     } catch {} // no mail app: nothing to do
   };
   const resend = async () => {
@@ -35,7 +41,8 @@ export default function VerifyEmailScreen() {
     const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: EMAIL_LINK } });
     setSending(false);
     if (error) return toast(errorText(error));
-    setWait(60);
+    setUntil(Date.now() + 60_000);
+    setNow(Date.now());
     toast(t('auth.verifyEmail.sent'));
   };
 

@@ -89,7 +89,8 @@ export function planLines(t: TFunction, p: Plan, prev?: Plan) {
   for (const k of LIMITS) {
     const v = p.entitlements[k] ?? null;
     const pv = prev ? prev.entitlements[k] ?? null : undefined;
-    if (pv === undefined || (pv !== null && (v === null || v > pv))) lines.push(`${t(`plans.limit.${k}`)}: ${v ?? t('plans.unlimited')}`);
+    if (pv === undefined || (pv !== null && (v === null || v > pv)))
+      lines.push(k === 'max_cars' ? (v === null ? t('plans.unlimitedCars') : t('plans.carCount', { count: v })) : `${t(`plans.limit.${k}`)}: ${v ?? t('plans.unlimited')}`);
   }
   for (const f of FEATURES) if (p.entitlements[f] && !prev?.entitlements[f]) lines.push(t(`plans.feature.${f}`));
   return lines;

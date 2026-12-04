@@ -16,7 +16,7 @@ import { AppleIcon, Button, GoogleIcon, Text } from '@/components/ui';
 const schema = (t: (k: string) => string) =>
   z.object({
     email: z.string().email(t('auth.common.errors.email')),
-    password: z.string().min(6, t('auth.common.errors.passwordMin')),
+    password: z.string().min(1, t('auth.common.errors.passwordRequired')) // only required: the server judges (old accounts may have shorter passwords),
   });
 
 type Form = z.infer<ReturnType<typeof schema>>;
@@ -29,7 +29,7 @@ export default function LoginScreen() {
   const [wrong, setWrong] = useState(false); // the server said the email/password pair is wrong
   const google = useGoogleAvailable();
   const apple = useAppleAvailable();
-  const { control, handleSubmit, formState: { errors } } = useForm<Form>({
+  const { control, handleSubmit, setFocus, formState: { errors } } = useForm<Form>({
     resolver: zodResolver(schema(t)),
     defaultValues: { email: '', password: '' },
   });
@@ -63,13 +63,13 @@ export default function LoginScreen() {
       back={false}
       footer={
         <>
-          <Button title={t('auth.v2.signIn')} loading={loading} onPress={handleSubmit(onSubmit)} />
           <TextLink title={`${t('auth.login.noAccount')} ${t('auth.login.createAccount')}`} onPress={() => router.replace('/register')} />
         </>
       }>
-      <AuthTitle title={t('auth.v2.signTitle')} sub={t('auth.v2.signSub')} />
+      <AuthTitle title={t('auth.v2.signTitle')} sub={t('splash.promise')} />
 
       {notice === 'passwordUpdated' ? <AuthBanner ok text={t('auth.login.passwordUpdated')} /> : null}
+      {notice === 'accountDeleted' ? <AuthBanner ok text={t('auth.login.accountDeleted')} /> : null}
       {notice === 'linkExpired' ? <AuthBanner text={t('auth.login.linkExpired')} /> : null}
       {wrong ? <AuthBanner text={t('auth.v2.wrongBanner')} /> : error ? <AuthBanner text={error} /> : null}
 
@@ -77,21 +77,23 @@ export default function LoginScreen() {
         <Controller
           control={control}
           name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField label={t('auth.v2.email')} value={value} onChangeText={(v) => { setWrong(false); onChange(v); }} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField label={t('auth.v2.email')} value={value} onChangeText={(v) => { setWrong(false); onChange(v); }} onBlur={onBlur} error={errors.email?.message} keyboardType="email-address" autoCapitalize="none" autoComplete="email" ref={ref} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => setFocus('password')} />
           )}
         />
         <Controller
           control={control}
           name="password"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField label={t('auth.v2.password')} value={value} onChangeText={(v) => { setWrong(false); onChange(v); }} onBlur={onBlur} error={errors.password?.message ?? (wrong ? t('auth.v2.wrongField') : undefined)} bad={wrong} secureTextEntry autoComplete="password" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField label={t('auth.v2.password')} value={value} onChangeText={(v) => { setWrong(false); onChange(v); }} onBlur={onBlur} error={errors.password?.message ?? (wrong ? t('auth.v2.wrongField') : undefined)} bad={wrong} secureTextEntry autoComplete="password" ref={ref} returnKeyType="go" onSubmitEditing={handleSubmit(onSubmit)} />
           )}
         />
       </View>
-      <Pressable accessibilityRole="link" onPress={() => router.push('/forgot-password')} className="mt-3.5 min-h-11 justify-center self-start">
+      <Pressable accessibilityRole="link" onPress={() => router.push('/forgot-password')} className="mt-3.5 min-h-[48px] justify-center self-start">
         <Text style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{t('auth.login.forgotPassword')}</Text>
       </Pressable>
+      {/* Q104: the email form and its button first, then "أو", then Google last. */}
+      <Button title={t('auth.v2.signIn')} loading={loading} onPress={handleSubmit(onSubmit)} className="mt-2" />
 
       {google || apple ? (
         <View>

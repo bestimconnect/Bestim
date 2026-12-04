@@ -28,7 +28,7 @@ export default function ResetPasswordScreen() {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { control, handleSubmit, formState: { errors } } = useForm<Form>({
+  const { control, handleSubmit, setFocus, formState: { errors } } = useForm<Form>({
     resolver: zodResolver(schema(t)),
     defaultValues: { password: '', confirmPassword: '' },
   });
@@ -55,16 +55,16 @@ export default function ResetPasswordScreen() {
         <Controller
           control={control}
           name="password"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField label={t('auth.v2.newPassword')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.password?.message} secureTextEntry autoComplete="password-new" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField label={t('auth.v2.newPassword')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.password?.message} secureTextEntry autoComplete="password-new" ref={ref} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => setFocus('confirmPassword')} />
           )}
         />
         <StrengthBar password={password} />
         <Controller
           control={control}
           name="confirmPassword"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <AuthField className="mt-3" label={t('auth.v2.password2')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.confirmPassword?.message} secureTextEntry autoComplete="password-new" />
+          render={({ field: { ref, onChange, onBlur, value } }) => (
+            <AuthField className="mt-3" label={t('auth.v2.password2')} value={value} onChangeText={onChange} onBlur={onBlur} error={errors.confirmPassword?.message} secureTextEntry autoComplete="password-new" ref={ref} returnKeyType="go" onSubmitEditing={handleSubmit(onSubmit)} />
           )}
         />
       </View>

@@ -1,21 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { useRef, useState } from 'react';
-import { I18nManager, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { BackHandler, I18nManager, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedReaction, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { cleanVin, vinOk } from '@/lib/vin';
+import { noAutofill } from '@/lib/numberInput';
 import { ColorPicker } from '@/components/ColorPicker';
 import { PlateField, joinPlate } from '@/components/Plate';
 import { OdometerScanner } from '@/components/OdometerScanner';
-import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
 import { OdometerRuler } from '@/components/OdometerRuler';
 import { RollingNumber } from '@/components/RollingNumber';
-import { Button, Card, Field, Note, PressableScale, Text } from '@/components/ui';
+import { toast } from '@/components/Toast';
+import { Button, Card, Field, FooterBar, Note, PressableScale, Text } from '@/components/ui';
 import { upgradeOnLimitError } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { easeOut, SWAP } from '@/lib/motion';
@@ -72,6 +73,8 @@ export default function AddVehicleInfoScreen() {
   const queryClient = useQueryClient();
   const created = useRef<string | null>(null); // a retry after a half-failed save reuses the car instead of adding another
   const [scanning, setScanning] = useState(false);
+  const [typePicked, setTypePicked] = useState(false); // a tile tapped: the model list shows that type only (#94)
+  const [entered, setEntered] = useState(false); // a reading was typed, even "0" (PT-B2)
 
   // The draft keeps the English names; the rows show the catalog name in the app language (a typed car shows as typed).
   const brand = catalog.find((b) => b.name_en === draft.make);
@@ -93,10 +96,12 @@ export default function AddVehicleInfoScreen() {
       onPick: ({ label }) => draft.set({ year: Number(label) }),
     });
 
-  const pickModel = (b = brand) =>
+  const pickModel = (b = brand) => {
+    const all = b?.car_models ?? [];
+    const ofType = typePicked ? all.filter((m) => m.body_type === draft.vehicleType) : [];
     pickOption({
       title: t('onboarding.addVehicle.info.model'),
-      options: (b?.car_models ?? []).map((m) => option(m, ar)),
+      options: (ofType.length ? ofType : all).map((m) => option(m, ar)),
       allowCustom: true,
       onPick: ({ id, label }) => {
         const m = b?.car_models.find((x) => x.id === id);
@@ -104,13 +109,24 @@ export default function AddVehicleInfoScreen() {
         if (!useVehicleDraft.getState().year) setTimeout(pickYear, CHAIN_DELAY);
       },
     });
+  };
 
   const pickBrand = () =>
     pickOption({
       title: t('onboarding.addVehicle.info.make'),
-      options: catalog.map((b) => option(b, ar)),
+      // #52: typing a model ("elan…") finds it too, shown as "إلنترا · هيونداي", and picks both.
+      options: [
+        ...catalog.map((b) => option(b, ar)),
+        ...catalog.flatMap((b) => b.car_models.map((m) => ({ id: `m:${m.id}`, label: ar ? m.name_ar : m.name_en, hint: ar ? b.name_ar : b.name_en, also: ar ? m.name_en : m.name_ar, searchOnly: true }))),
+      ],
       allowCustom: true,
       onPick: ({ id, label }) => {
+        const hit = id?.startsWith('m:') ? catalog.flatMap((b) => b.car_models.map((m) => ({ b, m }))).find(({ m }) => `m:${m.id}` === id) : undefined;
+        if (hit) {
+          draft.set({ make: hit.b.name_en, model: hit.m.name_en, carModelId: hit.m.id, vehicleType: hit.m.body_type as VehicleType });
+          if (!useVehicleDraft.getState().year) setTimeout(pickYear, CHAIN_DELAY);
+          return;
+        }
         const picked = catalog.find((b) => b.id === id);
         const make = picked?.name_en ?? label;
         const changed = make !== draft.make;
@@ -158,20 +174,39 @@ export default function AddVehicleInfoScreen() {
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       await queryClient.invalidateQueries({ queryKey: ['vehicles'] }); // Home shows this car
-      if (extra) router.dismissTo('/garage');
+      if (extra) router.dismissTo('/');
       else router.replace('/');
       draft.reset();
+      toast(t('onboarding.addVehicle.added')); // #58: land on Home with a clear "done"
     },
   });
 
   const makeLabel = brand && ar ? brand.name_ar : draft.make;
   const modelLabel = model && ar ? model.name_ar : draft.model;
   const choose = t('onboarding.addVehicle.info.choose');
+  // #54: say what's still needed instead of a silent grey button.
+  const missing = [!draft.make && 'make', !draft.model && 'model', !draft.year && 'year']
+    .filter((k): k is string => !!k)
+    .map((k) => t(`onboarding.addVehicle.info.${k}`))
+    .join(ar ? '، ' : ', ');
   const Back = I18nManager.isRTL ? ChevronRight : ChevronLeft;
   const Arrow = I18nManager.isRTL ? ArrowLeft : ArrowRight;
   const tile = (width - 48 - 16) / 3;
   const canBack = step === 2 || router.canGoBack();
-  const done = (km: number | null) => !save.isPending && save.mutate(km);
+  const done = (km: number | null) => vinOk(draft.vin) && !save.isPending && save.mutate(km); // Later checks the VIN too (PT-B2)
+  const hasReading = entered || reading > 0;
+
+  // PT-B3: Android back on step 2 goes to step 1, not out of adding the car.
+  useFocusEffect(
+    useCallback(() => {
+      if (step !== 2) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setStep(1);
+        return true;
+      });
+      return () => sub.remove();
+    }, [step]),
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
@@ -200,7 +235,10 @@ export default function AddVehicleInfoScreen() {
                       key={type}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
-                      onPress={() => draft.set({ vehicleType: type })}
+                      onPress={() => {
+                        draft.set({ vehicleType: type });
+                        setTypePicked(true);
+                      }}
                       className="items-center rounded-[18px] bg-white px-1 py-2"
                       style={{ width: tile, boxShadow: on ? `0 0 0 2px ${c.ink}` : '0 0 0 1px rgba(0,0,0,0.03)' }}>
                       <Image source={vehicleArt(type)} contentFit="contain" style={{ width: '100%', aspectRatio: 2 }} />
@@ -220,7 +258,15 @@ export default function AddVehicleInfoScreen() {
                 <Pick empty={choose} className="flex-1" label={t('onboarding.addVehicle.info.year')} value={draft.year ? String(draft.year) : ''} onPress={pickYear} />
               </View>
               <View className="mt-4">
-                <Button title={t('onboarding.addVehicle.info.next')} disabled={!draft.make || !draft.model || !draft.year} onPress={() => setStep(2)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
+                <Button
+                  title={t('onboarding.addVehicle.info.next')}
+                  disabled={!!missing}
+                  accessibilityState={{ disabled: !!missing }}
+                  accessibilityHint={missing ? t('onboarding.addVehicle.missing', { what: missing }) : undefined}
+                  onPress={() => setStep(2)}
+                  icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />}
+                />
+                {missing ? <Text variant="caption" className="mt-2 text-center text-muted">{t('onboarding.addVehicle.missing', { what: missing })}</Text> : null}
               </View>
             </>
           ) : (
@@ -243,11 +289,13 @@ export default function AddVehicleInfoScreen() {
                         const digits = v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, '');
                         setTyping(digits);
                         if (digits) shown.set(Math.min(MAX_KM, Number(digits)));
+                        if (digits) setEntered(true);
                       }}
                       onBlur={() => setTyping(null)}
                       keyboardType="number-pad"
+                      {...noAutofill}
                       returnKeyType="done"
-                      inputAccessoryViewID={KEYBOARD_DONE_ID}
+                      inputAccessoryViewButtonLabel={t('common.done')}
                       maxLength={7}
                       className="h-[68px] p-0"
                       style={{ fontFamily: 'Poppins_300Light', fontSize: 54, textAlign: 'center', color: c.ink, width: 250, fontVariant: ['tabular-nums'] }}
@@ -280,16 +328,21 @@ export default function AddVehicleInfoScreen() {
                 </View>
               ) : null}
               {save.error && (save.error as { code?: string }).code !== '54000' ? <View className="mt-3"><Note tone="warning" text={errorText(save.error)} /></View> : null}
-              <View className="mt-3.5">
-                <Button title={t('onboarding.addVehicle.odo.done')} disabled={!vinOk(draft.vin)} loading={save.isPending} onPress={() => done(reading > 0 ? reading : null)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
-              </View>
-              <PressableScale accessibilityRole="button" onPress={() => done(null)} className="mt-2.5 min-h-11 items-center justify-center">
-                <Text className="!text-[13.5px] text-muted">{t('onboarding.addVehicle.odo.skip')}</Text>
-              </PressableScale>
             </>
           )}
         </Animated.View>
       </ScrollView>
+      {step === 2 ? (
+        // #56: pinned, so opening "More details" never pushes Save off the screen. #95: with no reading, one button only.
+        <FooterBar inset={false}>
+          <Button title={t('onboarding.addVehicle.odo.done')} disabled={!vinOk(draft.vin)} loading={save.isPending} onPress={() => done(hasReading ? reading : null)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
+          {hasReading ? (
+            <PressableScale accessibilityRole="button" disabled={!vinOk(draft.vin)} onPress={() => done(null)} className="min-h-[48px] items-center justify-center">
+              <Text className="!text-[13.5px] text-ink">{t('onboarding.addVehicle.odo.skip')}</Text>
+            </PressableScale>
+          ) : null}
+        </FooterBar>
+      ) : null}
       {scanning ? (
         // No reading on file yet, so the scanner offers what it sees and the owner checks it here before saving.
         <OdometerScanner
@@ -297,6 +350,7 @@ export default function AddVehicleInfoScreen() {
           confirmLabel={t('odometer.scan.use')}
           onConfirm={(v) => {
             setScanning(false);
+            setEntered(true);
             rollTo(v);
           }}
           onType={() => setScanning(false)}

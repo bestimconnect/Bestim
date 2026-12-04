@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Asset } from 'expo-asset';
+import Constants from 'expo-constants';
 import { Directory, File, Paths } from 'expo-file-system';
 import { AppState, Platform } from 'react-native';
 
@@ -8,7 +9,8 @@ import { reportError } from '@/lib/monitoring';
 import i18n from '@/lib/i18n';
 import { partArt, type ArtState } from '@/lib/partArt';
 import { queryClient } from '@/lib/queryClient';
-import { vehicleName, type Expense, type Log, type Vehicle } from '@/lib/queries';
+import { type TrackedRow } from '@/lib/parts';
+import { fetchTrackedRows, vehicleName, type Expense, type Vehicle } from '@/lib/queries';
 import { supabase } from '@/lib/supabase';
 import { vehicleArt } from '@/lib/vehicleArt';
 import { buildSnapshot, emptySnapshot, type CarInput, type WidgetApi, type WidgetLang, type WidgetSnapshot } from '@/lib/widgetSnapshot';
@@ -100,39 +102,20 @@ async function widgetApi(): Promise<WidgetApi | null> {
   return { url: `${process.env.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/widget_action`, anon: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!, key: stored!.key };
 }
 
-// Reading the cache, and fetching what the app has not opened yet (the other cars' logs).
-const fetchLogs = (id: string) =>
-  queryClient.fetchQuery({
-    queryKey: ['logs', id],
-    staleTime: 60_000,
-    queryFn: async (): Promise<Log[]> => {
-      const { data, error } = await supabase.from('maintenance_logs').select('*, service_types(*)').eq('vehicle_id', id).order('service_date', { ascending: false }).order('created_at', { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
-const fetchSnoozes = (id: string) =>
-  queryClient.fetchQuery({
-    queryKey: ['snoozes', id],
-    staleTime: 60_000,
-    queryFn: async () => {
-      const today = new Date().toLocaleDateString('en-CA');
-      const { data, error } = await supabase.from('reminders').select('service_type_id, due_date').eq('vehicle_id', id).eq('status', 'dismissed').gt('due_date', today);
-      if (error) throw error;
-      return Object.fromEntries(data.map((r) => [r.service_type_id, r.due_date])) as Record<string, string | null>;
-    },
-  });
+// Reading the cache, and fetching what the app has not opened yet (the other cars' tracked items). Same key as useCarParts.
+const fetchParts = (userId: string | undefined, id: string) =>
+  queryClient.fetchQuery({ queryKey: ['parts', userId, id], staleTime: 60_000, queryFn: () => fetchTrackedRows(id) });
 
 async function fromCache(lang: WidgetLang, api: WidgetApi | null): Promise<WidgetSnapshot | null> {
   const vehicles = queryClient.getQueryData<Vehicle[]>(['vehicles']);
   if (!vehicles) return null;
   const expenses = queryClient.getQueryData<Expense[]>(['expenses', 'all']) ?? [];
+  const userId = (await supabase.auth.getSession()).data.session?.user.id;
   const cars: CarInput[] = await Promise.all(
     vehicles.map(async (vehicle) => ({
       vehicle,
       name: vehicleName(vehicle),
-      logs: await fetchLogs(vehicle.id).catch(() => queryClient.getQueryData<Log[]>(['logs', vehicle.id]) ?? []),
-      snoozes: await fetchSnoozes(vehicle.id).catch(() => queryClient.getQueryData<Record<string, string | null>>(['snoozes', vehicle.id]) ?? {}),
+      rows: await fetchParts(userId, vehicle.id).catch(() => queryClient.getQueryData<TrackedRow[]>(['parts', userId, vehicle.id]) ?? []),
       expenses,
     })),
   );
@@ -171,6 +154,9 @@ export async function syncWidgets(force = false) {
   }
 }
 
+/** Widget tap links open this app, not the store app (dev build = `bestim-dev://`, app.config.js). */
+export const APP_LINK = `${Constants.expoConfig?.scheme ?? 'bestim'}://`;
+
 /** Each iOS widget remembers the car its owner flipped to; the new snapshot keeps that choice. */
 export async function pushIos(full: WidgetSnapshot) {
   const widgets = require('./ios') as typeof import('./ios');
@@ -179,7 +165,7 @@ export async function pushIos(full: WidgetSnapshot) {
   for (const name of IOS_WIDGETS) {
     const prev = (await widgets[name].getTimeline().catch(() => []))[0]?.props as { sel?: number } | undefined;
     const sel = typeof prev?.sel === 'number' && prev.sel < snap.cars.length ? prev.sel : snap.sel;
-    widgets[name].updateSnapshot({ ...snap, sel, kind: name });
+    widgets[name].updateSnapshot({ ...snap, sel, kind: name, link: APP_LINK });
   }
 }
 
@@ -210,7 +196,7 @@ export function startWidgetSync() {
   AppState.addEventListener('change', (s) => {
     if (s !== 'active') return;
     // A widget may have changed the data while the app was closed: refetch first, then push.
-    for (const key of ['vehicles', 'logs', 'snoozes']) queryClient.invalidateQueries({ queryKey: [key] });
+    for (const key of ['vehicles', 'parts', 'visits']) queryClient.invalidateQueries({ queryKey: [key] });
     syncWidgets();
   });
   // Signed out: nothing of the owner's may stay on the home screen, and the widget key goes with it.

@@ -27,7 +27,7 @@ export function PlateView({ plate, size = 'md' }: { plate?: string | null; size?
   return (
     <View
       accessibilityLabel={plate}
-      className="flex-row items-center self-start rounded-full border-[1.5px] border-line bg-white"
+      className="flex-row items-center self-start rounded-full border-[1.5px] border-line bg-[#FFFFFF]"
       style={{ direction: 'rtl', gap: big ? 8 : 5, paddingVertical: big ? 4 : 2, paddingStart: big ? 5 : 3, paddingEnd: big ? 14 : 9 }}>
       <View className="rounded-full" style={{ backgroundColor: '#08736F', paddingHorizontal: big ? 7 : 5, paddingVertical: big ? 4 : 3 }}>
         <Text style={{ fontFamily: 'Poppins_700Bold', fontSize: big ? 9 : 7, lineHeight: big ? 12 : 9, color: '#FFFFFF' }}>EG</Text>
@@ -65,6 +65,8 @@ export function PlateField({ letters, digits, onChange }: { letters: string; dig
           placeholder="١٢٣٤"
           placeholderTextColor="#DEE5DF"
           keyboardType="number-pad"
+          autoComplete="off"
+          textContentType="none"
           maxLength={4}
           style={{ ...input, width: 96 }}
         />

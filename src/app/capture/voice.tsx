@@ -1,6 +1,7 @@
 import {
   AudioQuality,
   IOSOutputFormat,
+  getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
@@ -17,8 +18,7 @@ import { Linking, Platform, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
-import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
-import { SheetBody, StopButton, TextLink, VoiceBlocked, VoiceIdle, VoiceNotHeard, VoiceUnderstanding } from '@/components/VoiceSheet';
+import { SheetBody, StopButton, TextLink, VoiceAsk, VoiceBlocked, VoiceIdle, VoiceNotHeard, VoiceUnderstanding } from '@/components/VoiceSheet';
 import { Text } from '@/components/ui';
 import { showUpgrade } from '@/lib/entitlements';
 import { useServiceTypes, useVehicles } from '@/lib/queries';
@@ -49,6 +49,10 @@ const DIRECT: RecordingOptions = {
   web: {},
 };
 
+// BUG-008: a recording whose loudest moment stayed below this never had anyone speaking in it (silence, room hum).
+// It is not sent: the AI would make up a plausible sentence from the car list. ponytail: tune on real phones if quiet speakers get refused.
+const QUIET_DB = -45;
+
 const BARS = [14, 26, 40, 22, 54, 34, 18, 46, 60, 30, 16, 42, 28, 12, 36, 20, 10]; // heights from the v2 design
 
 function Bar({ base, level, green }: { base: number; level: SharedValue<number>; green: boolean }) {
@@ -57,11 +61,12 @@ function Bar({ base, level, green }: { base: number; level: SharedValue<number>;
 }
 
 /** Direct recording has no recognizer to report loudness, so the bars follow the recorder's own meter (dB). */
-function DirectMeter({ recorder, level }: { recorder: AudioRecorder; level: SharedValue<number> }) {
+function DirectMeter({ recorder, level, onDb }: { recorder: AudioRecorder; level: SharedValue<number>; onDb: (db: number) => void }) {
   const { metering } = useAudioRecorderState(recorder, 150);
   useEffect(() => {
     level.set(Math.min(1, Math.max(0, ((metering ?? -60) + 60) / 50)));
-  }, [metering, level]);
+    if (metering != null) onDb(metering); // no meter on this phone: the peak stays null and nothing is refused
+  }, [metering, level, onDb]);
   return null;
 }
 
@@ -75,6 +80,7 @@ export default function Voice() {
   const level = useSharedValue(0);
   const audioUri = useRef<string | null>(null);
   const sending = useRef(false); // once sending starts, send() owns the recording file
+  const peak = useRef<number | null>(null); // loudest dB of a direct recording (BUG-008)
   const said = useRef(''); // the latest transcript, for handlers that run after the state they closed over
   const waitingForEnd = useRef(false);
   const doneAt = useRef(0); // when the owner tapped Done, to time the wait in development
@@ -82,19 +88,21 @@ export default function Voice() {
   const [seconds, setSeconds] = useState(0);
   const [listening, setListening] = useState(false);
   const [noSpeech, setNoSpeech] = useState(false);
+  const [quiet, setQuiet] = useState(false); // nothing loud enough was recorded (BUG-008)
   const [typed, setTyped] = useState(false); // DEV fallback on the iOS simulator (no recognizer, no one to speak): sends the typed text
   const recorder = useAudioRecorder(DIRECT);
   const [direct, setDirect] = useState(false); // Q79: recording directly, so no live text
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false); // nothing records until the owner taps the button
   const [blocked, setBlocked] = useState(false); // microphone permission refused
+  const [asking, setAsking] = useState(false); // our note before the phone's own microphone question (#105)
   const [step, setStep] = useState(0); // processing progress, for the three-step view
   const gone = useRef(false); // the sheet was closed: a late answer is ignored
 
-  // The quick-add sheet is the fallback. A sheet is closed with back(), so go back first, then push it.
+  // The by-hand form is the fallback. A sheet is closed with back(), so go back first, then push it.
   const toManual = (notice?: string) => {
     router.back();
-    router.push({ pathname: '/capture', params: { notice, vehicleId: useLogDraft.getState().vehicleId ?? undefined } });
+    router.push({ pathname: '/add-record', params: { notice, vehicleId: useLogDraft.getState().vehicleId ?? undefined } });
   };
 
   const startDirect = async () => {
@@ -112,12 +120,19 @@ export default function Voice() {
     }
   };
 
+  const viaRecognizer = () => onlineManager.isOnline() && ExpoSpeechRecognitionModule.isRecognitionAvailable() && !(Platform.OS === 'android' && Platform.Version < 33);
+  // The one permission the chosen path needs: the recognizer's (mic + speech on iOS) or the recorder's.
+  const micPermission = (ask: boolean) =>
+    viaRecognizer()
+      ? ask ? ExpoSpeechRecognitionModule.requestPermissionsAsync() : ExpoSpeechRecognitionModule.getPermissionsAsync()
+      : ask ? requestRecordingPermissionsAsync() : getRecordingPermissionsAsync();
+
   const start = async () => {
     audioUri.current = null;
+    peak.current = null;
     // Decide before asking for the microphone, so nobody grants it only to be sent to manual entry.
     // Offline (Q93) the phone's recognizer often needs the network too, so record directly; the recording waits in the queue.
-    if (!onlineManager.isOnline() || !ExpoSpeechRecognitionModule.isRecognitionAvailable() || (Platform.OS === 'android' && Platform.Version < 33))
-      return startDirect();
+    if (!viaRecognizer()) return startDirect();
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!perm.granted) return setBlocked(true);
     ExpoSpeechRecognitionModule.start({
@@ -147,8 +162,12 @@ export default function Voice() {
     try {
       if (!d.vehicleId) return toManual('aiFailed');
       const fits = !!file && file.size > 0 && file.size <= MAX_AUDIO_BYTES;
-      if (!fits && !text) {
+      // BUG-008: nobody spoke, so nothing is sent (and no voice credit is used). The phone's recognizer heard nothing,
+      // or a direct recording never got louder than room hum. The DEV typed text has neither, so it always goes.
+      const silent = direct ? peak.current != null && peak.current < QUIET_DB : !typed && !text;
+      if ((!fits && !text) || silent) {
         setBusy(false);
+        setQuiet(silent);
         return setNoSpeech(true);
       }
       // Q93: no connection, so the recording waits on the phone and is written up once it's back.
@@ -162,7 +181,7 @@ export default function Voice() {
       if (gone.current) return; // closed while it was being written up
       if (!res.ok) return res.reason === 'offline' ? keep() : (res.reason === 'limit' && showUpgrade('limit', null, null, 'voice_per_day'), toManual(res.reason === 'limit' ? 'dailyLimit' : 'aiFailed')); // Q64, Q65
       if (__DEV__) console.log(`voice: ${Date.now() - doneAt.current} ms from Done to result`, res.ms);
-      const heard = res.transcript || text;
+      const heard = res.transcript || (fits ? '' : text); // with a recording, an empty answer means the server heard nothing real
       if (!heard) {
         setBusy(false);
         return setNoSpeech(true);
@@ -222,12 +241,26 @@ export default function Voice() {
   const retry = () => {
     setStarted(true);
     setNoSpeech(false);
+    setQuiet(false);
     say('');
     setSeconds(0);
     start();
   };
 
-  const begin = () => {
+  // #105: nothing records until the microphone is allowed; a first-time owner sees our note, then the phone asks once.
+  const begin = async () => {
+    const p = await micPermission(false);
+    if (p.granted) {
+      setStarted(true);
+      return start();
+    }
+    if (!p.canAskAgain) return setBlocked(true);
+    setAsking(true);
+  };
+  const allow = async () => {
+    const p = await micPermission(true);
+    setAsking(false);
+    if (!p.granted) return setBlocked(true);
     setStarted(true);
     start();
   };
@@ -286,8 +319,9 @@ export default function Voice() {
   }, [busy]);
 
   if (blocked) return <VoiceBlocked onSettings={() => Linking.openSettings()} onType={() => toManual()} />;
-  if (noSpeech) return <VoiceNotHeard onRetry={retry} onType={() => toManual()} />;
+  if (noSpeech) return <VoiceNotHeard quiet={quiet} onRetry={retry} onType={() => toManual()} />;
   if (busy) return <VoiceUnderstanding step={step} onCancel={() => cancel()} />;
+  if (asking) return <VoiceAsk onAllow={allow} onType={() => toManual()} />;
   if (!started) return <VoiceIdle onStart={begin} onType={() => toManual()} />;
 
   return (
@@ -306,15 +340,14 @@ export default function Voice() {
           onChangeText={say}
           multiline
           placeholder={t('capture.voice.typeHint')}
-          inputAccessoryViewID={KEYBOARD_DONE_ID}
           placeholderTextColor={c.muted}
           className="min-h-[80px] rounded-field bg-paper p-4 text-body text-ink"
-          style={{ textAlign: 'auto' }}
+          style={{ textAlign: i18n.dir() === 'rtl' ? 'right' : 'left' }}
         />
       ) : (
         <Text variant="caption" className="text-center text-muted">{t(seconds >= HINT_SECONDS ? 'capture.batch.longHint' : 'logv2.hint')}</Text>
       )}
-      {direct && listening ? <DirectMeter recorder={recorder} level={level} /> : null}
+      {direct && listening ? <DirectMeter recorder={recorder} level={level} onDb={(db) => (peak.current = Math.max(peak.current ?? -160, db))} /> : null}
       <StopButton onPress={finish} label={t('capture.voice.done')} />
       <TextLink title={t('logv2.typeIn')} onPress={() => cancelToManual()} />
     </SheetBody>

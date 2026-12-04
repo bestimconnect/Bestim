@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { I18nManager, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { LoadingState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Text } from '@/components/ui';
+import { useCatalog } from '@/lib/catalog';
 import { bilingual, usePartSearch, useSystems } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -21,6 +22,11 @@ export default function PartBrowseScreen() {
   const arabic = i18n.language === 'ar';
   const systems = useSystems().data ?? [];
   const [system, setSystem] = useState<number | null>(null);
+  // SC-34: how many parts each system holds, from the catalog already on the phone.
+  const { parts, load } = useCatalog();
+  useEffect(() => { load(); }, [load]);
+  const count = new Map<number, number>();
+  for (const x of parts) if (x.item_type === 'part' && x.system_id != null) count.set(x.system_id, (count.get(x.system_id) ?? 0) + 1);
   const Chevron = I18nManager.isRTL ? ChevronLeft : ChevronRight;
   const items = useQuery({
     queryKey: ['v2-system-items', system],
@@ -42,8 +48,9 @@ export default function PartBrowseScreen() {
       <ScrollView className="flex-1" contentContainerClassName="gap-2 px-6 pb-8 pt-2" showsVerticalScrollIndicator={false}>
         {system == null ? (
           systems.map((s) => (
-            <Card key={s.id} onPress={() => setSystem(s.id)} className="flex-row items-center justify-between px-4 py-3.5">
+            <Card key={s.id} onPress={() => setSystem(s.id)} className="min-h-[52px] flex-row items-center justify-between gap-2 px-4 py-3.5">
               <Text variant="label" className="flex-1" numberOfLines={1}>{bilingual(s, arabic)}</Text>
+              {count.get(s.id) ? <Text variant="caption" className="text-muted" style={{ fontVariant: ['tabular-nums'] }}>{count.get(s.id)}</Text> : null}
               <Chevron size={18} color={c.muted} />
             </Card>
           ))
@@ -61,7 +68,7 @@ export default function PartBrowseScreen() {
                     router.dismiss(pops); // browse (+ search when opened from it)
                     onPick({ kind: 'item', id: it.id, name_en: it.name_en, name_ar: it.name_ar });
                   }}
-                  className="px-4 py-3">
+                  className="min-h-[52px] justify-center px-4 py-3">
                   <Text variant="label" numberOfLines={2}>{bilingual(it, arabic)}</Text>
                 </Card>
               ))}

@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react-native';
-import { forwardRef, type ReactNode } from 'react';
-import { I18nManager, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { Check, ChevronLeft, ChevronRight, Eye, EyeOff, TriangleAlert } from 'lucide-react-native';
+import { forwardRef, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
+import { I18nManager, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { KEYBOARD_DONE_ID } from '@/components/KeyboardDone';
 import { PressableScale, Text } from '@/components/ui';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -18,6 +17,8 @@ export function AuthScreen({ children, footer, back = true, right }: { children:
   const Back = I18nManager.isRTL ? ChevronRight : ChevronLeft;
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
+      {/* iOS: the scroll view's own keyboard insets. Android is edge-to-edge (the window no longer shrinks for the keyboard), so pad it up or the footer button stays under the keyboard (BUG-025). */}
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'android' ? 'padding' : undefined}>
       <ScrollView className="flex-1" contentContainerClassName="grow px-[18px] pb-3 pt-3.5" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View className="h-[50px] flex-row items-center justify-between">
           {back && router.canGoBack() ? (
@@ -30,6 +31,7 @@ export function AuthScreen({ children, footer, back = true, right }: { children:
         {children}
         {footer ? <View className="mt-auto gap-2.5 pb-2.5 pt-4">{footer}</View> : null}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -45,24 +47,36 @@ export function AuthTitle({ title, sub, center }: { title: string; sub?: string;
 
 type FieldProps = TextInputProps & { label: string; error?: string; bad?: boolean; ltr?: boolean; className?: string };
 
-/** v2 field: a white 18px tile, the label small on top, the value 16px under it. Red ring + label when `bad`/`error`. */
-export const AuthField = forwardRef<TextInput, FieldProps>(function AuthField({ label, error, bad, ltr = true, className = '', ...rest }, ref) {
+/** v2 field: a white 18px tile, the label small on top, the value 16px under it. Red ring + label when `bad`/`error`. A password field gets a show/hide eye. */
+export const AuthField = forwardRef<TextInput, FieldProps>(function AuthField({ label, error, bad, ltr = true, className = '', secureTextEntry, ...rest }, ref) {
+  const { t } = useTranslation();
   const c = useColors();
+  const [shown, setShown] = useState(false);
   const red = bad || !!error;
+  const input = useRef<TextInput>(null);
+  useImperativeHandle(ref, () => input.current as TextInput);
   return (
     <View className={className}>
-      <View className="gap-0.5 rounded-[18px] bg-white px-4 py-[11px]" style={{ boxShadow: red ? `0 0 0 1.5px ${c.late}` : shadows.ring }}>
+      <Pressable accessible={false} onPress={() => input.current?.focus()} className="gap-0.5 rounded-[18px] bg-white px-4 py-[11px]" style={{ boxShadow: red ? `0 0 0 1.5px ${c.late}` : shadows.ring }}>
         <Text style={{ fontSize: 11.5, lineHeight: 16, color: red ? c.late : c.muted }}>{label}</Text>
+        <View className="flex-row items-center">
         <TextInput
-          ref={ref}
-          inputAccessoryViewID={KEYBOARD_DONE_ID}
+          ref={input}
+          accessibilityLabel={label}
           returnKeyType="done"
           placeholderTextColor={c.muted}
-          className="p-0 text-ink"
+          className="flex-1 p-0 text-ink"
           style={{ fontSize: 16, lineHeight: 22, textAlign: ltr ? 'left' : 'auto', writingDirection: ltr ? 'ltr' : undefined }}
+          secureTextEntry={secureTextEntry && !shown}
           {...rest}
         />
-      </View>
+        {secureTextEntry ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t(shown ? 'auth.common.hidePassword' : 'auth.common.showPassword')} onPress={() => setShown(!shown)} hitSlop={12} className="ms-2">
+            {shown ? <EyeOff size={20} color={c.muted} /> : <Eye size={20} color={c.muted} />}
+          </Pressable>
+        ) : null}
+        </View>
+      </Pressable>
       {error ? <FieldError text={error} /> : null}
     </View>
   );
@@ -119,7 +133,7 @@ export function StrengthBar({ password }: { password: string }) {
 export function CheckRow({ checked, onToggle, children }: { checked: boolean; onToggle: () => void; children: ReactNode }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onToggle} className="mt-3.5 min-h-11 flex-row items-center gap-2.5">
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onToggle} className="mt-3.5 min-h-[48px] flex-row items-center gap-2.5">
       <View className="h-5 w-5 items-center justify-center rounded-[7px]" style={{ borderWidth: 1.6, borderColor: checked ? c.ink : c.muted, backgroundColor: checked ? c.ink : 'transparent' }}>
         {checked ? <Check size={12} color={c.paper} strokeWidth={3} /> : null}
       </View>
@@ -131,8 +145,8 @@ export function CheckRow({ checked, onToggle, children }: { checked: boolean; on
 /** The quiet text link under the main button ("I already have an account"). */
 export function TextLink({ title, onPress, underline }: { title: string; onPress: () => void; underline?: boolean }) {
   return (
-    <Pressable accessibilityRole="link" onPress={onPress} className="min-h-11 items-center justify-center p-1">
-      <Text className="text-muted" style={{ fontSize: 13.5, textDecorationLine: underline ? 'underline' : 'none' }}>{title}</Text>
+    <Pressable accessibilityRole="link" onPress={onPress} className="min-h-[48px] items-center justify-center p-1">
+      <Text className="text-ink" style={{ fontSize: 13.5, textDecorationLine: underline ? 'underline' : 'none' }}>{title}</Text>
     </Pressable>
   );
 }
