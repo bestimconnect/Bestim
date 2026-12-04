@@ -48,10 +48,10 @@ export default function ReceiveScreen() {
     onSuccess: async (id) => {
       await Promise.all(['vehicles', 'logs', 'expenses'].map((k) => qc.invalidateQueries({ queryKey: [k] })));
       useSettings.getState().setCurrentVehicle(id);
-      router.replace('/');
+      router.dismissTo('/');
     },
   });
-  const home = () => router.replace('/');
+  const home = () => router.dismissTo('/');
   const s = share.data;
   // Invalid / expired / used (no row), own share, or accept said so: the 48-style state.
   // Any other accept error (network, server) is worth another try, not "invalid link" (BUG-026).

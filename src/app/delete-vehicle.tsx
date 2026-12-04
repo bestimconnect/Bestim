@@ -26,7 +26,7 @@ export default function DeleteVehicle() {
     for (const key of ['vehicles', 'logs', 'expenses', 'parts', 'visits', 'deleted-items']) queryClient.invalidateQueries({ queryKey: [key] });
     syncNotifications();
     toast(t('toast.vehicleDeleted'));
-    router.replace('/');
+    router.dismissTo('/');
   };
 
   return (

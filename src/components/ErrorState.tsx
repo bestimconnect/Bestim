@@ -31,7 +31,7 @@ export function useShowSavedAction() {
   return has
     ? () => {
         useShowSaved.getState().set(Date.now());
-        router.replace('/');
+        router.dismissTo('/');
       }
     : undefined;
 }
@@ -45,7 +45,7 @@ export function DeadEnd() {
         <EmptyState icon={SearchX} tone="sky" title={t('deadEnd.title')} body={t('deadEnd.body')} />
       </View>
       <FooterBar inset={false}>
-        <Button title={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <Button title={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
       </FooterBar>
     </SafeAreaView>
   );

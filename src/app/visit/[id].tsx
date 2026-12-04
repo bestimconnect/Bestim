@@ -61,7 +61,7 @@ export default function VisitScreen() {
   });
   const done = () => {
     router.dismissAll();
-    router.replace('/');
+    router.dismissTo('/');
   };
   useEffect(() => {
     if (!stamp) return;

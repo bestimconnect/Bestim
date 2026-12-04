@@ -12,7 +12,7 @@ import {
 } from '@/lib/entitlements';
 import { shadows, useColors } from '@/lib/theme';
 
-const done = () => (router.canGoBack() ? router.back() : router.replace('/'));
+const done = () => (router.canGoBack() ? router.back() : router.dismissTo('/'));
 const COL = 76; // width of one plan column
 
 /** Every plan side by side on one screen (v2 plans option A): usage limits as thin numerals, perks as ticks. `first` = the first-login tour. */

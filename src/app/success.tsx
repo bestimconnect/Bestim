@@ -58,7 +58,7 @@ export default function Success() {
 
   const home = () => {
     router.dismissAll();
-    router.replace('/');
+    router.dismissTo('/');
   };
   const batch = p.kind === 'batch';
   const offline = p.offline === '1';
