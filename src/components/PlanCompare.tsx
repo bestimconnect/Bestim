@@ -100,7 +100,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
                 const v = val(p, k);
                 return (
                   <View key={p.id} style={{ width: COL }} className="items-center">
-                    {v === null ? <Num value="∞" size={26} /> : <Num value={v.toLocaleString('en-US')} size={20} color={p.id === mine.id ? c.muted : c.ink} />}
+                    {v === null ? <Num value="∞" size={26} fit={false} /> : <Num value={v.toLocaleString('en-US')} size={20} fit={false} color={p.id === mine.id ? c.muted : c.ink} />}
                   </View>
                 );
               })}
