@@ -4,7 +4,7 @@ import { Banknote, Car, Clock, House, Mic, PencilLine, Plus, X, type LucideIcon 
 import { useEffect, useState } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import { I18nManager, Keyboard, Modal, Platform, Pressable, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -25,7 +25,7 @@ export function useTabBarSpace() {
 }
 
 /**
- * v2 nav (Q133): a floating pill with the tabs (active = lime pill with its label, others icon only) and the round lime
+ * v2 nav (Q133, Q165): a floating pill with fixed-width tabs, each an icon with its label under it (active = lime) and the round lime
  * voice button beside it, on every tab. In RTL the row flips, so the pill sits at the start and the voice button at the end.
  * The voice button isn't a tab: it opens the capture flow (say it / type it) like the old centre "+".
  */
@@ -63,28 +63,19 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             if (!focused && !e.defaultPrevented) navigation.navigate(route.name);
           };
           return (
-            <Animated.View
-              key={route.key}
-              ref={route.name === 'expenses' ? expensesTarget : undefined}
-              collapsable={false}
-              layout={LinearTransition.duration(220).easing(CALM)}
-              style={{ flex: focused ? 2.3 : 1 }}>
+            <View key={route.key} ref={route.name === 'expenses' ? expensesTarget : undefined} collapsable={false} className="flex-1">
               <PressableScale
                 scale={0.98}
                 onPress={onPress}
                 accessibilityRole="tab"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: focused }}
-                className="h-[50px] w-full flex-row items-center justify-center gap-1.5 overflow-hidden rounded-full">
+                className="h-[52px] w-full items-center justify-center gap-0.5 overflow-hidden rounded-full">
                 {focused ? <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(100)} className="absolute inset-0 rounded-full bg-lime" /> : null}
-                <Icon size={21} color={focused ? ON_LIME : c.ink} strokeWidth={focused ? 2.2 : 1.6} fill={focused && route.name === 'index' ? ON_LIME : 'none'} />
-                {focused ? (
-                  <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(80)} className="shrink">
-                    <Text variant="label" className="!text-[13px] text-[#171B19]" numberOfLines={1}>{label}</Text>
-                  </Animated.View>
-                ) : null}
+                <Icon size={20} color={focused ? ON_LIME : c.ink} strokeWidth={focused ? 2.2 : 1.6} fill={focused && route.name === 'index' ? ON_LIME : 'none'} />
+                <Text variant="caption" className={`!text-[11px] ${focused ? 'text-[#171B19]' : 'text-ink'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
               </PressableScale>
-            </Animated.View>
+            </View>
           );
         })}
       </View>
