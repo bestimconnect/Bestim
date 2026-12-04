@@ -1,4 +1,5 @@
-import { Check, Mic, MicOff } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Check, Mic, MicOff, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -72,16 +73,21 @@ export function FlatWave({ height, bars, opacity }: { height: number; bars: numb
 /** Flow 13, "Log: ready": nothing is recording until the owner taps the button. */
 export function VoiceIdle({ onStart, onType }: { onStart: () => void; onType: () => void }) {
   const { t } = useTranslation();
+  const c = useColors();
   return (
     <SheetBody>
       <View className="flex-row items-center gap-1.5">
         <View className="h-[7px] w-[7px] rounded-full bg-tick" />
-        <Text variant="caption" className="text-muted">{t('logv2.tap')}</Text>
+        <Text variant="caption" className="flex-1 text-ink">{t('logv2.tap')}</Text>
+        {/* SC-16: a visible way out besides the drag handle. */}
+        <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={router.back} hitSlop={7} className="h-10 w-10 items-center justify-center rounded-full bg-paper">
+          <X size={18} color={c.ink} />
+        </PressableScale>
       </View>
       <FlatWave height={104} bars={17} opacity={0.5} />
-      <Text className="px-2.5 text-center text-muted">{t('logv2.readyBody')}</Text>
+      <Text className="px-2.5 text-center text-ink">{t('logv2.readyBody')}</Text>
       <RecordButton onPress={onStart} label={t('logv2.tap')} />
-      <TextLink title={t('logv2.typeInstead')} onPress={onType} />
+      <PaperButton title={t('logv2.typeInstead')} onPress={onType} />
     </SheetBody>
   );
 }
