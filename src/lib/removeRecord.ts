@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { onlineManager, type QueryClient } from '@tanstack/react-query';
 
 import { toast, toastError } from '@/components/Toast';
 import { errorText } from './errors';
@@ -18,6 +18,7 @@ export const refreshRecords = (qc: QueryClient) => {
  * ponytail: the delete lives in this timer, so closing the app inside the 5 seconds keeps the record (safe side). A refetch inside them can bring the row back early.
  */
 export function removeRecord(qc: QueryClient, table: 'maintenance_logs' | 'expenses' | 'visits', id: string) {
+  if (!onlineManager.isOnline()) return toastError(i18n.t('errors.network')); // Q45: deletes aren't queued; say so now, not after the Undo
   const before = ['logs', 'expenses', 'visits'].flatMap((key) => qc.getQueriesData({ queryKey: [key] }));
   for (const [key] of before)
     qc.setQueryData(key, (old: unknown) => (Array.isArray(old) ? old.filter((x) => x.id !== id && !(x.log_id === id && x.from_log) && x.visit_id !== id) : old));

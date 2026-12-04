@@ -14,6 +14,7 @@ import { Label } from '@/components/timeline/Row';
 import { Trust, trustOf } from '@/components/timeline/Trust';
 import { useVisitCorrections } from '@/components/timeline/visitCorrections';
 import { Button, Card, Text } from '@/components/ui';
+import { errorText } from '@/lib/errors';
 import { sheet } from '@/lib/sheet';
 import { useVehicle, useVisit } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
@@ -55,7 +56,7 @@ export default function VisitScreen() {
 
   const remove = async () => {
     const { error } = await supabase.rpc('soft_delete_visit', { p_visit_id: id });
-    if (error) return toastError(t('services.failed'));
+    if (error) return toastError(errorText(error, 'services.failed'));
     refresh();
     router.back();
     toast(t('services.deleted'), {

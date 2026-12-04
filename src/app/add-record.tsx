@@ -244,6 +244,7 @@ export default function AddRecordScreen() {
 
   // Editing a saved visit: online only (a reason may be asked), the same save_visit with the visit's id.
   const editVisit = async (reading: number | null) => {
+    if (!online) return toastError(t('errors.network')); // Q45: edits aren't queued
     if (reasonMode && reason.trim().length < 3) return setError(t('capture.quick.why'));
     setError('');
     setBusy(true);
