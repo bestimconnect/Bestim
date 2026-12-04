@@ -26,7 +26,7 @@ import { refreshRecords } from '@/lib/removeRecord';
 import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit';
 import { bilingual, usePartSearch, useSpecialists, useVisits, type CatalogPick } from '@/lib/services';
-import { pickOption } from '@/lib/sheet';
+import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { buildJobs, fromVoiceCard, jobTotal, type DraftJob } from '@/lib/visitDraft';
 import { useVoiceBatch } from '@/stores/voiceBatch';
@@ -83,6 +83,8 @@ export default function AddRecordScreen() {
   const [filled, setFilled] = useState(false); // a start (visit, card, part) is applied once
   const [needsReason, setNeedsReason] = useState(false); // the server said the visit is older than it looked
   const [reason, setReason] = useState('');
+  // Q167: only what was typed counts (picking a job or a day alone closes at once).
+  const pass = useAskBeforeLeaving(useEdited([jobs.map((j) => [j.cost, j.labor, j.partsAmt, j.consumables].join('')).join(''), km, phone, notes, photoUri, reason], filled) && !busy);
   const reasonMode = !!saved && (!isFresh(saved.created_at) || needsReason);
   const job = jobs[at];
   const unit = t(`vehicles.unit.${(car?.odometer_unit ?? 'km') as 'km'}`);
@@ -214,6 +216,7 @@ export default function AddRecordScreen() {
     if (!jobs.length || busy) return;
     const reading = km.trim() ? num(km) : null;
     if (card) {
+      pass();
       useVoiceBatch.getState().update(card.key, { jobs, date, odometer: reading, location: workshop.trim(), notes: notes.trim(), photoUri, cost: total || null, title: jobs.map(jobName).join('، '), error: undefined });
       return router.back();
     }
@@ -232,6 +235,7 @@ export default function AddRecordScreen() {
         const id = await save.mutateAsync(input);
         toast(t('add.saved'), { label: t('services.undo'), onPress: async () => { await supabase.rpc('soft_delete_visit', { p_visit_id: id }); save.reset(); } });
       }
+      pass();
       router.back();
       afterRecordSaved(); // Q151 (BUG-027): the first saved record, online or queued, asks for reminders once
     } catch (e) {
@@ -252,6 +256,7 @@ export default function AddRecordScreen() {
       await saveVisit({ id: saved!.id, vehicle_id: saved!.vehicle_id, visit_date: date, odometer: reading, workshop_name: workshop, workshop_phone: phone, notes, photos: saved!.photos ?? [], photoUri: online ? photoUri : null, jobs: buildJobs(jobs, arabic), ...(reasonMode ? { reason: reason.trim() } : {}) });
       refreshRecords(qc);
       toast(t('capture.quick.saved'));
+      pass();
       router.back();
     } catch (e) {
       setBusy(false);

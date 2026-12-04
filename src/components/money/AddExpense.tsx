@@ -18,7 +18,7 @@ import { useOnce } from '@/lib/useOnce';
 import { useOnline } from '@/lib/online';
 import { useCurrentVehicle, useVehicle } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
-import { pickOption } from '@/lib/sheet';
+import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -48,6 +48,7 @@ export function AddExpense() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const once = useOnce();
+  const pass = useAskBeforeLeaving(useEdited([amount, odo, photo])); // Q167
   const [error, setError] = useState<string | null>(null);
   const arabic = i18n.language === 'ar';
   const locale = arabic ? arLocale : enUS;
@@ -102,6 +103,7 @@ export function AddExpense() {
         .single();
       if (failed) throw failed;
       refreshRecords(qc);
+      pass();
       router.back();
       toast(t('capture.quick.saved'), {
         label: t('capture.quick.undo'),

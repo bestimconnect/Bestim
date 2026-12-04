@@ -12,6 +12,7 @@ import { PartArt } from '@/components/PartArt';
 import { TextLink } from '@/components/VoiceSheet';
 import { Button, Card, Field, IconTile, Note, Text, useSheetBottom } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
+import { useAskBeforeLeaving } from '@/lib/sheet';
 import { numField } from '@/lib/numberInput';
 import { useOnce } from '@/lib/useOnce';
 import { afterRecordSaved } from '@/lib/notifications';
@@ -43,6 +44,7 @@ export default function ReviewAll() {
   const [understood] = useState(records.length > 0); // Q63: nothing understood vs Q62: the user removed every card
   const [editing, setEditing] = useState<string | null>(null); // the odometer card being typed into
   const once = useOnce();
+  const pass = useAskBeforeLeaving(records.length > 0); // Q167 (#108): found records aren't dropped without asking
   const [partial, setPartial] = useState<{ saved: number; total: number } | null>(null);
   const today = new Date().toLocaleDateString('en-CA');
   const arabic = i18n.language === 'ar';
@@ -161,6 +163,7 @@ export default function ReviewAll() {
         return setPartial(saved.length ? { saved: saved.length, total } : null);
       }
       const params = { kind: 'batch', vehicleId, count: String(total), ...(review ? { review: '1' } : {}) };
+      pass();
       router.dismissAll();
       afterRecordSaved(params, () => router.push({ pathname: '/success', params })); // Q151: asked once, after the first saved record
     },
@@ -168,6 +171,7 @@ export default function ReviewAll() {
 
   // Q62/Q63: nothing left to save. Start clean, on the same vehicle.
   const restart = (source: 'voice' | 'manual') => {
+    pass(); // "redo" is the owner's own choice to start over
     router.back(); // a sheet is closed with back(); this screen sits on the home screen
     if (source === 'voice') return router.push('/capture/voice');
     router.push({ pathname: '/add-record', params: { vehicleId: useLogDraft.getState().vehicleId ?? undefined } });

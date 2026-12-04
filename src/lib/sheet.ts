@@ -1,5 +1,9 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
+import { useRef, useState } from 'react';
 import { create } from 'zustand';
+
+import i18n from './i18n';
 
 export type SheetAction = { text: string; onPress?: () => void; style?: 'cancel' | 'destructive' };
 type Content = { title: string; body?: string; actions: SheetAction[] };
@@ -11,6 +15,33 @@ export const useSheet = create<Content>(() => ({ title: '', actions: [] }));
 export function sheet(title: string, body?: string, actions: SheetAction[] = []) {
   useSheet.setState({ title, body, actions });
   router.push('/sheet');
+}
+
+/**
+ * Q167: while `dirty`, leaving the screen (back arrow, X, swipe-down, Android back) first asks "تتجاهل التغييرات؟" (تجاهل / كمّل).
+ * Call the returned `pass()` right before leaving after a save, so the save itself doesn't ask.
+ */
+export function useAskBeforeLeaving(dirty: boolean) {
+  const navigation = useNavigation();
+  const passed = useRef(false);
+  usePreventRemove(dirty, ({ data }) => {
+    if (passed.current) return navigation.dispatch(data.action);
+    sheet(i18n.t('leave.title'), undefined, [
+      { text: i18n.t('leave.discard'), style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      { text: i18n.t('leave.keep'), style: 'cancel' },
+    ]);
+  });
+  return () => {
+    passed.current = true;
+  };
+}
+
+/** True once `state` differs from what it was when `ready` first became true (a form opened with saved values isn't "changed"). */
+export function useEdited(state: unknown, ready = true) {
+  const now = JSON.stringify(state);
+  const [start, setStart] = useState<string | null>(null);
+  if (ready && start === null) setStart(now);
+  return start !== null && now !== start;
 }
 
 export type AllCarsChoice = { active: boolean; onPick: () => void };

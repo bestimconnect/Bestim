@@ -18,7 +18,7 @@ import { expenseChip, topChips } from '@/lib/quickAdd';
 import { refreshRecords, removeRecord } from '@/lib/removeRecord';
 import { num, numField } from '@/lib/numberInput';
 import { useOnce } from '@/lib/useOnce';
-import { pickOption } from '@/lib/sheet';
+import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { useVoiceBatch } from '@/stores/voiceBatch';
@@ -72,6 +72,7 @@ function CaptureSheet() {
   const once = useOnce();
   const [filled, setFilled] = useState(!editing); // edit mode: the form waits for the record
 
+  const pass = useAskBeforeLeaving(useEdited([amount, liters, odo, workshop], filled)); // Q167, C#12, C#18
   const code = chip?.startsWith('x:') ? chip.slice(2) : null; // a running cost's expense code
   const fuel = chip === expenseChip('fuel');
   const cardChip = card?.kind === 'expense' && card.category ? expenseChip(card.category) : null;
@@ -147,7 +148,10 @@ function CaptureSheet() {
     });
   };
 
-  const leave = () => router.back();
+  const leave = () => {
+    pass();
+    router.back();
+  };
   const refresh = () => refreshRecords(queryClient);
   const undoToast = (undo: () => PromiseLike<unknown> | void) =>
     toast(t('capture.quick.saved'), {
@@ -160,7 +164,7 @@ function CaptureSheet() {
     });
 
   const remove = () => {
-    router.back();
+    leave();
     removeRecord(queryClient, 'expenses', expenseId!);
   };
 
@@ -170,6 +174,7 @@ function CaptureSheet() {
     const l = fuel && num(liters) > 0 ? num(liters) : null;
     const reading = fuel && odo.trim() && Number(odo) >= 0 ? Math.round(Number(odo)) : null;
     if (batch) {
+      pass();
       useVoiceBatch.getState().update(batch, { category: code as ExpenseCategory, amount: num(amount), date, place: workshop.trim(), liters: l, odometer: reading, error: undefined });
       return router.back();
     }

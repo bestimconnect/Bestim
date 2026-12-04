@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { cleanVin, vinOk } from '@/lib/vin';
+import { useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { LoadingState } from '@/components/EmptyState';
 import { ColorPicker } from '@/components/ColorPicker';
 import { cleanDigits, joinPlate, PlateField, splitPlate } from '@/components/Plate';
@@ -27,6 +28,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const [nickname, setNickname] = useState(vehicle.nickname ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const pass = useAskBeforeLeaving(useEdited([letters, digits, vin, color, nickname])); // Q167
 
   const save = async () => {
     setSaving(true);
@@ -35,6 +37,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
     setSaving(false);
     if (e) return setError(errorText(e));
     qc.invalidateQueries({ queryKey: ['vehicles'] });
+    pass();
     router.back();
   };
 

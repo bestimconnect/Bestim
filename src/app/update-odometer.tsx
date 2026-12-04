@@ -13,6 +13,7 @@ import { OdometerScanner } from '@/components/OdometerScanner';
 import { RollingNumber } from '@/components/RollingNumber';
 import { Button, Kv, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import { errorText } from '@/lib/errors';
+import { useAskBeforeLeaving } from '@/lib/sheet';
 import { noAutofill } from '@/lib/numberInput';
 import { easeOut } from '@/lib/motion';
 import { dailyAverage, nextServiceIn } from '@/lib/odometerFacts';
@@ -39,6 +40,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const pass = useAskBeforeLeaving(reading !== vehicle.current_odometer && !saving); // Q167
 
   useAnimatedReaction(
     () => Math.round(shown.value),
@@ -72,6 +74,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
     qc.invalidateQueries({ queryKey: ['vehicles'] });
     qc.invalidateQueries({ queryKey: ['logs'] });
     qc.invalidateQueries({ queryKey: ['expenses'] });
+    pass();
     router.back();
   };
 

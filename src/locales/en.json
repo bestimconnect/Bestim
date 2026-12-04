@@ -1,5 +1,10 @@
 {
   "back": "Back",
+  "leave": {
+    "title": "Discard changes?",
+    "discard": "Discard",
+    "keep": "Keep editing"
+  },
   "plate": {
     "edit": "Edit car",
     "save": "Save",

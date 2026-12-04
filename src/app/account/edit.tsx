@@ -13,7 +13,7 @@ import { Button, Field, FooterBar, PressableScale, Text } from '@/components/ui'
 import { DENIED, useAvatarActions } from '@/lib/avatar';
 import { useProfile } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { sheet } from '@/lib/sheet';
+import { sheet, useAskBeforeLeaving } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 
 // Edit account info (opened from the Edit button on the driver card, decisions Q130): the name and the photo. Email changes go through sign-in, so it is shown, not edited.
@@ -29,6 +29,7 @@ export default function EditProfileScreen() {
   const [error, setError] = useState('');
   const name = (draft ?? profile?.full_name ?? '').trim();
   const dirty = draft !== null && name !== (profile?.full_name ?? '').trim();
+  const pass = useAskBeforeLeaving(dirty); // Q167
 
   const run = (job: () => Promise<unknown>) => () => {
     setError('');
@@ -50,6 +51,7 @@ export default function EditProfileScreen() {
     if (e) return setError(t('account.edit.failed'));
     qc.invalidateQueries({ queryKey: ['profile'] });
     toast(t('account.edit.saved'));
+    pass();
     router.back();
   };
 
