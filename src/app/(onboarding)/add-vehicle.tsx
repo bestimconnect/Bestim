@@ -185,6 +185,11 @@ export default function AddVehicleInfoScreen() {
   const makeLabel = brand && ar ? brand.name_ar : draft.make;
   const modelLabel = model && ar ? model.name_ar : draft.model;
   const choose = t('onboarding.addVehicle.info.choose');
+  // #54: say what's still needed instead of a silent grey button.
+  const missing = [!draft.make && 'make', !draft.model && 'model', !draft.year && 'year']
+    .filter((k): k is string => !!k)
+    .map((k) => t(`onboarding.addVehicle.info.${k}`))
+    .join(ar ? '، ' : ', ');
   const Back = I18nManager.isRTL ? ChevronRight : ChevronLeft;
   const Arrow = I18nManager.isRTL ? ArrowLeft : ArrowRight;
   const tile = (width - 48 - 16) / 3;
@@ -254,7 +259,15 @@ export default function AddVehicleInfoScreen() {
                 <Pick empty={choose} className="flex-1" label={t('onboarding.addVehicle.info.year')} value={draft.year ? String(draft.year) : ''} onPress={pickYear} />
               </View>
               <View className="mt-4">
-                <Button title={t('onboarding.addVehicle.info.next')} disabled={!draft.make || !draft.model || !draft.year} onPress={() => setStep(2)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
+                <Button
+                  title={t('onboarding.addVehicle.info.next')}
+                  disabled={!!missing}
+                  accessibilityState={{ disabled: !!missing }}
+                  accessibilityHint={missing ? t('onboarding.addVehicle.missing', { what: missing }) : undefined}
+                  onPress={() => setStep(2)}
+                  icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />}
+                />
+                {missing ? <Text variant="caption" className="mt-2 text-center text-muted">{t('onboarding.addVehicle.missing', { what: missing })}</Text> : null}
               </View>
             </>
           ) : (

@@ -234,7 +234,8 @@
         "done": "Open my car",
         "skip": "Later"
       },
-      "added": "Your car is added"
+      "added": "Your car is added",
+      "missing": "Still needed: {{what}}"
     },
     "lang": {
       "title": "Choose your language",
