@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react-native';
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, useImperativeHandle, useRef, type ReactNode } from 'react';
 import { I18nManager, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -52,12 +52,15 @@ type FieldProps = TextInputProps & { label: string; error?: string; bad?: boolea
 export const AuthField = forwardRef<TextInput, FieldProps>(function AuthField({ label, error, bad, ltr = true, className = '', ...rest }, ref) {
   const c = useColors();
   const red = bad || !!error;
+  const input = useRef<TextInput>(null);
+  useImperativeHandle(ref, () => input.current as TextInput);
   return (
     <View className={className}>
-      <View className="gap-0.5 rounded-[18px] bg-white px-4 py-[11px]" style={{ boxShadow: red ? `0 0 0 1.5px ${c.late}` : shadows.ring }}>
+      <Pressable accessible={false} onPress={() => input.current?.focus()} className="gap-0.5 rounded-[18px] bg-white px-4 py-[11px]" style={{ boxShadow: red ? `0 0 0 1.5px ${c.late}` : shadows.ring }}>
         <Text style={{ fontSize: 11.5, lineHeight: 16, color: red ? c.late : c.muted }}>{label}</Text>
         <TextInput
-          ref={ref}
+          ref={input}
+          accessibilityLabel={label}
           inputAccessoryViewID={KEYBOARD_DONE_ID}
           returnKeyType="done"
           placeholderTextColor={c.muted}
@@ -65,7 +68,7 @@ export const AuthField = forwardRef<TextInput, FieldProps>(function AuthField({ 
           style={{ fontSize: 16, lineHeight: 22, textAlign: ltr ? 'left' : 'auto', writingDirection: ltr ? 'ltr' : undefined }}
           {...rest}
         />
-      </View>
+      </Pressable>
       {error ? <FieldError text={error} /> : null}
     </View>
   );
