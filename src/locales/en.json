@@ -1569,6 +1569,11 @@
     "labor": "Labor (included in the total)",
     "when": "When",
     "who": "Who did the service",
-    "more": "More…"
+    "more": "More…",
+    "laborAbove": "Labour is more than the total, so the total is now {{n}}.",
+    "sameDayTitle": "Already logged {{job}}?",
+    "sameDayBody": "You already logged {{job}} for this car on the same day. Save again?",
+    "sameDaySave": "Save again",
+    "sameDayCancel": "Cancel"
   }
 }

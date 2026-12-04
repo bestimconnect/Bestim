@@ -15,7 +15,7 @@ import { useCatalog } from '@/lib/catalog';
 import { searchCatalog, type CatalogJob, type CatalogPart, type Hit } from '@/lib/catalogSearch';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
-import { num, numField, shown } from '@/lib/numberInput';
+import { NUM_MAX, num, numField, shown } from '@/lib/numberInput';
 import { useOnce } from '@/lib/useOnce';
 import { pickPhoto } from '@/lib/photo';
 import { askForCar } from '@/lib/reading';
@@ -26,7 +26,7 @@ import { refreshRecords } from '@/lib/removeRecord';
 import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit';
 import { bilingual, usePartSearch, useSpecialists, useVisits, type CatalogPick } from '@/lib/services';
-import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
+import { pickOption, sheet, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { buildJobs, fromVoiceCard, jobTotal, type DraftJob } from '@/lib/visitDraft';
 import { useVoiceBatch } from '@/stores/voiceBatch';
@@ -197,8 +197,13 @@ export default function AddRecordScreen() {
   };
 
   // Touching a cost drops a saved job's own lines: they are rebuilt from the form.
-  const patch = (d: Partial<DraftJob>) => setJobs((js) => js.map((j, i) => (i === at ? { ...j, ...d, ...(MONEY.some((k) => k in d) ? { items: undefined } : {}) } : j)));
   const total = jobs.reduce((s, j) => s + jobTotal(j), 0);
+  // A key that would take the visit total past what the database holds (labour + parts + consumables add up) is ignored, like one past a field's own limit.
+  const patch = (d: Partial<DraftJob>) => {
+    const money = MONEY.some((k) => k in d);
+    if (money && job && total - jobTotal(job) + jobTotal({ ...job, ...d }) > NUM_MAX.money) return;
+    setJobs((js) => js.map((j, i) => (i === at ? { ...j, ...d, ...(money ? { items: undefined } : {}) } : j)));
+  };
   const specialistName = (k: string) => { const s = specialists.find((x) => x.key === k); return s ? bilingual(s, arabic) : k; };
   const jobName = (j: DraftJob) => (arabic ? j.nameAr : j.nameEn);
 
@@ -214,7 +219,7 @@ export default function AddRecordScreen() {
 
   // ── save ──
   // Field limits match the visits table check (v2_services_schema): workshop 200, phone 30, notes 2000 (BUG-013).
-  const submit = async () => {
+  const submit = async (again = false) => {
     if (!vehicleId) return askForCar();
     if (!jobs.length || busy) return;
     const reading = km.trim() ? num(km) : null;
@@ -225,6 +230,13 @@ export default function AddRecordScreen() {
     }
     if (saved) return editVisit(reading);
     if (reading != null && date >= today() && car && reading < car.current_odometer) return setError(t('add.lowerReading'));
+    // Q157: the same job already saved for this car on that day asks once; it is never blocked (a second one can be real).
+    const twice = jobs.find((j) => j.jobTypeId && visits.some((v) => v.visit_date === date && v.jobs.some((x) => x.job_type_id === j.jobTypeId)));
+    if (twice && !again)
+      return sheet(t('add.sameDayTitle', { job: jobName(twice) }), t('add.sameDayBody', { job: jobName(twice) }), [
+        { text: t('add.sameDaySave'), onPress: () => once(() => submit(true)) },
+        { text: t('add.sameDayCancel'), style: 'cancel' },
+      ]);
     setError('');
     // Offline the receipt photo is left out (Q45, like capture): the picker's cache file may be gone by the time the save is sent (BUG-010).
     const input: SaveVisitInput = { client_id: newLogId(), vehicle_id: vehicleId, visit_date: date, odometer: reading, workshop_name: workshop, workshop_phone: phone, notes, photoUri: online ? photoUri : null, jobs: buildJobs(jobs, arabic) };
@@ -420,6 +432,7 @@ export default function AddRecordScreen() {
       <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled">
         <Field label={t('add.cost')} {...numField(job.cost, (v) => patch({ cost: v, detailed: false }), 'money')} value={shown(job.detailed ? String(jobTotal(job) || '') : job.cost)} editable={!job.detailed} />
         <Field label={t('add.labor')} {...numField(job.labor, (v) => patch({ labor: v }), 'money')} editable={!job.detailed} />
+        {!job.detailed && num(job.labor) > num(job.cost) ? <Text variant="caption" className="px-1 text-muted">{t('add.laborAbove', { n: n(num(job.labor)) })}</Text> : null}
         <Card className="gap-2.5 p-3.5">
           <Text variant="caption" className="text-muted">{t('add.when')}</Text>
           <View className="flex-row flex-wrap gap-2">
