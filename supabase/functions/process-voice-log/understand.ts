@@ -221,6 +221,10 @@ export const nearEmpty = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, '').length 
 
 /** Does the model's transcript share at least one word with what the phone heard? */
 export function grounded(heard: string, phone: string) {
+  // The phone's recognizer listens in the app's language. Arabic said to an English app comes back as English-looking
+  // words (and the other way round), so no word can match: the check only means something when both share an alphabet.
+  const ar = (s: string) => /\p{Script=Arabic}/u.test(s);
+  if (ar(heard) !== ar(phone)) return true;
   const p = new Set(words(phone));
   return words(heard).some((w) => p.has(w));
 }

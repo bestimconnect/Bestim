@@ -16,6 +16,7 @@ import { useCatalog } from '@/lib/catalog';
 import { useAskBeforeLeaving } from '@/lib/sheet';
 import { numField } from '@/lib/numberInput';
 import { useOnce } from '@/lib/useOnce';
+import { errorText } from '@/lib/errors';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useServiceJobMap, useServiceTypes, useVehicles, vehicleName } from '@/lib/queries';
 import { newLogId } from '@/lib/saveLog';
@@ -127,8 +128,10 @@ export default function ReviewAll() {
             }),
           );
           saved.push(...group.map((r) => r.key));
-        } catch {
-          group.forEach((r) => update(r.key, { error: t('capture.batch.cardFailed') }));
+        } catch (e) {
+          // The database's own refusal (an odometer lower than the car's) says what to fix; anything else is "try again".
+          const why = errorText(e, 'capture.batch.cardFailed');
+          group.forEach((r) => update(r.key, { error: why }));
         }
       }
       if (visitIds.length) review = !!(await supabase.from('visits').select('id').in('id', visitIds).eq('needs_review', true)).data?.length;
@@ -189,8 +192,9 @@ export default function ReviewAll() {
   const foundKey = records.length === 1 ? 'logv2.foundOne' : records.length === 2 ? 'logv2.foundTwo' : 'logv2.foundMany';
   return (
     <View className="flex-1 bg-white">
-      <ScrollView contentContainerClassName="gap-2.5 px-5 pb-4 pt-3" keyboardShouldPersistTaps="handled" className="flex-1" style={{ flexGrow: 1, flexShrink: 1, minHeight: 240 }}>
-        <View className="h-1 w-[38px] self-center rounded-full bg-tick" />
+      {/* The grabber stays first: iOS sheets resize a ScrollView that is the sheet's first view, which left this one blank. */}
+      <View className="mt-3 h-1 w-[38px] self-center rounded-full bg-tick" />
+      <ScrollView contentContainerClassName="gap-2.5 px-5 pb-4 pt-3" keyboardShouldPersistTaps="handled" className="flex-1">
         {records.length ? <Text variant="heading" className="mb-0.5 mt-0.5">{t(foundKey, { count: records.length })}</Text> : null}
         {transcript ? <Text variant="caption" className="text-muted">«{transcript}»</Text> : null}
         {partial ? <Note tone="warning" text={t('capture.batch.partialFail', partial)} /> : null}
