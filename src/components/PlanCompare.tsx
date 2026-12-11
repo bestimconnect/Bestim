@@ -43,7 +43,8 @@ export function PlanCompare({ first }: { first?: boolean }) {
     return (
       <View className="flex-1 bg-paper" style={{ paddingTop: insets.top + 8 }}>
         <View className="items-end px-6">{close}</View>
-        {plans.isError ? <EmptyState icon={CloudOff} tone="sky" title={t('feedback.error.title')} action={t('feedback.error.retry')} onAction={() => plans.refetch()} /> : <LoadingState />}
+        {/* Offline with nothing cached the fetch waits (paused): say so instead of an endless spinner (BUG-065); it fills in on reconnect. */}
+        {plans.isError || plans.fetchStatus === 'paused' ? <EmptyState icon={CloudOff} tone="sky" title={t(plans.isError ? 'feedback.error.title' : 'errors.network')} action={t('feedback.error.retry')} onAction={() => plans.refetch()} /> : <LoadingState />}
       </View>
     );
 
