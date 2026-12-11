@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useTabBarSpace } from '@/components/TabBar';
 import { Num } from '@/components/home/Num';
 import { Backdrop, Button, Card, Item, Text } from '@/components/ui';
-import { hasReading, openCapture } from '@/lib/reading';
+import { hasReading, openManual } from '@/lib/reading';
 import { vehicleName, type Vehicle } from '@/lib/queries';
 
 // Screen 47 — Home offline, PNG 47/الرئيسية/دون اتصال (Q45). Rendered from the persisted cache.
@@ -16,7 +16,7 @@ export function OfflineHome({ vehicle }: { vehicle: Vehicle }) {
   const insets = useSafeAreaInsets();
   const space = useTabBarSpace();
   const write = () => {
-    openCapture({ vehicleId: vehicle.id });
+    openManual({ vehicleId: vehicle.id }); // UX-03: "اكتب سجل" means typing: open the by-hand form, not the voice sheet
   };
   return (
     <ScrollView className="flex-1 bg-paper" contentContainerClassName="gap-6 px-6" contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: space }}>
