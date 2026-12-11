@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { I18nManager, ScrollView, View } from 'react-native';
+import { BackHandler, I18nManager, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +22,12 @@ export default function PartBrowseScreen() {
   const arabic = i18n.language === 'ar';
   const systems = useSystems().data ?? [];
   const [system, setSystem] = useState<number | null>(null);
+  // Back inside a system (header arrow or Android Back) returns to the systems, not out of the list (BUG-048).
+  useEffect(() => {
+    if (system == null) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => (setSystem(null), true));
+    return () => sub.remove();
+  }, [system]);
   // SC-34: how many parts each system holds, from the catalog already on the phone.
   const { parts, load } = useCatalog();
   useEffect(() => { load(); }, [load]);
@@ -44,7 +50,7 @@ export default function PartBrowseScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
-      <PageHeader title={chosen ? bilingual(chosen, arabic) : t('services.browseTitle')} />
+      <PageHeader title={chosen ? bilingual(chosen, arabic) : t('services.browseTitle')} onBack={system != null ? () => setSystem(null) : undefined} />
       <ScrollView className="flex-1" contentContainerClassName="gap-2 px-6 pb-8 pt-2" showsVerticalScrollIndicator={false}>
         {system == null ? (
           systems.map((s) => (
