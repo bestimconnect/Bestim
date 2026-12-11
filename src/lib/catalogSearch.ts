@@ -32,5 +32,13 @@ export function searchCatalog(q: string, jobs: CatalogJob[], parts: CatalogPart[
   };
   for (const j of jobs) if (ok(j)) consider({ kind: 'job', row: j });
   for (const p of parts) if (ok(p)) consider({ kind: 'item', row: p });
-  return scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, limit).map((s) => s.hit);
+  const seen = new Set<string>();
+  return scored
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    .map((s) => s.hit)
+    .filter((h) => !seen.has(sameName(h)) && !!seen.add(sameName(h)))
+    .slice(0, limit);
 }
+
+/** The catalog holds a few parts twice under one Arabic name (Air filter, Air Filter, Engine air filter = "فلتر هوا"): search lists the best-ranked one only (BUG-028). */
+export const sameName = (h: { kind: string; name_ar?: string; row?: { name_ar: string } }) => `${h.kind}:${fold(h.row?.name_ar ?? h.name_ar ?? '')}`;
