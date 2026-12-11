@@ -71,7 +71,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const live = parts.filter((p) => !p.snoozedUntil);
   const kms = live.map((p) => p.status.remainingKm).filter((k): k is number => k != null);
   const nextKm = kms.length ? Math.min(...kms) : null;
-  const oil = parts.find((p) => /oil/i.test(p.art ?? p.name_en));
+  const oil = parts.find((p) => p.jobTypeId === CHIP_JOBS.oil); // engine oil by its job id: gearbox or differential oil isn't the oil's life (BUG-041)
   const oilLife = oil ? (oil.status.state === 'overdue' ? 0 : 1 - lifeFraction(oil.status, oil.intervalKm).used) : null;
   const oilColor = !oil ? c.tick : oil.status.state === 'overdue' ? c.late : oil.status.state === 'soon' ? c.soon : c.ok;
   const next = [...live].sort((a, b) => (a.status.remainingKm ?? Infinity) - (b.status.remainingKm ?? Infinity))[0];
