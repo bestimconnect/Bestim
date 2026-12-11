@@ -887,6 +887,7 @@
     "topMonth": "Highest month",
     "change": "Change",
     "perKm": "Per km",
+    "perKmAll": "Since the first reading, not this period",
     "periodTotal": "Total",
     "earlier": "Earlier",
     "later": "Later",

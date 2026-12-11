@@ -106,6 +106,8 @@ export default function Expenses() {
                   <Text variant="caption" className="shrink text-muted" numberOfLines={1}>{t('expenses.perKm')}</Text>
                 </View>
                 {perKm == null ? <Num value="—" size={28} /> : <Num value={perKm.toFixed(1)} unit={t('expenses.currency')} size={28} />}
+                {/* The car's whole history, whatever month or year is shown: say so (BUG-038). */}
+                {perKm == null ? null : <Text variant="tag" className="text-muted" numberOfLines={2}>{t('expenses.perKmAll')}</Text>}
               </Card>
             </View>
             {car && !all ? <FuelCard vehicleId={car.id} /> : null}
