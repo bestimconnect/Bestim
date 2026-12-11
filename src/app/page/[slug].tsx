@@ -14,7 +14,7 @@ import { parseBody } from '@/lib/pageText';
 import { supabase } from '@/lib/supabase';
 import { shadows } from '@/lib/theme';
 
-const PAGES = ['terms', 'privacy', 'support', 'about'] as const;
+const PAGES = ['terms', 'privacy', 'refund', 'support', 'about'] as const;
 const EMAIL = /([\w.+-]+@[\w-]+\.[\w.]+)/;
 
 /** Page text with every email address tappable (opens a new mail, SC-47.a). */

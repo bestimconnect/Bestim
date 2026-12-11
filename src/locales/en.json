@@ -934,7 +934,7 @@
     "yourPlan": "Your plan",
     "compare": {
       "title": "Pick the plan that fits your car",
-      "sub": "Start free and upgrade whenever you like.",
+      "sub": "Every feature is free for now.",
       "usage": "Usage",
       "features": "Features"
     },
@@ -978,7 +978,8 @@
     "limitTitleCars": "{{plan}} includes {{n}}",
     "unlimitedCars": "Unlimited cars",
     "carCount_one": "1 car",
-    "carCount_other": "{{count}} cars"
+    "carCount_other": "{{count}} cars",
+    "until": "Your {{plan}} plan stays until {{date}}."
   },
   "notify": {
     "soonTitle": "{{part}} is coming up",
@@ -1074,7 +1075,8 @@
       "units": "Units",
       "unitsValue": "Kilometres · EGP"
     },
-    "recent": "Recently deleted"
+    "recent": "Recently deleted",
+    "refund": "Refund policy"
   },
   "notifPrefs": {
     "title": "Notification settings",
@@ -1320,7 +1322,8 @@
     "google": "Google sign-in didn't work. Try again or use your email.",
     "apple": "Apple sign-in didn't work. Try again or use your email.",
     "lowerReading": "It can't be lower than the current reading",
-    "needsReason": "This record is over a day old. Add a reason for the change."
+    "needsReason": "This record is over a day old. Add a reason for the change.",
+    "vehicleLocked": "This car is locked until you subscribe again. Its data is kept."
   },
   "errorScreen": {
     "title": "Something went wrong",
@@ -1627,5 +1630,15 @@
     "amount": "Amount",
     "removeLine": "Remove line",
     "done": "Done"
+  },
+  "carLock": {
+    "title_one": "Pick the car you keep",
+    "title_other": "Pick the {{count}} cars you keep",
+    "body_one": "Your plan now includes one car. Pick the one you keep using; the others are locked until you subscribe again. Their data is kept.",
+    "body_other": "Your plan now includes {{count}} cars. Pick the ones you keep using; the others are locked until you subscribe again. Their data is kept.",
+    "keep_one": "Keep this car",
+    "keep_other": "Keep these cars",
+    "plans": "See plans",
+    "lockedSub": "Locked. Subscribe again to open it; its data is kept"
   }
 }
