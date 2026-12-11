@@ -49,7 +49,7 @@ export function AddExpense() {
   const c = useColors();
   const bottom = useSheetBottom();
   const qc = useQueryClient();
-  const { vehicleId, expenseId, batch, fromPage } = useLocalSearchParams<{ vehicleId?: string; expenseId?: string; batch?: string; fromPage?: string }>(); // fromPage: opened from the expense's own page
+  const { vehicleId, expenseId, batch, fromPage, cat: preset } = useLocalSearchParams<{ vehicleId?: string; expenseId?: string; batch?: string; fromPage?: string; cat?: string }>(); // fromPage: opened from the expense's own page; cat: start on that category (Home's fuel chip, BUG-043)
   const [card] = useState(() => useVoiceBatch.getState().records.find((r) => r.key === batch && r.kind === 'expense'));
   const expense = (useExpenses().data ?? []).find((e) => e.id === expenseId);
   const current = useCurrentVehicle().vehicle;
@@ -58,7 +58,7 @@ export function AddExpense() {
   const online = useOnline();
   const editing = !!(expenseId || card);
   const [amount, setAmount] = useState('');
-  const [cat, setCat] = useState('fuel');
+  const [cat, setCat] = useState(preset ?? 'fuel');
   const [liters, setLiters] = useState('');
   const [fullTank, setFullTank] = useState(true); // consumption is measured between full tanks (Q91)
   const [odo, setOdo] = useState('');
@@ -69,7 +69,7 @@ export function AddExpense() {
   const [busy, setBusy] = useState(false);
   const [newId] = useState(newLogId); // made once per sheet: a retry after a lost reply writes the same row, not a copy (BUG-059)
   const [filled, setFilled] = useState(!editing); // edit: the form waits for the saved cost
-  const [step, setStep] = useState(editing ? 2 : 1);
+  const [step, setStep] = useState(editing || preset ? 2 : 1);
   const [showOdo, setShowOdo] = useState(false);
   const once = useOnce();
   const pass = useAskBeforeLeaving(useEdited([amount, liters, odo, place, photo], filled)); // Q167: only what was typed counts

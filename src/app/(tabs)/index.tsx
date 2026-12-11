@@ -232,7 +232,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                       <Chip
                         key={k}
                         label={t(`home.noRecords.${k}`)}
-                        onPress={() => (k === 'fuel' ? router.push({ pathname: '/capture', params: { mode: 'expense', vehicleId: vehicle.id } }) : openManual({ vehicleId: vehicle.id, jobId: CHIP_JOBS[k] }))}
+                        onPress={() => (k === 'fuel' ? router.push({ pathname: '/capture', params: { cat: 'fuel', vehicleId: vehicle.id } }) : openManual({ vehicleId: vehicle.id, jobId: CHIP_JOBS[k] }))}
                       />
                     ))}
                   </View>

@@ -15,7 +15,7 @@ import { ErrorState, useShowSavedAction } from '@/components/ErrorState';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { Num } from '@/components/money/Num';
 import { Segment } from '@/components/money/Segment';
-import { Backdrop, Card, Group, Item, Section, Text } from '@/components/ui';
+import { Backdrop, Button, Card, Group, Item, Section, Text } from '@/components/ui';
 import { TabHeader } from '@/components/TabHeader';
 import { changePct, fmt, hasOlder, inPeriod, keyOf, periodTotal, series, shift, stats, sumCats, type Mode } from '@/lib/expensePeriods';
 import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories } from '@/lib/queries';
@@ -155,6 +155,8 @@ export default function Expenses() {
                 </View>
               </>
             )}
+            {/* Adding stays one tap away once there are expenses, not only on the empty page (BUG-043). */}
+            <Button title={t('expenses.add')} variant="secondary" onPress={add} />
           </>
         )}
       </ScrollView>
