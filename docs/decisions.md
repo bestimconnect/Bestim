@@ -1605,3 +1605,8 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 **Decision:** The catalog job "تغيير زيت وفلتر" (Oil & filter change) is merged into "تغيير زيت الموتور" (Engine oil change): searching either name finds the one tracked job (5,000 km / 6 months, the Home oil tile), and past records of it count as engine oil changes.
 **Why:** An oil change normally includes the filter; two jobs for one service meant the more natural name gave no reminder.
 **Spec for dev:** migration `20261211100300_oil_filter_is_engine_oil.sql` (aliases, jobs repointed, tracked items started, old job type deleted, a `jobs` trigger maps the old id from phones with an old catalog).
+
+### Q187: Fuel averages are totals over the measured distance (PM, 2026-12-11; QA BUG-074)
+**Decision:** The fuel card's averages (L/100 km, km/L, EGP per km) are all litres, money and km between full tanks added up and divided once, not the mean of each fill's own figure. "Latest" stays the last full-tank pair.
+**Why:** A short top-up pair weighed as much as a long trip (5 EGP / 10 km and 4 EGP / 90 km showed 0.27 instead of 0.09); every fuel tracker averages by distance.
+**Spec for dev:** `src/lib/fuel.ts` `consumption().average`; asserted in `fuel.check.ts`.
