@@ -46,7 +46,7 @@ export default function TimelineScreen() {
   const refresh = useRefresh();
   const c = useColors();
   const qc = useQueryClient();
-  const p = useLocalSearchParams<{ vehicleId?: string; filter?: string; item?: string }>(); // filter: a category, subcategory or service id
+  const p = useLocalSearchParams<{ vehicleId?: string; filter?: string; item?: string; seg?: 'up' }>(); // filter: a category, subcategory or service id; seg=up: Home's "View all" (BUG-042)
   const { vehicle: current } = useCurrentVehicle();
   const vehicleId = p.vehicleId ?? current?.id;
   const logs = useVisits(vehicleId);
@@ -80,6 +80,11 @@ export default function TimelineScreen() {
       router.setParams({ item: undefined });
     }
   }, [p.item, parts, jobMap]);
+  useEffect(() => {
+    if (p.seg !== 'up') return;
+    setSeg('up');
+    router.setParams({ seg: undefined });
+  }, [p.seg]);
   /* eslint-enable react-hooks/set-state-in-effect */
   // Q45: records and visits written offline wait in the mutation queue until they sync. One that failed when it was finally sent
   // stays here with Try again / Discard instead of vanishing (BUG-010).

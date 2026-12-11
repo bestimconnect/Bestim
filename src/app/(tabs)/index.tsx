@@ -195,7 +195,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
             {urgent.length || (!partsLoading && parts.length) ? (
               <View className="flex-row items-center justify-between px-1 pt-2">
                 <Text variant="caption" className="text-muted">{t('home.alerts')}</Text>
-                <PressableScale accessibilityRole="button" onPress={() => openDetails(vehicle, 'home', { tab: 'reminders', fly: false })} className="-my-3.5 -me-3 min-h-12 justify-center px-3">
+                <PressableScale accessibilityRole="button" onPress={() => router.navigate({ pathname: '/timeline', params: { seg: 'up' } })} className="-my-3.5 -me-3 min-h-12 justify-center px-3">
                   <Text variant="caption">{t('home.viewAll')}</Text>
                 </PressableScale>
               </View>
