@@ -300,7 +300,7 @@ export default function AddVehicleInfoScreen() {
                       inputAccessoryViewButtonLabel={t('common.done')}
                       maxLength={7}
                       className="h-[68px] p-0"
-                      style={{ fontFamily: 'Poppins_300Light', fontSize: 54, textAlign: 'center', color: c.ink, width: 250, fontVariant: ['tabular-nums'] }}
+                      style={{ fontFamily: 'Poppins_300Light', fontSize: 54, textAlign: 'center', color: c.ink, width: 250, fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center' }} // no Android font padding: it cut the digits' tops (BUG-017)
                       allowFontScaling={false}
                     />
                   )}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { I18nManager, View, type TextStyle } from 'react-native';
+import { View, type TextStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { Text } from '@/components/ui';
@@ -44,10 +44,10 @@ export function RollingNumber({ shown, count, color, size = 'lg' }: { shown: Sha
   const smooth = useDerivedValue(() => withTiming(shown.value, { duration: 250, easing: easeOut }));
   return (
     <View className="self-stretch items-center" style={{ height: d.h }} onLayout={(e) => setAvail(e.nativeEvent.layout.width)}>
-    {/* Numbers read left to right in Arabic too. */}
-    <View pointerEvents="none" className="items-center justify-center" style={{ width: natural, flexDirection: I18nManager.isRTL ? 'row-reverse' : 'row', height: d.h, transform: [{ scale }] }}>
+    {/* Numbers read left to right in Arabic too: fixed ltr, so a parent that is already ltr can't flip them back ("000,58", BUG-017). */}
+    <View pointerEvents="none" className="items-center justify-center" style={{ width: natural, direction: 'ltr', flexDirection: 'row', height: d.h, transform: [{ scale }] }}>
       {places.map((place) => (
-        <View key={place} style={{ flexDirection: I18nManager.isRTL ? 'row-reverse' : 'row' }}>
+        <View key={place} style={{ flexDirection: 'row' }}>
           <Column shown={smooth} place={place} d={d} color={color} />
           {place > 0 && place % 3 === 0 ? <Text variant="number" allowFontScaling={false} style={{ fontFamily: 'Poppins_300Light', fontSize: d.fs, lineHeight: d.h, textAlign: 'center', width: d.comma, ...(color ? { color } : null) }}>,</Text> : null}
         </View>
