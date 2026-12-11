@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { I18nManager, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, Extrapolation, interpolate, interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,7 +24,11 @@ const leave = () => {
  * The page's content fades in only at the end. Closing runs the same progress backwards.
  */
 export function CarFlight({ children }: { children: ReactNode }) {
-  const { width: W, height: H } = useWindowDimensions();
+  const win = useWindowDimensions();
+  // BUG-054: the page's own size, not the window's: on Android edge-to-edge the window can be shorter than the modal, which left
+  // the bottom of the page uncovered (the tab bar of the page below showed through).
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const { width: W, height: H } = box ?? win;
   const { top } = useSafeAreaInsets();
   const c = useColors();
   const flight = useFlight((s) => s.flight);
@@ -91,7 +95,7 @@ export function CarFlight({ children }: { children: ReactNode }) {
   }, [photo, to]);
 
   return (
-    <View className="flex-1">
+    <View className="flex-1" onLayout={(e) => setBox(e.nativeEvent.layout)}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute' }, surface]} />
       <Animated.View className="flex-1" style={content}>{children}</Animated.View>
       {flight && photo ? (
