@@ -14,13 +14,16 @@ import { parseBody } from '@/lib/pageText';
 import { supabase } from '@/lib/supabase';
 import { shadows } from '@/lib/theme';
 
-const PAGES = ['terms', 'privacy', 'support', 'about'] as const;
+const PAGES = ['terms', 'privacy', 'refund', 'support', 'about'] as const;
 const EMAIL = /([\w.+-]+@[\w-]+\.[\w.]+)/;
 
 /** Page text with every email address tappable (opens a new mail, SC-47.a). */
+// UX-02: the line broke at the hyphen of info@bestim-eg.com: word joiners hold the address together, and an isolate keeps it in order inside Arabic.
+const unbroken = (email: string) => `\u2068${email.replace(/-/g, '\u2060-\u2060')}\u2069`;
+
 function Linked({ text }: { text: string }) {
   return text.split(EMAIL).map((part, i) =>
-    i % 2 ? <Text key={i} className="text-teal" accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${part}`).catch(() => {})}>{part}</Text> : part,
+    i % 2 ? <Text key={i} className="text-teal" accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${part}`).catch(() => {})}>{unbroken(part)}</Text> : part,
   );
 }
 

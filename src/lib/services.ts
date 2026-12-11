@@ -7,14 +7,22 @@ import { useSession } from './session';
 
 // v2 Services data (flow 12): reference tables are read once and kept; visits are per car (parts: useCarParts in queries.ts).
 
+/** A failed read throws, so it is retried instead of being kept (and persisted) as an empty list (BUG-063). */
+export const rowsOrThrow = <T,>({ data, error }: { data: T[] | null; error: unknown }) => {
+  if (error) throw error;
+  return data ?? [];
+};
+// An empty list cached by an older build is fetched again instead of being kept for good.
+const keepFilled = (q: { state: { data?: unknown[] } }) => (q.state.data?.length ? Infinity : 0);
+
 export const useSystems = () =>
-  useQuery({ queryKey: ['v2-systems'], staleTime: Infinity, queryFn: async () => (await supabase.from('systems').select('*').order('sort')).data ?? [] });
+  useQuery({ queryKey: ['v2-systems'], staleTime: keepFilled, queryFn: async () => rowsOrThrow(await supabase.from('systems').select('*').order('sort')) });
 
 export const useSpecialists = () =>
-  useQuery({ queryKey: ['v2-specialists'], staleTime: Infinity, queryFn: async () => (await supabase.from('specialists').select('*').order('sort')).data ?? [] });
+  useQuery({ queryKey: ['v2-specialists'], staleTime: keepFilled, queryFn: async () => rowsOrThrow(await supabase.from('specialists').select('*').order('sort')) });
 
 export const useJobTypes = () =>
-  useQuery({ queryKey: ['v2-job-types'], staleTime: Infinity, queryFn: async () => (await supabase.from('job_types').select('id,name_en,name_ar,specialist_key,system_id,tracked').order('sort')).data ?? [] });
+  useQuery({ queryKey: ['v2-job-types'], staleTime: keepFilled, queryFn: async () => rowsOrThrow(await supabase.from('job_types').select('id,name_en,name_ar,specialist_key,system_id,tracked').order('sort')) });
 
 /** Live visits of a car (RLS hides soft-deleted ones), newest first, each with its jobs and line items. */
 export function useVisits(vehicleId: string | undefined) {

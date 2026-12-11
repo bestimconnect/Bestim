@@ -23,7 +23,7 @@ type Form = z.infer<ReturnType<typeof schema>>;
 
 export default function LoginScreen() {
   const { t } = useTranslation();
-  const { notice } = useLocalSearchParams<{ notice?: string }>();
+  const { notice, email: knownEmail } = useLocalSearchParams<{ notice?: string; email?: string }>(); // email: from verify-email (BUG-014)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false); // the server said the email/password pair is wrong
@@ -31,7 +31,7 @@ export default function LoginScreen() {
   const apple = useAppleAvailable();
   const { control, handleSubmit, setFocus, formState: { errors } } = useForm<Form>({
     resolver: zodResolver(schema(t)),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: knownEmail ?? '', password: '' },
   });
 
   const onSubmit = async ({ email, password }: Form) => {

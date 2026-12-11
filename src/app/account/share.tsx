@@ -42,6 +42,7 @@ export default function ShareScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [pasted, setPasted] = useState('');
+  const [receiving, setReceiving] = useState(false); // the paste field has focus
   const ent = useEntitlements().data;
 
   const name = vehicle ? vehicleName(vehicle) : '';
@@ -119,18 +120,19 @@ export default function ShareScreen() {
         <View>
           <Section title={t('share.received')} />
           <View className="gap-3">
-            <Field label={t('share.paste')} value={pasted} onChangeText={setPasted} autoCapitalize="none" autoCorrect={false} style={{ textAlign: I18nManager.isRTL ? 'right' : 'left' }} />
+            <Field label={t('share.paste')} value={pasted} onChangeText={setPasted} onFocus={() => setReceiving(true)} onBlur={() => setReceiving(false)} autoCapitalize="none" autoCorrect={false} style={{ textAlign: I18nManager.isRTL ? 'right' : 'left' }} />
             <Button title={t('share.continue')} variant="secondary" disabled={!pasted.trim()} onPress={() => router.push({ pathname: '/receive', params: { token: tokenOf(pasted) } })} />
           </View>
         </View>
       </ScrollView>
-      <FooterBar>
+      {/* BUG-030: while a received link is typed, "متابعة" is the action: the pinned prepare button steps aside. */}
+      {receiving || pasted.trim() ? null : <FooterBar>
         {empty ? (
           <Button title={t('history.emptyCta')} onPress={() => openCapture({ vehicleId: vehicle?.id })} />
         ) : (
           <Button title={link ? t('share.send') : t('share.prepare')} loading={busy} disabled={!vehicle || !logs.isSuccess} onPress={link ? send : prepare} />
         )}
-      </FooterBar>
+      </FooterBar>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

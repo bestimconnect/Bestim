@@ -8,8 +8,10 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { Button, FooterBar, Num, PressableScale, Text } from '@/components/ui';
 import {
-  ctaText, FEATURES, isFree, LIMITS, planLabel, priceText, subscribe, trialPlan, useEntitlements, usePlans, type Plan,
+  ctaText, FEATURES, isFree, LIMITS, planLabel, planName, priceText, subscribe, trialPlan, useEntitlements, usePlans, type Plan,
 } from '@/lib/entitlements';
+import i18n from '@/lib/i18n';
+import { openPage } from '@/lib/links';
 import { shadows, useColors } from '@/lib/theme';
 
 const done = () => (router.canGoBack() ? router.back() : router.dismissTo('/'));
@@ -24,7 +26,13 @@ export function PlanCompare({ first }: { first?: boolean }) {
   const ent = useEntitlements().data;
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const list = plans.data ?? [];
+  // D-114: a hidden plan the user is still on (Basic since Q182) is shown as theirs, from my_entitlements, not swapped for the default.
+  const active = plans.data ?? [];
+  const own = ent?.plan_id && !active.some((p) => p.id === ent.plan_id)
+    ? { id: ent.plan_id, name_ar: ent.name_ar ?? '', name_en: ent.name_en ?? '', desc_ar: '', desc_en: '', sort: -1, is_active: false, is_default: false,
+        entitlements: ent.entitlements ?? {}, is_popular: false, price_monthly: null, price_yearly: null, trial_days: 0 } satisfies Plan
+    : null;
+  const list = own ? [own, ...active] : active;
 
   const close = (
     <PressableScale accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} onPress={done} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
@@ -35,7 +43,8 @@ export function PlanCompare({ first }: { first?: boolean }) {
     return (
       <View className="flex-1 bg-paper" style={{ paddingTop: insets.top + 8 }}>
         <View className="items-end px-6">{close}</View>
-        {plans.isError ? <EmptyState icon={CloudOff} tone="sky" title={t('feedback.error.title')} action={t('feedback.error.retry')} onAction={() => plans.refetch()} /> : <LoadingState />}
+        {/* Offline with nothing cached the fetch waits (paused): say so instead of an endless spinner (BUG-065); it fills in on reconnect. */}
+        {plans.isError || plans.fetchStatus === 'paused' ? <EmptyState icon={CloudOff} tone="sky" title={t(plans.isError ? 'feedback.error.title' : 'errors.network')} action={t('feedback.error.retry')} onAction={() => plans.refetch()} /> : <LoadingState />}
       </View>
     );
 
@@ -70,6 +79,10 @@ export function PlanCompare({ first }: { first?: boolean }) {
       <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-3" showsVerticalScrollIndicator={false}>
         <Text variant="title">{t('plans.compare.title')}</Text>
         <Text className="text-muted">{t('plans.compare.sub')}</Text>
+        <Text variant="caption" className="text-teal" accessibilityRole="link" onPress={() => openPage('refund')}>{t('account.refund')}</Text>
+        {ent?.expires_at && new Date(ent.expires_at) > new Date() ? (
+          <Text className="text-ink">{t('plans.until', { plan: planName(ent), date: new Date(ent.expires_at).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }) })}</Text>
+        ) : null}
 
         {/* One header tile per plan; tap one to point the button at it. */}
         <View className="mt-2 flex-row gap-2.5">

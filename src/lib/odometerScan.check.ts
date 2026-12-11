@@ -64,6 +64,15 @@ assert.equal(pickReading(['100 120 140 160'], 100000, KM), null);
 assert.equal(pickOutlier(['134 550']), null);
 assert.ok(candidates(['134 550']).some((c) => c.joined && c.value === 134550));
 
+// Q183: a narrow LCD "1" leaves a wide gap (Ahmed's dashboard: 285218 read as 2,852).
+assert.equal(pickReading(['2852 18'], 284945, KM), 285218); // one line, split 4 + 2
+assert.equal(pickReading(['220', '2852', '18'], 284945, KM), 285218); // two lines
+assert.equal(pickReading(['18', '2852'], 284945, KM), 285218); // two lines, read in the other order
+assert.equal(pickReading(['ODO 28 5218'], 284945, KM), 285218); // split 2 + 4
+assert.equal(pickOutlier(['ODO 2852 18']), 285218); // nothing saved yet: the whole display is offered, not 2852
+assert.equal(pickOutlier(['2852', '18']), 2852); // two loose lines are only joined inside the expected range
+assert.equal(pickOutlier(['100 120']), null); // a speed scale is still never offered
+
 // Q97: reads are combined digit by digit, so a flickering segment digit doesn't stop the reading.
 assert.equal(consensus([134559, 134550, 134550]), 134550);
 assert.equal(consensus([134550, 134559]), null); // two reads are not enough

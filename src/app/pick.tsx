@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/EmptyState';
 import { Field, Item, Text } from '@/components/ui';
 import { PageHeader } from '@/components/PageHeader';
+import { useOnline } from '@/lib/online';
 import { fold, matches } from '@/lib/search';
 import { usePick } from '@/lib/sheet';
 
@@ -18,8 +19,10 @@ export default function Pick() {
   const { t } = useTranslation();
   const { title, options, allowCustom, onPick } = usePick();
   const [query, setQuery] = useState('');
+  const online = useOnline();
   const found = useMemo(() => options.filter((o) => (!o.searchOnly || query.trim()) && matches(query, o.label, o.hint ?? '', o.also ?? '')), [options, query]);
   const typed = query.trim();
+  const numeric = options.length > 0 && options.every((o) => /^\d+$/.test(o.label)); // the year list: a number pad, not letters (BUG-016)
   // Offer the typed text only when it is not already a row (typing "Corolla" should not also offer "use Corolla").
   const isNew = !found.some((o) => fold(o.label) === fold(typed) || fold(o.hint ?? '') === fold(typed));
 
@@ -43,7 +46,7 @@ export default function Pick() {
       {Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
       <PageHeader title={title} />
       <View className="flex-1 gap-4 px-6 pt-2">
-        <Field label={t('pick.search')} value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" autoFocus accessibilityLabel={`${t('pick.search')}: ${title}`} />
+        <Field label={t('pick.search')} value={query} onChangeText={setQuery} autoCorrect={false} keyboardType={numeric ? 'number-pad' : 'default'} returnKeyType="search" autoFocus accessibilityLabel={`${t('pick.search')}: ${title}`} />
         <FlatList
           data={found}
           keyExtractor={(o) => o.id}
@@ -57,7 +60,7 @@ export default function Pick() {
               <Item title={item.label} subtitle={item.hint} chevron={false} onPress={() => pick(item.id, item.label)} />
             </View>
           )}
-          ListEmptyComponent={allowCustom && typed ? <Text className="px-1 text-muted">{t('pick.empty')}</Text> : <EmptyState icon={SearchX} title={t(allowCustom ? 'pick.type' : 'pick.empty')} />}
+          ListEmptyComponent={allowCustom && typed ? <Text className="px-1 text-muted">{t('pick.empty')}</Text> : <EmptyState icon={SearchX} title={t(!online && !options.length ? 'pick.offline' : allowCustom ? 'pick.type' : 'pick.empty')} />}
           ListFooterComponent={
             allowCustom && typed && isNew ? <Item icon={Plus} title={t('pick.custom', { text: typed })} chevron={false} onPress={() => pick(null, typed)} /> : null
           }

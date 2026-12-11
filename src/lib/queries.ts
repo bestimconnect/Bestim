@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSettings } from '@/stores/settingsStore';
@@ -58,8 +58,21 @@ export function useVehicles() {
       const { data, error } = await supabase
         .from('vehicles')
         .select(`*, ${CATALOG_JOIN}`)
+        .is('locked_at', null) // Q184: a locked car is out of every list, picker, reminder and widget
         .order('is_primary', { ascending: false })
         .order('created_at');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Cars locked after a plan ended (Q184): only listed, with a lock, on the car lists. Key ['vehicles', 'locked']. */
+export function useLockedVehicles() {
+  return useQuery({
+    queryKey: ['vehicles', 'locked'],
+    queryFn: async (): Promise<Vehicle[]> => {
+      const { data, error } = await supabase.from('vehicles').select(`*, ${CATALOG_JOIN}`).not('locked_at', 'is', null).order('created_at');
       if (error) throw error;
       return data;
     },
@@ -190,9 +203,14 @@ export function useCarPart(vehicle: Vehicle | null | undefined, p: { trackedId?:
 /** One visit with its jobs and line items, by id (any of the user's cars; RLS hides deleted ones). */
 export function useVisit(id: string | undefined) {
   const userId = useSession()?.user.id;
+  const qc = useQueryClient();
+  type Visit = Tables<'visits'> & { jobs: (Tables<'jobs'> & { line_items: Tables<'line_items'>[] })[] };
   return useQuery({
     queryKey: ['visits', userId, 'one', id],
     enabled: !!id,
+    // A car's visit list (useVisits, same select) already holds it: show that at once, also offline where this fetch waits (BUG-035).
+    placeholderData: () =>
+      qc.getQueriesData<Visit[]>({ queryKey: ['visits', userId] }).flatMap(([k, d]) => (k.length === 3 && Array.isArray(d) ? d : [])).find((x) => x.id === id),
     queryFn: async () => {
       const { data, error } = await supabase.from('visits').select('*, jobs(*, line_items(*))').eq('id', id!).single();
       if (error) throw error;
@@ -248,6 +266,7 @@ export function useExpenses() {
         .from('expenses')
         .select(`*, vehicles(id, make, model, nickname, ${CATALOG_JOIN})`)
         .order('expense_date', { ascending: false })
+        .order('created_at', { ascending: false }) // same day: the newest first (UX-09)
         .limit(1000);
       if (error) throw error;
       return data;

@@ -1585,3 +1585,38 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 **Why:** Apple's review (Guideline 2.1 information request, naming 3.1.1) rejects paid digital features that are not sold through Apple's in-app purchase, and the app has no payments yet. A Subscribe button that sells nothing also risks a 2.1 "incomplete" rejection.
 **Spec for dev:** migration `20261206090000_launch_all_free.sql`. No app change. Undo from the dashboard Plans page once in-app purchase (Apple, Google, Huawei) exists. Known leftover: the plans page subtitle still says you can upgrade later.
 **Addendum (Shady, 2026-12-04):** voice logging is capped at 20 recordings per person per day on the server (`VOICE_DAILY_LIMIT=20` on production; the built-in default is 30). Only recordings that produce records count.
+
+### Q183: Round 1.2 scope (Shady with Ahmed's requests, 2026-12-11)
+**Decision:** (1) No in-app purchase this round: refunds and cancellation get their rules and a public policy now; payments are a separate project. (2) The Basic plan allows **1 car** (was 2). (3) When a paid plan ends and the owner has more cars than the plan allows, a full-screen "pick the car you keep" screen opens on every launch until they choose; the other cars are locked (read-only, data kept) until they subscribe again. (4) A cancelled plan keeps its access until its end date (`user_plans.expires_at`); cancelling never shortens it. (5) Refund policy: full refund during a free trial; after a purchase, a refund within 24 hours only if no voice record was made. (6) Support email is `info@bestim-eg.com`; the address shown is Cairo, Obour City. (7) Voice AI goes back to Gemini 3.8 Flash (3.5 Flash-Lite made things up). (8) "App banners" means the store images; the website gets a full redesign from `design-v2/landing/`.
+**Why:** Ahmed's requests after testing 1.1.0. Paid features can't be sold before Apple/Google/Huawei in-app purchase exists (Q182).
+**Spec for dev:** plan and live tracker: `../docs/tracker-2026-12.html`. Wording of the refund page and the car-lock screen is decided when they are built (Phase 2).
+
+### Q184: Pick-your-car lock when a plan ends (PM, 2026-12-11; Ahmed's voice note)
+**Decision:** When the plan in force allows fewer cars than the owner has (live cars, deleted ones don't count), a full-screen "pick the car you keep" covers the app on every open until they choose (as many cars as the plan allows; one tap each, then "Keep this car"). The other cars are locked: gone from Home, pickers, Money, reminders and widgets; listed at the end of the car list and switcher with a lock and "Subscribe again to open it; its data is kept", which opens the plan sheet. A locked car can still be deleted. Locked cars still count toward the limit, so a new car can't be added in their place. When the plan allows them again (subscribed again), every car unlocks by itself on the next open. Basic now allows 1 car.
+**Why:** Ahmed: lock, don't delete; force the choice; data stays until they subscribe again.
+**Spec for dev:** migration `20261211090100_car_lock.sql` (`vehicles.locked_at`, `vehicle_lock_state()`, `keep_vehicles()`, `guard_locked_vehicle` triggers raising `vehicle_locked` on visits, logs, expenses, readings, reminders, tracked items, shares and on editing the car; `cap_rows` counts live rows only; Basic `max_cars` 1; Pro `voice_per_day` 20 = the server cap, D-122). App: `components/CarLockGate.tsx`, `useVehicles()` leaves locked cars out, `useLockedVehicles()`. Check: `supabase/tests/car_lock_check.sql` in the dev SQL editor (rolls back).
+
+### Q185: Refund policy page and "plan until" line (PM, 2026-12-11; Ahmed's message)
+**Decision:** New site page `refund` (app Help tabs, website footer and `/refund`, a link under the plans screen title, one line in the terms): free trial = full refund; after paying = full refund within 24 hours only if no voice record was made since paying; cancelling keeps the plan until the end of the paid period; store purchases are refunded through the store's own rules. The plans screen says "Your {plan} plan stays until {date}" when the plan has an end date, and its subtitle says every feature is free for now. Support and about pages show the address: Obour City, Cairo, Egypt.
+**Why:** Ahmed's refund and cancellation rules; nothing is sold yet (Q182), so the page explains the rules ahead of in-app purchase. The 24-hour/no-voice check is enforced when in-app purchase is built (server: voice usage since the purchase time).
+**Spec for dev:** migration `20261211090200_refund_page.sql`; `src/app/page/[slug].tsx` PAGES; `components/PlanCompare.tsx` (also D-114: a hidden plan the user is on is shown as theirs, from `my_entitlements`).
+
+### Q186: "Oil & filter change" is an engine oil change (PM, 2026-12-11; QA BUG-007)
+**Decision:** The catalog job "تغيير زيت وفلتر" (Oil & filter change) is merged into "تغيير زيت الموتور" (Engine oil change): searching either name finds the one tracked job (5,000 km / 6 months, the Home oil tile), and past records of it count as engine oil changes.
+**Why:** An oil change normally includes the filter; two jobs for one service meant the more natural name gave no reminder.
+**Spec for dev:** migration `20261211100300_oil_filter_is_engine_oil.sql` (aliases, jobs repointed, tracked items started, old job type deleted, a `jobs` trigger maps the old id from phones with an old catalog).
+
+### Q187: Fuel averages are totals over the measured distance (PM, 2026-12-11; QA BUG-074)
+**Decision:** The fuel card's averages (L/100 km, km/L, EGP per km) are all litres, money and km between full tanks added up and divided once, not the mean of each fill's own figure. "Latest" stays the last full-tank pair.
+**Why:** A short top-up pair weighed as much as a long trip (5 EGP / 10 km and 4 EGP / 90 km showed 0.27 instead of 0.09); every fuel tracker averages by distance.
+**Spec for dev:** `src/lib/fuel.ts` `consumption().average`; asserted in `fuel.check.ts`.
+
+### Q188: One date rule for services and expenses (PM, 2026-12-11; QA BUG-012)
+**Decision:** A service and an expense take the same dates: any past day, never a future one, picked on the phone's own calendar ("يوم تاني" on add record opens it, like the expense date chip). The 60-day list stays only as the fallback for a build without the date module.
+**Why:** Older history (a service from last year) is exactly what owners log when they start; two different limits for the same kind of date looked like a bug. Past-dated readings are already checked on their own step (BUG-011/044).
+**Spec for dev:** `src/components/DatePick.tsx` (`openDatePicker`, `IosDatePicker`), used by `add-record.tsx` and `money/AddExpense.tsx`. Android's calendar draws month and day names in the phone's language (the module has no locale option on Android); its buttons use the app's language (`common.done` / `common.cancel`). iOS follows the app language.
+
+### Q189: The language screen starts on Arabic (PM, 2026-12-11; QA BUG-040)
+**Decision:** The first-run language screen preselects العربية whatever the phone's language (was the phone's language). Its title, sub-line and Continue already follow the tapped card (Q161); now their font, alignment and arrow do too, before the layout flips on Continue.
+**Why:** Bestim is Arabic-first for Egyptian owners, and many Egyptian phones run in English; English stays one tap away.
+**Spec for dev:** `src/app/(onboarding)/language.tsx`; `Text` and `Button` take an optional `lang` for text in a language other than the app's.

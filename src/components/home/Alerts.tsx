@@ -33,7 +33,7 @@ export function AlertRow({ part, vehicle, name }: { part: Part; vehicle: Vehicle
         <PartArt nameEn={part.art} size={42} state={ART[state]} />
       </View>
       <View className="min-w-0 flex-1">
-        <Text variant="label" numberOfLines={1}>{name}</Text>
+        <Text variant="label" numberOfLines={2}>{name}</Text>
         <Text variant="caption" numberOfLines={1} className="text-muted">{t(`partStatus.${state}`)}</Text>
       </View>
       <Text variant="caption" numberOfLines={1} className="shrink-0" style={{ color: tone, fontFamily: late ? 'Tajawal_700Bold' : undefined }}>{partSub(t, part, unit)}</Text>

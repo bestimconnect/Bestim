@@ -31,16 +31,16 @@ const render = (p: Props, env: Env) => {
   const C = glass
     ? { ink: '#FFFFFF', muted: '#E6EEEA', chip: '#FFFFFF38', ring: '#D3F53D' }
     : dark
-      ? { ink: '#F5F7F5', muted: '#9BAAA1', chip: '#2C3A32', ring: '#D3F53D' }
-      : { ink: '#222E29', muted: '#5B6860', chip: '#F5F7F5', ring: '#08736F' };
+      ? { ink: '#EEF2EF', muted: '#8B9690', chip: '#252D29', ring: '#D3F53D' }
+      : { ink: '#171B19', muted: '#5F6863', chip: '#EBEBE8', ring: '#4C9A4A' };
   const LIME = '#D3F53D';
   const INK = '#222E29';
-  const RED = '#F96A83';
-  const DOT = { ok: '#5BBE7B', soon: '#FFC95C', overdue: '#F96A83' };
+  const RED = '#D6455F';
+  const DOT = { ok: '#4C9A4A', soon: '#E0A23A', overdue: '#D6455F' };
   const bg = glass
-    ? { type: 'linearGradient' as const, colors: ['#0B6F6B', '#10201B'], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } }
+    ? { type: 'linearGradient' as const, colors: ['#2E3D36', '#171B19'], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } }
     : dark
-      ? '#1B2420'
+      ? '#1A211E'
       : '#FFFFFF';
 
   const s = p.s;
@@ -210,7 +210,7 @@ const render = (p: Props, env: Env) => {
         <Spacer />
         <HStack spacing={2}>
           {bar(sp.fuel, C.ring)}
-          {bar(sp.maintenance, '#FFC95C')}
+          {bar(sp.maintenance, '#E0A23A')}
           {bar(sp.other, RED)}
         </HStack>
         <HStack>

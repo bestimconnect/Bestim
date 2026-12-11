@@ -16,8 +16,8 @@ export const ANDROID_WIDGETS = ['BestimNext', 'BestimKm', 'BestimDashboard', 'Be
 type Name = (typeof ANDROID_WIDGETS)[number];
 type State = WidgetSnapshot & { pend?: number; flash?: 'saved' | 'error' | null }; // pend/flash: widget-side only, like iOS
 
-const C = { bg: '#FFFFFF', ink: '#222E29', muted: '#5B6860', chip: '#F5F7F5', lime: '#D3F53D', ring: '#08736F', track: '#E8EDE8', red: '#F96A83' } as const;
-const DOT = { ok: '#5BBE7B', soon: '#FFC95C', overdue: '#F96A83' } as const;
+const C = { bg: '#FFFFFF', ink: '#171B19', muted: '#5F6863', chip: '#EBEBE8', lime: '#D3F53D', ring: '#4C9A4A', track: '#E7E8E6', red: '#D6455F' } as const;
+const DOT = { ok: '#4C9A4A', soon: '#E0A23A', overdue: '#D6455F' } as const;
 const dir = () => new Directory(Paths.document, 'widget');
 
 async function readState(): Promise<State> {

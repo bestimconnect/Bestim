@@ -59,8 +59,9 @@ export default function ProfileSetupScreen() {
   };
 
   return (
-    <AuthScreen right={<Text variant="caption" className="text-muted">1 / 1</Text>} footer={<Button title={t('auth.v2.next')} loading={loading} onPress={handleSubmit(onSubmit)} />}>
-      <View className="mt-3 h-1 rounded-full bg-ink" />
+    <AuthScreen right={<Text variant="caption" className="text-muted">{t('onboarding.addVehicle.stepOf', { n: 1, total: 3 })}</Text>} footer={<Button title={t('auth.v2.next')} loading={loading} onPress={handleSubmit(onSubmit)} />}>
+      {/* BUG-032: one counter for name + the two car steps (1 of 3, then 2 and 3 of 3). */}
+      <View className="mt-3 h-1 overflow-hidden rounded-full bg-tick"><View className="h-full w-1/3 rounded-full bg-ink" /></View>
       <AuthTitle title={t('auth.v2.nameTitle')} sub={t('auth.v2.nameSub')} />
       {error ? <AuthBanner text={error} /> : null}
       <PressableScale accessibilityRole="button" accessibilityLabel={t('account.photo.title')} onPress={photoMenu} className="mt-[26px] items-center gap-2">

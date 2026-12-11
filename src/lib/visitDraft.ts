@@ -28,6 +28,13 @@ export type DraftJob = {
 // Quick form: "total paid" with an optional "of which labor" (the labor sits inside the total; a labor bigger than the total makes the total).
 export const jobTotal = (j: DraftJob) => (j.detailed ? num(j.labor) + num(j.partsAmt) + num(j.consumables) : Math.max(num(j.cost), num(j.labor)));
 
+/** Quick → detailed (step 4's fields or a suggested part): labour stays and the rest of the total becomes the parts amount, so the total doesn't move (BUG-004). */
+export function toDetailed(j: DraftJob): DraftJob {
+  if (j.detailed) return j;
+  const rest = Math.max(0, num(j.cost) - num(j.labor));
+  return { ...j, detailed: true, partsAmt: rest ? String(rest) : '', consumables: '' };
+}
+
 /** save_visit wants exactly one labor line per job (0 allowed). A total-only job is labor 0 plus one "other" line holding the total (decision Q146). */
 export function jobItems(j: DraftJob, arabic: boolean): VisitItem[] {
   const name = arabic ? j.nameAr : j.nameEn;

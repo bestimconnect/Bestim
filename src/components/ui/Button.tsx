@@ -20,9 +20,9 @@ const styles = {
 } as const;
 const sizes = { md: 'h-[58px] rounded-full px-6', sm: 'h-10 rounded-full px-4' };
 
-type Props = PressableProps & { title: string; variant?: keyof typeof styles; size?: keyof typeof sizes; loading?: boolean; icon?: ReactNode; className?: string };
+type Props = PressableProps & { title: string; variant?: keyof typeof styles; size?: keyof typeof sizes; loading?: boolean; icon?: ReactNode; className?: string; lang?: 'ar' | 'en' };
 
-export function Button({ title, variant = 'primary', size = 'md', loading, icon, disabled, className = '', onPress, onPressIn, onPressOut, ...rest }: Props) {
+export function Button({ title, variant = 'primary', size = 'md', loading, icon, disabled, className = '', lang, onPress, onPressIn, onPressOut, ...rest }: Props) {
   const s = styles[variant];
   const c = useColors();
   const [down, setDown] = useState(false);
@@ -47,7 +47,7 @@ export function Button({ title, variant = 'primary', size = 'md', loading, icon,
       ) : (
         <>
           {icon}
-          <Text variant="label" className={`shrink ${off ? 'text-muted' : s.text}`} numberOfLines={1} adjustsFontSizeToFit={title.length > 18} minimumFontScale={0.8}>{title}</Text>
+          <Text variant="label" lang={lang} className={`shrink ${off ? 'text-muted' : s.text}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{title}</Text>
         </>
       )}
     </PressableScale>

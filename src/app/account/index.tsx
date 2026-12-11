@@ -19,6 +19,7 @@ import { useSession } from '@/lib/session';
 import { sheet } from '@/lib/sheet';
 import { shadows, useColors } from '@/lib/theme';
 import { useTourReplay } from '@/lib/tour';
+import { supabase } from '@/lib/supabase';
 import { useSettings } from '@/stores/settingsStore';
 
 // Menu (v2, Q133): opened from the avatar on Home. Reference: flow 6 #4 "Menu": profile row, one card of rows (language, appearance, alerts,
@@ -39,6 +40,12 @@ export default function AccountScreen() {
   // Off when the phone blocks Bestim's notifications, whatever the toggles say (UX #43). Rechecked on return from the notifications screen.
   const [allowed, setAllowed] = useState(true);
   useFocusEffect(useCallback(() => void notificationsAllowed().then(setAllowed), []));
+  // D-119: an email changed from the dashboard reaches the saved session only at its next refresh; ask the server and refresh now.
+  useFocusEffect(useCallback(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user && data.user.email !== session?.user.email) supabase.auth.refreshSession().catch(() => {});
+    }).catch(() => {});
+  }, [session?.user.email]));
   const alertsOn = allowed && (prefs.due_soon || prefs.overdue || prefs.odometer || prefs.weekly);
   const planText = left != null ? t('plans.strip.trial', { plan, n: left }) : plan;
   const name = profile?.full_name?.trim() || session?.user.email?.split('@')[0] || '';
@@ -108,7 +115,7 @@ function Row({ icon: Icon, label, value, tag, onPress, last }: { icon: LucideIco
       <View className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
         <Icon size={17} color={c.ink} strokeWidth={1.8} />
       </View>
-      <Text variant="body" className="flex-1" numberOfLines={1} style={{ fontSize: 14.5 }}>{label}</Text>
+      <Text variant="body" className="flex-1" numberOfLines={2} style={{ fontSize: 14.5 }}>{label}</Text>
       {value ? <Text variant="caption" className="text-muted" numberOfLines={1} style={{ fontSize: 13 }}>{value}</Text> : null}
       {tag ? (
         <View className="rounded-full bg-lime px-2 py-0.5">

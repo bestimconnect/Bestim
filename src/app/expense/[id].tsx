@@ -1,22 +1,24 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Wallet } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { EmptyState, LoadingState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/EmptyState';
+import { DeadEnd } from '@/components/ErrorState';
 import { PageHeader } from '@/components/PageHeader';
 import { PartArt } from '@/components/PartArt';
 import { Receipt } from '@/components/receipt/Receipt';
+import { ReceiptPhotos } from '@/components/receipt/Photos';
 import { Button, Card, Text } from '@/components/ui';
 import { partArt } from '@/lib/partArt';
 import { useExpense, useExpenses, useRecordCategories, useVehicle, vehicleName } from '@/lib/queries';
 import { removeRecord } from '@/lib/removeRecord';
+import { supabase } from '@/lib/supabase';
 
 // A plain expense (no visit) as a receipt (Phase 6B "Opening an old record" d3): category, fuel litres and price, date,
 // odometer, one line, total; Edit opens the expense sheet, Delete has Undo. ?stamp=1 (right after saving): the stamp,
@@ -34,6 +36,16 @@ export default function ExpenseScreen() {
   const { vehicle } = useVehicle(e?.vehicle_id);
   const tree = useRecordCategories().data ?? [];
   const all = useExpenses().data ?? [];
+  // The receipt photo (a path in the receipts bucket), as on a visit (BUG-050). 'log-receipt' isn't kept on the phone: the link expires.
+  const photo = useQuery({
+    queryKey: ['log-receipt', e?.receipt_url],
+    enabled: !!e?.receipt_url,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from('receipts').createSignedUrl(e!.receipt_url!, 3600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
 
   const done = () => {
     router.dismissAll();
@@ -46,13 +58,7 @@ export default function ExpenseScreen() {
   }, [stamp]);
 
   if (query.isPending) return <LoadingState />;
-  if (!e)
-    return (
-      <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
-        <PageHeader title={t('recordView.expenseTitle')} />
-        <EmptyState icon={Wallet} title={t('expenses.emptyTitle')} />
-      </SafeAreaView>
-    );
+  if (!e) return <DeadEnd />; // a link to a missing or deleted expense (BUG-057)
   const sub = tree.find((x) => x.expense_code === e.category);
   const name = sub ? (arabic ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`);
   const amount = Number(e.amount);
@@ -81,6 +87,7 @@ export default function ExpenseScreen() {
           ]}
           lines={[{ key: e.id, art: partArt(sub?.name_en ?? t(`expenses.chip.${e.category}`, { lng: 'en' })), name: e.description || name, amount }]}
           total={amount}
+          photo={photo.data ? <ReceiptPhotos uris={[photo.data]} /> : undefined}
         />
         {stamp ? (
           <Animated.View entering={FadeInDown.delay(1700)} className="gap-3">
@@ -94,7 +101,7 @@ export default function ExpenseScreen() {
           </Animated.View>
         ) : (
           <View className="gap-3">
-            <Button title={t('recordView.edit')} variant="secondary" onPress={() => router.push({ pathname: '/capture', params: { expenseId: e.id } })} />
+            <Button title={t('recordView.edit')} variant="secondary" onPress={() => router.push({ pathname: '/capture', params: { expenseId: e.id, fromPage: '1' } })} />
             <Button title={t('recordView.delete')} variant="danger" onPress={remove} />
           </View>
         )}

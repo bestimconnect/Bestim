@@ -1,10 +1,10 @@
 import { useRefresh } from '@/components/Refresh';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { router, type Href } from 'expo-router';
-import { openTarget } from '@/lib/notifications';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { fetchAnnouncements, openTarget } from '@/lib/notifications';
 import { BellRing, FileCheck, Gauge, Megaphone, Mic, ShieldCheck, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,9 @@ function target(item: InboxItem): Href {
 export default function NotificationsScreen() {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const refresh = useRefresh();
+  // D-116: new admin messages show when the bell opens and on pull-to-refresh, not only when the app comes back.
+  const refresh = useRefresh(0, undefined, fetchAnnouncements);
+  useFocusEffect(useCallback(() => void fetchAnnouncements(), []));
   const { items: all, markRead, markAllRead } = useInbox();
   const locale = i18n.language === 'ar' ? ar : enUS;
   // Design flow 11 #8: New (unread, green edge, "Mark all as read") then Earlier. Read state is kept on the phone (persisted), so alerts no longer vanish (#14).
@@ -83,7 +85,9 @@ export default function NotificationsScreen() {
                   {art(item)}
                   <View className="min-w-0 flex-1">
                     <Text variant="label" numberOfLines={2}>{item.title}</Text>
-                    <Text variant="caption" numberOfLines={2} className="text-muted">{`${item.body} · ${format(parseISO(item.at), 'd MMM p', { locale })}`}</Text>
+                    <Text variant="caption" numberOfLines={2} className="text-muted">{item.body}</Text>
+                    {/* The date on its own line: after a long body it was cut (BUG-069), and inside Arabic text its parts were reordered ("Dec 3:58 PM 5"). */}
+                    <Text variant="tag" numberOfLines={1} className="text-muted">{format(parseISO(item.at), 'd MMM p', { locale })}</Text>
                   </View>
                   {item.read ? null : <Text variant="caption" className="text-ok">{t('inbox.new')}</Text>}
                   {item.read ? null : <View pointerEvents="none" style={{ position: 'absolute', inset: 0, borderRadius: 24, boxShadow: `0 0 0 1.5px ${c.ok}` }} />}

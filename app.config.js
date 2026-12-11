@@ -71,6 +71,9 @@ module.exports = ({ config }) => {
   return {
     ...config,
     ios: personal && !config.ios.bundleIdentifier.endsWith('.dev') ? { ...config.ios, bundleIdentifier: `${config.ios.bundleIdentifier}.dev` } : config.ios,
+    // D-112: Android push needs Firebase. GOOGLE_SERVICES_JSON = an EAS file variable holding google-services.json
+    // (Firebase app com.bestim.app); without it Android builds as before, with no push.
+    android: process.env.GOOGLE_SERVICES_JSON ? { ...config.android, googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : config.android,
     plugins,
   };
 };

@@ -6,11 +6,12 @@
 // surface and its text (both themes). `btn`/`onbtn` = primary button (dark green + lime label in light, lime in dark).
 // v2 design-system names (Figma variables, design-v2/design-system-plugin): gl = Brand/Green soft, onlime = Brand/On lime,
 // avatar = Avatar, cat2 = Category/2 (Category/1 = ok, Category/3 = violet). See docs/design-system-audit.md.
+// muted (light) darkened from #7A837E to #616A65: 4.7:1 on paper, 5.6:1 on cards, the small-text minimum (BUG-026).
 // Tints are the v2 rgba tints flattened over the card colour (hex, so nothing breaks when a screen adds alpha).
 const palette = {
   light: {
     lime: '#D3F53D', ink: '#171B19', teal: '#4C9A4A', paper: '#EBEBE8', white: '#FFFFFF',
-    muted: '#7A837E', line: '#E7E8E6', coral: '#D6455F', blush: '#F6E2E4', sky: '#E7E6F5',
+    muted: '#616A65', line: '#E7E8E6', coral: '#D6455F', blush: '#F6E2E4', sky: '#E7E6F5',
     mint: '#E3EDE1', amber: '#F7EDDB', danger: '#D6455F', panel: '#222E29', onpanel: '#F5F7F5', sheet: '#F1F1F0',
     ok: '#4C9A4A', soon: '#E0A23A', late: '#D6455F', okTint: '#E3EDE1', soonTint: '#F7EDDB', lateTint: '#F6E2E4',
     tick: '#DCDFDC', nav: '#FFFFFF', btn: '#222E29', onbtn: '#D3F53D', violet: '#6C63D6',

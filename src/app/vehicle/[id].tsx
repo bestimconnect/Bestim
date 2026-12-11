@@ -12,7 +12,7 @@ import { OverviewTab } from '@/components/CarTabs';
 import { useRefresh } from '@/components/Refresh';
 import { PressableScale, Text } from '@/components/ui';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { DeadEnd, ErrorState } from '@/components/ErrorState';
 import { useCarParts, useVehicle, vehicleName } from '@/lib/queries';
 import { closeDetails, useFlight } from '@/lib/carFlight';
 import { shadows, useColors } from '@/lib/theme';
@@ -49,6 +49,7 @@ function Details() {
     }, [vehicle]),
   );
   if (isError && !all) return <ErrorState onRetry={refetch} retrying={isRefetching} />;
+  if (!vehicle && all) return <DeadEnd />; // the cars are loaded and this one isn't among them (BUG-057)
   if (!vehicle)
     return (
       <View className="flex-1 px-6" style={{ paddingTop: insets.top + 8 }}>

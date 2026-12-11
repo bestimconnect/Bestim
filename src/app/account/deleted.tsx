@@ -14,6 +14,7 @@ import { Button, Card, Text } from '@/components/ui';
 import { errorText } from '@/lib/errors';
 import { syncNotifications } from '@/lib/notifications';
 import { queryClient } from '@/lib/queryClient';
+import { refreshRecords } from '@/lib/removeRecord';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -42,7 +43,8 @@ export default function DeletedScreen() {
       if (error) throw error;
     },
     onSuccess: () => {
-      for (const key of ['deleted-items', 'vehicles', 'logs', 'expenses']) queryClient.invalidateQueries({ queryKey: [key] });
+      queryClient.invalidateQueries({ queryKey: ['deleted-items'] });
+      refreshRecords(queryClient); // visits and parts too, or Home and Done stay stale until a restart (BUG-009)
       syncNotifications(); // the restored car's or visit's reminders come back (UX #123)
       toast(t('restore.restored'));
     },

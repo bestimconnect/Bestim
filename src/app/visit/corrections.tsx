@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { LoadingState } from '@/components/EmptyState';
+import { DeadEnd } from '@/components/ErrorState';
 import { TabHeader } from '@/components/TabHeader';
 import { useVisitCorrections } from '@/components/timeline/visitCorrections';
 import { Button, Card, FooterBar, Text } from '@/components/ui';
@@ -17,7 +18,7 @@ export default function CorrectionsScreen() {
   const { t, i18n } = useTranslation();
   const refresh = useRefresh();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: visit } = useVisit(id);
+  const { data: visit, isError } = useVisit(id);
   const { vehicle } = useVehicle(visit?.vehicle_id);
   const q = useVisitCorrections(id, t(`vehicles.unit.${(vehicle?.odometer_unit ?? 'km') as 'km'}`));
   const rows = q.rows;
@@ -28,6 +29,7 @@ export default function CorrectionsScreen() {
   const original = new Map<string, (typeof rows)[number]['changes'][number]>();
   for (const r of rows) for (const x of r.changes) if (!original.has(x.field)) original.set(x.field, x);
 
+  if (!visit && isError) return <DeadEnd />; // a link to a missing visit (BUG-057)
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <View className="px-6"><TabHeader title={t('log.corrections.header')} back /></View>

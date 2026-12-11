@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ar as arLocale, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Calendar, Camera, Gauge, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, TextInput, UIManager, View } from 'react-native';
+import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { IosDatePicker, openDatePicker } from '@/components/DatePick';
 import { toast } from '@/components/Toast';
 import { PartArt } from '@/components/PartArt';
 import { Button, Chip, Field, Note, PressableScale, Progress, Text, ToggleRow, useSheetBottom } from '@/components/ui';
@@ -14,9 +15,12 @@ import { categoryArtName } from './categoryArt';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
-import { num, numField } from '@/lib/numberInput';
+import { num, numField, shown } from '@/lib/numberInput';
+import { maxJump } from '@/lib/odometerScan';
+import { hasReading } from '@/lib/reading';
 import { useOnce } from '@/lib/useOnce';
 import { useOnline } from '@/lib/online';
+import { newLogId } from '@/lib/saveLog';
 import { useCurrentVehicle, useExpenses, useVehicle } from '@/lib/queries';
 import { refreshRecords, removeRecord } from '@/lib/removeRecord';
 import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
@@ -30,10 +34,6 @@ import type { ExpenseCategory } from '@/lib/voiceRecords';
 // Add = two steps (UX-6B-2, record-flow e1–e2): 1. what (picture tiles), 2. how much (one big amount; date and reading as tags).
 // Edit opens on step 2. Fuel adds litres, "full tank" and the reading (other costs keep no reading); the place, a receipt.
 const CATS = ['fuel', 'parking', 'tolls', 'insurance', 'registration', 'wash', 'parts', 'other']; // a service goes through /add-record
-function IosDatePicker({ date, onChange, locale }: { date: string; onChange: (d: Date) => void; locale: string }) {
-  const Picker = require('@react-native-community/datetimepicker').default;
-  return <Picker value={new Date(`${date}T00:00:00`)} mode="date" display="inline" maximumDate={new Date()} locale={locale} onChange={(_: unknown, d?: Date) => d && onChange(d)} />;
-}
 
 const daysAgo = (n: number) => {
   const d = new Date();
@@ -46,7 +46,7 @@ export function AddExpense() {
   const c = useColors();
   const bottom = useSheetBottom();
   const qc = useQueryClient();
-  const { vehicleId, expenseId, batch } = useLocalSearchParams<{ vehicleId?: string; expenseId?: string; batch?: string }>();
+  const { vehicleId, expenseId, batch, fromPage, cat: preset } = useLocalSearchParams<{ vehicleId?: string; expenseId?: string; batch?: string; fromPage?: string; cat?: string }>(); // fromPage: opened from the expense's own page; cat: start on that category (Home's fuel chip, BUG-043)
   const [card] = useState(() => useVoiceBatch.getState().records.find((r) => r.key === batch && r.kind === 'expense'));
   const expense = (useExpenses().data ?? []).find((e) => e.id === expenseId);
   const current = useCurrentVehicle().vehicle;
@@ -55,7 +55,7 @@ export function AddExpense() {
   const online = useOnline();
   const editing = !!(expenseId || card);
   const [amount, setAmount] = useState('');
-  const [cat, setCat] = useState('fuel');
+  const [cat, setCat] = useState(preset ?? 'fuel');
   const [liters, setLiters] = useState('');
   const [fullTank, setFullTank] = useState(true); // consumption is measured between full tanks (Q91)
   const [odo, setOdo] = useState('');
@@ -64,8 +64,9 @@ export function AddExpense() {
   const [showPicker, setShowPicker] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [newId] = useState(newLogId); // made once per sheet: a retry after a lost reply writes the same row, not a copy (BUG-059)
   const [filled, setFilled] = useState(!editing); // edit: the form waits for the saved cost
-  const [step, setStep] = useState(editing ? 2 : 1);
+  const [step, setStep] = useState(editing || preset ? 2 : 1);
   const [showOdo, setShowOdo] = useState(false);
   const once = useOnce();
   const pass = useAskBeforeLeaving(useEdited([amount, liters, odo, place, photo], filled)); // Q167: only what was typed counts
@@ -76,7 +77,10 @@ export function AddExpense() {
   const reading = fuel && odo.trim() ? Math.round(num(odo)) : null;
   // A new cost dated today can't carry a reading below the car's (older dates are history; an edit may fix the record that set it).
   const tooLow = !editing && reading != null && date === daysAgo(0) && reading < (vehicle?.current_odometer ?? 0);
-  const valid = filled && !!vehicle && num(amount) > 0 && !tooLow;
+  // BUG-005: nor one far above it (a typo): the same pace as the update screen; the server raises the car only within it too.
+  const tooHigh = reading != null && !!vehicle && hasReading(vehicle) && reading > vehicle.current_odometer
+    + maxJump(vehicle.odometer_unit, differenceInCalendarDays(new Date(), parseISO(vehicle.odometer_updated_at!)));
+  const valid = filled && !!vehicle && num(amount) > 0 && !tooLow && !tooHigh;
   const when = date === daysAgo(0) ? t('capture.quick.today') : date === daysAgo(1) ? t('capture.quick.yesterday') : format(new Date(`${date}T00:00:00`), 'd MMM', { locale });
   const BackIcon = arabic ? ArrowRight : ArrowLeft;
   const cats = CATS.includes(cat) ? CATS : [...CATS, cat]; // an older cost (wash, insurance …) keeps its own category
@@ -104,16 +108,9 @@ export function AddExpense() {
 
   // The phone's own date picker (any past day). A build without the native module falls back to the last-30-days list.
   const pickDay = () => {
-    let picker: typeof import('@react-native-community/datetimepicker') | null = null;
-    try {
-      if (UIManager.hasViewManagerConfig?.('RNDateTimePicker') || Platform.OS === 'android') picker = require('@react-native-community/datetimepicker');
-    } catch {}
-    if (picker) {
-      const value = new Date(`${date}T00:00:00`);
-      if (Platform.OS === 'android') picker.DateTimePickerAndroid.open({ value, maximumDate: new Date(), onChange: (_: unknown, d?: Date) => d && setDate(d.toLocaleDateString('en-CA')) });
-      else setShowPicker(!showPicker);
-      return;
-    }
+    const how = openDatePicker(date, setDate);
+    if (how === 'inline') setShowPicker(!showPicker);
+    if (how) return;
     pickOption({
       title: t('expenses.date'),
       allowCustom: false,
@@ -143,7 +140,8 @@ export function AddExpense() {
   };
 
   const remove = () => {
-    leave();
+    pass();
+    router.dismiss(fromPage ? 2 : 1); // the deleted expense's page under the sheet closes too (BUG-051)
     removeRecord(qc, 'expenses', expenseId!); // "Deleted · Undo"
   };
 
@@ -180,7 +178,7 @@ export function AddExpense() {
       };
       const { data, error: failed } = await (expenseId
         ? supabase.from('expenses').update(row).eq('id', expenseId)
-        : supabase.from('expenses').insert({ vehicle_id: vehicle.id, ...row })
+        : supabase.from('expenses').upsert({ id: newId, vehicle_id: vehicle.id, ...row })
       ).select('id').single();
       if (failed) throw failed;
       refreshRecords(qc);
@@ -257,7 +255,8 @@ export function AddExpense() {
           autoFocus={!editing}
           accessibilityLabel={t('expenses.sheet.amount')}
           className="min-w-[60px] p-0 text-ink"
-          style={{ fontFamily: 'Poppins_300Light', fontSize: amount.length > 6 ? 40 : 64, lineHeight: amount.length > 6 ? 48 : 72, letterSpacing: -2.4, maxWidth: '80%', textAlign: 'center', fontVariant: ['tabular-nums'] }}
+          style={{ fontFamily: 'Poppins_300Light', fontSize: amount.length > 6 ? 40 : 64, lineHeight: amount.length > 6 ? 48 : 72, letterSpacing: -2.4, maxWidth: '80%', textAlign: 'center', fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center' }}
+          // Android's extra font padding inside the fixed line height cut the top of the grey "0" (BUG-052, as BUG-017).
         />
         <Text variant="caption" className="pb-3 text-muted">{t('expenses.currency')}</Text>
       </View>
@@ -266,15 +265,15 @@ export function AddExpense() {
       <View className="flex-row flex-wrap justify-center gap-2">
         <Chip label={t(`expenses.chip.${cat}`)} onPress={() => setStep(1)} />
         <Chip icon={Calendar} label={when} onPress={pickDay} a11y={`${t('expenses.date')}: ${when}`} />
-        {fuel ? <Chip icon={Gauge} label={odo.trim() ? `${odo} ${t(`home.${vehicle?.odometer_unit ?? 'km'}`)}` : t('expenseFlow.reading')} onPress={() => setShowOdo(!showOdo)} a11y={t('expenses.reading')} /> : null}
+        {fuel ? <Chip icon={Gauge} label={odo.trim() ? `${shown(odo)} ${t(`home.${vehicle?.odometer_unit ?? 'km'}`)}` : t('expenseFlow.reading')} onPress={() => setShowOdo(!showOdo)} a11y={t('expenses.reading')} /> : null}
       </View>
-      {showPicker && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={(d) => setDate(d.toLocaleDateString('en-CA'))} locale={arabic ? 'ar' : 'en'} /> : null}
+      {showPicker && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={setDate} /> : null}
 
       {fuel ? (
         <>
           <View className="flex-row gap-2.5">
             <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, setLiters, 'liters')} returnKeyType="done" />
-            {showOdo || tooLow ? <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" autoFocus={showOdo && !odo} error={tooLow ? t('errors.lowerReading') : undefined} /> : null}
+            {showOdo || tooLow || tooHigh ? <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" autoFocus={showOdo && !odo} error={tooLow ? t('errors.lowerReading') : tooHigh ? t('errors.farReading', { value: vehicle?.current_odometer.toLocaleString('en-US') }) : undefined} /> : null}
           </View>
           <ToggleRow value={fullTank} onChange={setFullTank} label={t('expenses.fullTank')} className="gap-3 px-1">
             <View className="flex-1 gap-0.5">

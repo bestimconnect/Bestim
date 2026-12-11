@@ -55,6 +55,8 @@ export default function VerifyEmailScreen() {
           {email ? (
             <Button variant="secondary" title={wait > 0 ? `${t('auth.v2.verifyAgain')} · ${t('auth.v2.verifyIn', { time: mmss })}` : t('auth.v2.verifyAgain')} loading={sending} disabled={wait > 0} onPress={resend} />
           ) : null}
+          {/* BUG-014: the link confirmed on another device (a PC) can't sign this phone in (PKCE), so offer sign-in with the email filled. */}
+          <TextLink title={t('auth.v2.verifyDone')} onPress={() => router.replace({ pathname: '/login', params: email ? { email } : {} })} />
           <TextLink title={t('auth.v2.verifyChange')} onPress={() => router.back()} />
         </>
       }>

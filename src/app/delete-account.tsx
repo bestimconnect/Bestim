@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { showUpgrade, useLock } from '@/lib/entitlements';
 import { Download, TriangleAlert, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -49,6 +49,8 @@ export default function DeleteAccount() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <PageHeader title={t('feedback.deleteAccount.header')} />
+      {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-016). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="gap-3.5 px-6 pb-4 pt-3" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>
         <View className="items-center">
           <View className="h-[92px] w-[92px] items-center justify-center rounded-full bg-blush">
@@ -80,6 +82,7 @@ export default function DeleteAccount() {
           <Text variant="caption" className="text-ink" style={{ fontSize: 13.5 }}>{t('feedback.deleteAccount.keep')}</Text>
         </PressableScale>
       </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

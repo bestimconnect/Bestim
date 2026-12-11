@@ -54,7 +54,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const refresh = useRefresh(insets.top, c.muted);
-  const { started } = useFirstRun();
+  const { started, empty } = useFirstRun();
   usePlanTour(started);
   const odometerTarget = useTourTarget('odometer');
   const priorityTarget = useTourTarget('priority');
@@ -71,7 +71,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const live = parts.filter((p) => !p.snoozedUntil);
   const kms = live.map((p) => p.status.remainingKm).filter((k): k is number => k != null);
   const nextKm = kms.length ? Math.min(...kms) : null;
-  const oil = parts.find((p) => /oil/i.test(p.art ?? p.name_en));
+  const oil = parts.find((p) => p.jobTypeId === CHIP_JOBS.oil); // engine oil by its job id: gearbox or differential oil isn't the oil's life (BUG-041)
   const oilLife = oil ? (oil.status.state === 'overdue' ? 0 : 1 - lifeFraction(oil.status, oil.intervalKm).used) : null;
   const oilColor = !oil ? c.tick : oil.status.state === 'overdue' ? c.late : oil.status.state === 'soon' ? c.soon : c.ok;
   const next = [...live].sort((a, b) => (a.status.remainingKm ?? Infinity) - (b.status.remainingKm ?? Infinity))[0];
@@ -195,13 +195,14 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
             {urgent.length || (!partsLoading && parts.length) ? (
               <View className="flex-row items-center justify-between px-1 pt-2">
                 <Text variant="caption" className="text-muted">{t('home.alerts')}</Text>
-                <PressableScale accessibilityRole="button" onPress={() => openDetails(vehicle, 'home', { tab: 'reminders', fly: false })} className="-my-3.5 -me-3 min-h-12 justify-center px-3">
+                <PressableScale accessibilityRole="button" onPress={() => router.navigate({ pathname: '/timeline', params: { seg: 'up' } })} className="-my-3.5 -me-3 min-h-12 justify-center px-3">
                   <Text variant="caption">{t('home.viewAll')}</Text>
                 </PressableScale>
               </View>
             ) : null}
             <Rise key={vehicle.id}>
-              {partsLoading ? (
+              {/* Visits still loading with nothing tracked: wait, so a car with records never flashes "no records" (BUG-008). */}
+              {partsLoading || (!parts.length && !started && !empty) ? (
                 <Card className="min-h-[72px] flex-row items-center gap-3 p-3.5">
                   <View className="flex-1 flex-row items-center gap-3" accessibilityLabel={t('home.loading')}>
                     <View className="h-[50px] w-[50px] rounded-full bg-paper" />
@@ -215,7 +216,8 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                 <View className="gap-2">
                   {urgent.map((p) => <AlertRow key={p.id} part={p} vehicle={vehicle} name={partName(i18n.language, p)} />)}
                 </View>
-              ) : parts.length ? (
+              ) : parts.length || started ? (
+                // BUG-008: records but nothing tracked (a custom or untracked job) is "all clear", not "no records yet".
                 <AllClear next={next} vehicle={vehicle} name={next ? partName(i18n.language, next) : ''} />
               ) : (
                 // Flow 7 (Q168): nothing logged yet. The mic starts voice; each chip opens the form on that job (fuel: the expense sheet).
@@ -230,7 +232,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                       <Chip
                         key={k}
                         label={t(`home.noRecords.${k}`)}
-                        onPress={() => (k === 'fuel' ? router.push({ pathname: '/capture', params: { mode: 'expense', vehicleId: vehicle.id } }) : openManual({ vehicleId: vehicle.id, jobId: CHIP_JOBS[k] }))}
+                        onPress={() => (k === 'fuel' ? router.push({ pathname: '/capture', params: { cat: 'fuel', vehicleId: vehicle.id } }) : openManual({ vehicleId: vehicle.id, jobId: CHIP_JOBS[k] }))}
                       />
                     ))}
                   </View>

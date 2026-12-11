@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
-import { BackHandler, I18nManager, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { BackHandler, I18nManager, KeyboardAvoidingView, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedReaction, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +22,7 @@ import { errorText } from '@/lib/errors';
 import { easeOut, SWAP } from '@/lib/motion';
 import { useCarCatalog } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { pickOption } from '@/lib/sheet';
+import { pickOption, useAskBeforeLeaving } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { vehicleArt } from '@/lib/vehicleArt';
@@ -169,6 +169,7 @@ export default function AddVehicleInfoScreen() {
       return created.current;
     },
     onSuccess: async (vehicleId) => {
+      pass();
       useSettings.getState().setCurrentVehicle(vehicleId);
       queryClient.invalidateQueries({ queryKey: ['logs'] });
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
@@ -195,6 +196,8 @@ export default function AddVehicleInfoScreen() {
   const canBack = step === 2 || router.canGoBack();
   const done = (km: number | null) => vinOk(draft.vin) && !save.isPending && save.mutate(km); // Later checks the VIN too (PT-B2)
   const hasReading = entered || reading > 0;
+  // BUG-029: leaving with a car half chosen asks first (same sheet as edit car); a saved car passes.
+  const pass = useAskBeforeLeaving(!!(draft.make || draft.model || draft.year) && !save.isSuccess);
 
   // PT-B3: Android back on step 2 goes to step 1, not out of adding the car.
   useFocusEffect(
@@ -210,6 +213,8 @@ export default function AddVehicleInfoScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
+      {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-016). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="px-6 pb-6 pt-3.5" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View className="h-[50px] flex-row items-center justify-between">
           {canBack ? (
@@ -217,10 +222,10 @@ export default function AddVehicleInfoScreen() {
               <Back size={22} color={c.ink} />
             </PressableScale>
           ) : <View />}
-          <Text variant="caption" className="text-muted">{t('onboarding.addVehicle.step', { n: step })}</Text>
+          <Text variant="caption" className="text-muted">{extra ? t('onboarding.addVehicle.step', { n: step }) : t('onboarding.addVehicle.stepOf', { n: step + 1, total: 3 })}</Text>
         </View>
         <View className="mt-3 h-1 overflow-hidden rounded-full bg-tick">
-          <View className="h-full rounded-full bg-ink" style={{ width: step === 1 ? '50%' : '100%' }} />
+          <View className="h-full rounded-full bg-ink" style={{ width: step === 2 ? '100%' : extra ? '50%' : '66.7%' }} />
         </View>
         <Animated.View key={step} entering={SWAP}>
           {step === 1 ? (
@@ -298,7 +303,7 @@ export default function AddVehicleInfoScreen() {
                       inputAccessoryViewButtonLabel={t('common.done')}
                       maxLength={7}
                       className="h-[68px] p-0"
-                      style={{ fontFamily: 'Poppins_300Light', fontSize: 54, textAlign: 'center', color: c.ink, width: 250, fontVariant: ['tabular-nums'] }}
+                      style={{ fontFamily: 'Poppins_300Light', fontSize: 54, textAlign: 'center', color: c.ink, width: 250, fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center' }} // no Android font padding: it cut the digits' tops (BUG-017)
                       allowFontScaling={false}
                     />
                   )}
@@ -324,7 +329,7 @@ export default function AddVehicleInfoScreen() {
                     <ColorPicker value={draft.color} onChange={(col) => draft.set({ color: col })} />
                   </Card>
                   <Field label={t('vehicles.vin.label')} value={draft.vin} onChangeText={(v) => draft.set({ vin: cleanVin(v) })} autoCapitalize="characters" autoCorrect={false} placeholder={t('vehicles.vin.hint')} error={vinOk(draft.vin) ? undefined : t('vehicles.vin.error')} />
-                  <Field label={t('onboarding.addVehicle.info.nickname')} value={draft.nickname} onChangeText={(v) => draft.set({ nickname: v })} />
+                  <Field label={t('onboarding.addVehicle.info.nickname')} value={draft.nickname} onChangeText={(v) => draft.set({ nickname: v })} maxLength={30} />
                 </View>
               ) : null}
               {save.error && (save.error as { code?: string }).code !== '54000' ? <View className="mt-3"><Note tone="warning" text={errorText(save.error)} /></View> : null}
@@ -337,12 +342,13 @@ export default function AddVehicleInfoScreen() {
         <FooterBar inset={false}>
           <Button title={t('onboarding.addVehicle.odo.done')} disabled={!vinOk(draft.vin)} loading={save.isPending} onPress={() => done(hasReading ? reading : null)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
           {hasReading ? (
-            <PressableScale accessibilityRole="button" disabled={!vinOk(draft.vin)} onPress={() => done(null)} className="min-h-[48px] items-center justify-center">
+            <PressableScale accessibilityRole="button" disabled={!vinOk(draft.vin)} accessibilityState={{ disabled: !vinOk(draft.vin) }} onPress={() => done(null)} className="min-h-[48px] items-center justify-center" style={{ opacity: vinOk(draft.vin) ? 1 : 0.4 }}>
               <Text className="!text-[13.5px] text-ink">{t('onboarding.addVehicle.odo.skip')}</Text>
             </PressableScale>
           ) : null}
         </FooterBar>
       ) : null}
+      </KeyboardAvoidingView>
       {scanning ? (
         // No reading on file yet, so the scanner offers what it sees and the owner checks it here before saving.
         <OdometerScanner
@@ -353,7 +359,7 @@ export default function AddVehicleInfoScreen() {
             setEntered(true);
             rollTo(v);
           }}
-          onType={() => setScanning(false)}
+          onType={() => { setScanning(false); setTyping(''); }} // UX-11: "type it instead" opens the field with the keyboard, as on update reading
           onClose={() => setScanning(false)}
         />
       ) : null}

@@ -17,7 +17,8 @@ import { TabHeader } from '@/components/TabHeader';
 import { openDetails, registerCar } from '@/lib/carFlight';
 import { carHealth, STATE_COLOR } from '@/lib/health';
 import { blockLimit, useEntitlements } from '@/lib/entitlements';
-import { useCarParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
+import { LockedCarRows } from '@/components/CarLockGate';
+import { useCarParts, useLockedVehicles, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
 import { useColors } from '@/lib/theme';
 import { hasReading } from '@/lib/reading';
 
@@ -60,9 +61,10 @@ export default function VehiclesScreen() {
   const { t } = useTranslation();
   const { data: vehicles, isError, refetch, isRefetching } = useVehicles();
   const ent = useEntitlements().data;
+  const lockedCount = useLockedVehicles().data?.length ?? 0;
   const onShowSaved = useShowSavedAction();
   if (isError && !vehicles) return <ErrorState onRetry={refetch} retrying={isRefetching} onShowSaved={onShowSaved} />;
-  const add = () => !blockLimit(ent, 'max_cars', vehicles?.length ?? 0) && router.push({ pathname: '/add-vehicle', params: { mode: 'extra' } });
+  const add = () => !blockLimit(ent, 'max_cars', (vehicles?.length ?? 0) + lockedCount) && router.push({ pathname: '/add-vehicle', params: { mode: 'extra' } });
   return (
     <SafeAreaView className="flex-1 bg-paper">
       <Backdrop />
@@ -84,6 +86,7 @@ export default function VehiclesScreen() {
                     <CarCard vehicle={v} />
                   </Rise>
                 ))}
+                <LockedCarRows />
               </View>
             </View>
             <Button title={t('vehicles.add')} variant="secondary" icon={<Plus size={20} color={c.ink} />} onPress={add} />

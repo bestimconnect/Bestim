@@ -144,9 +144,9 @@ export function Receipt({ title, subtitle, refNo, meta = [], lines, onAdd, addLa
         </View>
       </Animated.View>
       {stamp ? (
-        <Animated.View pointerEvents="none" className="absolute self-center items-center rounded-xl px-5 py-2" style={[{ top: '38%', borderWidth: 3, borderColor: GOOD, backgroundColor: 'rgba(255,255,255,0.7)' }, stampStyle]} accessibilityLabel={t('receipt.stamp')}>
+        <Animated.View pointerEvents="none" className="absolute self-center items-center rounded-xl px-5 py-2" style={[{ bottom: 18, borderWidth: 3, borderColor: GOOD, backgroundColor: 'rgba(255,255,255,0.7)' }, stampStyle]} accessibilityLabel={t('receipt.stamp')}>
+          {/* BUG-037: lands on the barcode at the foot of the receipt, not over the date and job; no English "SAVED" under it */}
           <Text variant="title-m" className="font-bold" style={{ color: GOOD }}>{t('receipt.stamp')}</Text>
-          <Text variant="tag" style={{ color: GOOD, letterSpacing: 2 }}>SAVED</Text>
         </Animated.View>
       ) : null}
     </View>

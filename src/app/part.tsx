@@ -58,14 +58,14 @@ export default function PartScreen() {
   const life = status ? (status.state === 'overdue' ? 0 : 1 - lifeFraction(status, km).used) : null; // same math as the part rows: 1 - max(km used, months used), 0..1
   const perDay = pace(readings);
   const weeks = status ? weeksLeft(status, perDay) : null;
-  const used = status.remainingKm != null && km != null ? Math.min(km, Math.max(0, km - status.remainingKm)) : null;
+  const used = status.remainingKm != null && km != null ? Math.max(0, km - status.remainingKm) : null; // not capped at the interval: overdue reads 20,100 of 20,000 (BUG-023)
   const word = { ok: t('tl.good'), soon: t('tl.dueSoon'), late: t('tl.overdueWord') }[tone];
   const wordTone = { ok: 'bg-okTint text-ok', soon: 'bg-soonTint text-soon', late: 'bg-lateTint text-late' }[tone];
 
   const snooze = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setBusy(true);
-    await snoozePart(part.id);
+    await snoozePart(part.id, true, !!snoozedUntil);
     setBusy(false);
   };
   const done = () => {
@@ -140,7 +140,7 @@ export default function PartScreen() {
       </ScrollView>
       <FooterBar inset={false}>
         <Button icon={<Plus size={20} color={c.onbtn} />} title={t('tl.logChange')} onPress={done} />
-        {canSnooze ? <Button variant="ghost" icon={<AlarmClock size={20} color={c.teal} />} title={t('reminders.snooze')} loading={busy} onPress={snooze} /> : null}
+        {canSnooze || snoozedUntil ? <Button variant="ghost" icon={<AlarmClock size={20} color={c.teal} />} title={t(snoozedUntil ? 'tl.unsnooze' : 'reminders.snooze')} loading={busy} onPress={snooze} /> : null}
       </FooterBar>
     </SafeAreaView>
   );

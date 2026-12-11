@@ -17,15 +17,17 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 
 import { SplashOverlay } from '@/components/SplashOverlay';
-import { Toast } from '@/components/Toast';
+import { Toast, toastError } from '@/components/Toast';
+import { CarLockGate } from '@/components/CarLockGate';
 import { UpdateGate } from '@/components/UpdateGate';
 import { Button, Text } from '@/components/ui';
-import { applyLanguage } from '@/lib/i18n';
+import i18n, { applyLanguage } from '@/lib/i18n';
 import { initMonitoring, reportError, wrapRoot } from '@/lib/monitoring';
 import { openedFromNotification, openTarget, syncNotifications } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
 import { DAY, dehydrateOptions, persister, queryClient } from '@/lib/queryClient';
 import { sessionFromUrl, useSession } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/lib/queries';
 import { palette } from '@/lib/palette';
 import { themeVars, useScheme } from '@/lib/theme';
@@ -64,6 +66,12 @@ export default wrapRoot(function RootLayout() {
 });
 
 const SIGNED_OUT_SCREENS = new Set(['/login', '/register', '/forgot-password', '/verify-email', '/reset-password']);
+// BUG-058: screens a set-up account never needs (reset-password stays: a recovery link signs in, then opens it). Restore and
+// delete-for-good are only for a soft-deleted account.
+const SETUP_SCREENS = new Set(['/login', '/register', '/forgot-password', '/verify-email', '/intro', '/language', '/profile-setup']);
+const DELETED_SCREENS = new Set(['/restore-account', '/purge-account']);
+// Open to a signed-out person besides the sign-in screens: the intro, the language choice, and the legal pages (/page/...).
+const OPEN_SCREENS = new Set(['/intro', '/language']);
 
 function App() {
   const scheme = useScheme();
@@ -103,7 +111,8 @@ function App() {
     handledUrl.current = url;
     sessionFromUrl(url)
       .then((type) => type === 'recovery' && router.replace('/reset-password'))
-      .catch(() => router.replace({ pathname: '/login', params: { notice: 'linkExpired' } }));
+      // Signed in already (an old reset link): say so where they are, don't strand them on Sign in (BUG-058).
+      .catch(async () => ((await supabase.auth.getSession()).data.session ? toastError(i18n.t('auth.login.linkExpired')) : router.replace({ pathname: '/login', params: { notice: 'linkExpired' } })));
   }, [ready, url]);
   // A share link opened while signed out waits here until there's a full account (Q44; an old guest session counts as signed out).
   const shareToken = url?.match(/receive\?token=([\w-]+)/)?.[1];
@@ -160,6 +169,22 @@ function App() {
     }
   }, [ready, language, userId, profile.data, session?.user.is_anonymous]);
 
+  // BUG-058: a link (or Back) can open any route. A set-up account on a sign-in, intro or set-up screen goes Home; restore and
+  // delete-for-good open only for a soft-deleted account, which can't leave them. Runs on every navigation, unlike the gate above.
+  const deleted = !!profile.data?.deleted_at;
+  const setUp = !!profile.data && !deleted && !!profile.data.full_name.trim() && !!profile.data.onboarding_completed;
+  useEffect(() => {
+    if (!ready || !fullAccount || !profile.data) return;
+    if (deleted ? !DELETED_SCREENS.has(pathname) : DELETED_SCREENS.has(pathname)) router.replace(deleted ? '/restore-account' : '/');
+    else if (setUp && SETUP_SCREENS.has(pathname)) router.replace('/');
+  }, [ready, fullAccount, profile.data, deleted, setUp, pathname]);
+  // BUG-081 (signed-out twin of BUG-058): a link opened while signed out can land on any app screen; send it to the intro.
+  // A share link's token is already kept above for after sign-in.
+  useEffect(() => {
+    if (!ready || userId) return;
+    if (!SIGNED_OUT_SCREENS.has(pathname) && !OPEN_SCREENS.has(pathname) && !pathname.startsWith('/page/')) router.replace('/intro');
+  }, [ready, userId, pathname]);
+
   if (!ready) return null;
   // Bottom sheets: the say-it / type-it chooser (13), the confirm sheet (Q55), switch vehicle (Q56) and the upgrade sheet (Q121).
   const sheetOptions: ComponentProps<typeof Stack.Screen>['options'] = {
@@ -175,14 +200,18 @@ function App() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         {/* Over the tabs, like a transparent modal: the page below (Home, My Cars) stays attached. The page runs its own open/close animation (components/CarFlight). */}
+        {/* A quick second tap on a row must not stack a second copy (two edit sheets: the lower one saved the old amount back, BUG-061). */}
+        <Stack.Screen name="visit/[id]" dangerouslySingular />
+        <Stack.Screen name="expense/[id]" dangerouslySingular />
         <Stack.Screen name="vehicle/[id]" options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false }} />
         {/* Opened from the car page (a transparent modal) a plain push shows as an inset card. These pages go full screen; */}
         {['part', 'edit-vehicle', 'car-360'].map((n) => <Stack.Screen key={n} name={n} options={{ presentation: 'fullScreenModal' }} />)}
         {/* v2 logging sheets (flow 4): card-colour sheets over the page below */}
         <Stack.Screen name="capture/voice" options={{ ...sheetOptions, sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
-        <Stack.Screen name="capture/review-all" options={{ ...sheetOptions, sheetAllowedDetents: [0.8, 0.95], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
+        {/* One detent: Android lays a form sheet out at its tallest detent, so at 0.8 the pinned buttons sat below the screen edge (BUG-056). */}
+        <Stack.Screen name="capture/review-all" options={{ ...sheetOptions, sheetAllowedDetents: [0.95], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="part-logs" options={{ ...sheetOptions, sheetAllowedDetents: [0.6, 0.95] }} />
-        <Stack.Screen name="capture/index" options={{ ...sheetOptions, sheetAllowedDetents: [0.92], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
+        <Stack.Screen name="capture/index" dangerouslySingular options={{ ...sheetOptions, sheetAllowedDetents: [0.92], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="update-odometer" options={{ ...sheetOptions, sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="sheet" options={sheetOptions} />
         <Stack.Screen name="switch-vehicle" options={sheetOptions} />
@@ -192,7 +221,7 @@ function App() {
         <Stack.Screen name="notify-permission" options={{ presentation: 'modal' }} />
       </Stack>
       <Toast />
-      {splashDone ? <UpdateGate /> : <SplashOverlay onDone={endSplash} />}
+      {splashDone ? <><CarLockGate /><UpdateGate /></> : <SplashOverlay onDone={endSplash} />}
     </View>
     </GestureHandlerRootView>
   );

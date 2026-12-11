@@ -2,7 +2,6 @@ import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
@@ -26,7 +25,6 @@ export function Tour() {
   const { vehicle, empty } = useFirstRun();
   const seen = useSettings((s) => s.tourSeen);
   const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const [step, setStep] = useState(-1); // -1: not running
   const [pos, setPos] = useState<{ step: number; rect: Rect } | null>(null);
   const [gone, setGone] = useState<TourKey[]>([]); // stops whose target is not on screen: left out of the counter
@@ -94,14 +92,14 @@ export function Tour() {
             {key ? <Text variant="caption" className="text-teal">{t('tour.step', { n: stops.indexOf(key) + 1, total: stops.length })}</Text> : null}
             <Text variant="heading">{t(`tour.${name}Title`)}</Text>
             <Text variant="body" className="text-muted">{t(`tour.${name}Body`)}</Text>
+            {/* BUG-021: Skip and Next live on the card, next to what they explain, not pinned over the header (was UX #60). */}
+            <View className="flex-row gap-3">
+              <Button title={t(last ? 'tour.later' : 'tour.skip')} variant="secondary" className="flex-1" onPress={finish} />
+              <Button title={t(step === 0 ? 'tour.start' : last ? 'tour.try' : 'tour.next')} className="flex-1" onPress={next} />
+            </View>
           </Card>
         </Animated.View>
       )}
-      {/* UX #60: Skip and Next sit in the same place on every step (top of the screen, clear of every lit target). */}
-      <View className="absolute inset-x-5 flex-row gap-3" style={{ top: insets.top + 8 }}>
-        <Button title={t(last ? 'tour.later' : 'tour.skip')} variant="secondary" className="flex-1" onPress={finish} />
-        <Button title={t(step === 0 ? 'tour.start' : last ? 'tour.try' : 'tour.next')} className="flex-1" onPress={next} />
-      </View>
     </View>
   );
 }

@@ -136,6 +136,8 @@ export default function RegisterScreen() {
           />
         </Text>
       </CheckRow>
+      {/* BUG-032: the buttons below wait for the tick: say so, or Google looks broken. */}
+      {agreed ? null : <Text variant="caption" className="text-muted">{t('auth.register.agreeFirst')}</Text>}
       {/* Q104: the email form and its button first, then "أو", then Google last. */}
       <Button title={t('auth.v2.create')} loading={loading} disabled={!agreed} onPress={handleSubmit(onSubmit)} className="mt-2" />
 

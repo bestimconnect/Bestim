@@ -15,11 +15,12 @@ import { ErrorState, useShowSavedAction } from '@/components/ErrorState';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { Num } from '@/components/money/Num';
 import { Segment } from '@/components/money/Segment';
-import { Backdrop, Card, Group, Item, Section, Text } from '@/components/ui';
+import { Backdrop, Button, Card, Group, Item, Section, Text } from '@/components/ui';
 import { TabHeader } from '@/components/TabHeader';
 import { changePct, fmt, hasOlder, inPeriod, keyOf, periodTotal, series, shift, stats, sumCats, type Mode } from '@/lib/expensePeriods';
-import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories } from '@/lib/queries';
+import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories, useVehicles, vehicleName } from '@/lib/queries';
 import { useColors } from '@/lib/theme';
+import { bilingual, useJobTypes } from '@/lib/services';
 
 // Screen 23 — Expenses (167:67034) + empty 40 (167:67235); decisions Q26, Q27, Q30, Q31.
 const rows = [
@@ -38,10 +39,15 @@ export default function Expenses() {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const tree = useRecordCategories().data ?? [];
+  // A visit's expense keeps its first job's Arabic name as its text (write_visit_expense): show that job in the app's language (BUG-018).
+  const jobByAr = new Map((useJobTypes().data ?? []).map((j) => [j.name_ar, j]));
+  const text = (d: string | null) => { const j = d ? jobByAr.get(d) : undefined; return j ? bilingual(j, i18n.language === 'ar') : d; };
   const query = useExpenses();
   const onShowSaved = useShowSavedAction();
   const car = useCurrentVehicle().vehicle;
   const all = useAllCars();
+  const cars = useVehicles().data ?? [];
+  const carOf = (id: string) => { const v = cars.find((x) => x.id === id); return all && v ? vehicleName(v) : null; }; // UX-05: "all cars" rows name their car
   const readings = useOdometerReadings(useCurrentVehicle().vehicle?.id).data ?? [];
   const expenses = (query.data ?? []).filter((e) => all || !car || e.vehicle_id === car.id); // the whole page is the car chosen in the header pill, or every car
   const [view, setView] = useState<{ mode: Mode; key: string }>(() => ({ mode: 'month', key: keyOf('month') }));
@@ -106,6 +112,8 @@ export default function Expenses() {
                   <Text variant="caption" className="shrink text-muted" numberOfLines={1}>{t('expenses.perKm')}</Text>
                 </View>
                 {perKm == null ? <Num value="—" size={28} /> : <Num value={perKm.toFixed(1)} unit={t('expenses.currency')} size={28} />}
+                {/* The car's whole history, whatever month or year is shown: say so (BUG-038). */}
+                {perKm == null ? null : <Text variant="tag" className="text-muted" numberOfLines={2}>{t('expenses.perKmAll')}</Text>}
               </Card>
             </View>
             {car && !all ? <FuelCard vehicleId={car.id} /> : null}
@@ -123,7 +131,7 @@ export default function Expenses() {
                         </View>
                         <View className="min-w-0 flex-1">
                           <Text variant="label" numberOfLines={1}>{t(`expenses.row.${name}`)}</Text>
-                          <Text variant="caption" className="text-muted" style={{ fontVariant: ['tabular-nums'] }}>{`${Math.round((sum / splitTotal) * 100)}%`}</Text>
+                          <Text variant="caption" className="text-muted" style={{ fontVariant: ['tabular-nums'] }}>{sum / splitTotal < 0.005 ? '<1%' : `${Math.round((sum / splitTotal) * 100)}%`}</Text>
                         </View>
                         <Text variant="label" className="shrink-0" numberOfLines={1} style={{ fontVariant: ['tabular-nums'], writingDirection: 'ltr' }}>{fmt(sum)} {t('expenses.currency')}</Text>
                       </Card>
@@ -141,7 +149,7 @@ export default function Expenses() {
                             <Item
                               icon={Receipt}
                               title={sub ? (i18n.language === 'ar' ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`)}
-                              subtitle={[`${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), e.description && e.description.length > 24 ? `${e.description.slice(0, 24)}…` : e.description].filter(Boolean).join(' · ')}
+                              subtitle={[carOf(e.vehicle_id), `${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), (text(e.description) ?? '').length > 24 ? `${text(e.description)!.slice(0, 24)}…` : text(e.description)].filter(Boolean).join(' · ')}
                               // A visit's cost (an old log's too: /log/[id] forwards to its visit) is changed or deleted through that visit.
                               onPress={() => router.push(e.visit_id ? { pathname: '/visit/[id]', params: { id: e.visit_id } } : e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/expense/[id]', params: { id: e.id } })}
                             />
@@ -153,6 +161,8 @@ export default function Expenses() {
                 </View>
               </>
             )}
+            {/* Adding stays one tap away once there are expenses, not only on the empty page (BUG-043). */}
+            <Button title={t('expenses.add')} variant="secondary" onPress={add} />
           </>
         )}
       </ScrollView>

@@ -2,7 +2,7 @@ import { useRefresh } from '@/components/Refresh';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { type Mutation, useMutationState, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams, usePathname } from 'expo-router';
+import { router, useLocalSearchParams, useRoute } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Clock, Gauge, Wrench, ListFilter, SearchX, TriangleAlert, WifiOff, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { I18nManager, Pressable, ScrollView, View } from 'react-native';
@@ -46,7 +46,7 @@ export default function TimelineScreen() {
   const refresh = useRefresh();
   const c = useColors();
   const qc = useQueryClient();
-  const p = useLocalSearchParams<{ vehicleId?: string; filter?: string; item?: string }>(); // filter: a category, subcategory or service id
+  const p = useLocalSearchParams<{ vehicleId?: string; filter?: string; item?: string; seg?: 'up' }>(); // filter: a category, subcategory or service id; seg=up: Home's "View all" (BUG-042)
   const { vehicle: current } = useCurrentVehicle();
   const vehicleId = p.vehicleId ?? current?.id;
   const logs = useVisits(vehicleId);
@@ -60,7 +60,8 @@ export default function TimelineScreen() {
   const systemOf = Object.fromEntries((useJobTypes().data ?? []).map((j) => [j.id, j.system_id]));
   const tree = useRecordCategories().data ?? [];
   const onShowSaved = useShowSavedAction();
-  const tab = usePathname() === '/timeline';
+  // This screen's own route, not the top one: a sheet opened over the tab changed the path and swapped ☰ for a back arrow (BUG-031).
+  const tab = useRoute().name === 'timeline';
   const space = useTabBarSpace();
   const [seg, setSeg] = useState<'up' | 'done'>(p.filter ? 'done' : 'up');
   const [kind, setKind] = useState<Kind>('all');
@@ -80,6 +81,11 @@ export default function TimelineScreen() {
       router.setParams({ item: undefined });
     }
   }, [p.item, parts, jobMap]);
+  useEffect(() => {
+    if (p.seg !== 'up') return;
+    setSeg('up');
+    router.setParams({ seg: undefined });
+  }, [p.seg]);
   /* eslint-enable react-hooks/set-state-in-effect */
   // Q45: records and visits written offline wait in the mutation queue until they sync. One that failed when it was finally sent
   // stays here with Try again / Discard instead of vanishing (BUG-010).
@@ -136,7 +142,7 @@ export default function TimelineScreen() {
   ];
   const when = (x: Part) => {
     const s = x.status;
-    if (s.state !== 'ok' && x.snoozedUntil) return t('tl.snoozed');
+    if (x.snoozedUntil) return t('tl.snoozed'); // BUG-022: a snoozed part says so, whatever its state
     if (s.state === 'overdue')
       return s.remainingDays != null && s.remainingDays < 0 ? t('tl.late', { count: -s.remainingDays }) : t('tl.overBy', { n: n(Math.abs(s.remainingKm ?? 0)), u: unit });
     const w = weeksLeft(s, prefOf(x).predict ? perDay : null);
@@ -193,7 +199,7 @@ export default function TimelineScreen() {
                 <Text variant="caption" className="text-center text-muted">{t('home.clear.body')}</Text>
               </Card>
             ) : null}
-            {parts.length === 0 && logs.isSuccess ? <EmptyState icon={SearchX} title={t('tl.nothingUp')} body={t('tl.nothingUpBody')} action={t('history.emptyCta')} onAction={() => openCapture()} /> : null}
+            {parts.length === 0 && logs.isSuccess ? <EmptyState icon={SearchX} title={t('tl.nothingUp')} body={t('tl.nothingUpBody')} action={logs.data.length ? undefined : t('history.emptyCta')} onAction={() => openCapture({ vehicleId })} /> : null}
             {due.map(([label, list]) =>
               list.length ? (
                 <View key={label} className="gap-2">
@@ -213,7 +219,7 @@ export default function TimelineScreen() {
             )}
           </>
         ) : empty ? (
-          <EmptyState icon={SearchX} title={t('history.emptyTitle')} body={t('history.emptyBody')} action={t('history.emptyCta')} onAction={() => openCapture()} />
+          <EmptyState icon={SearchX} title={t('history.emptyTitle')} body={t('history.emptyBody')} action={t('history.emptyCta')} onAction={() => openCapture({ vehicleId })} />
         ) : (
           <>
             <View className="flex-row items-center gap-2">
@@ -239,8 +245,11 @@ export default function TimelineScreen() {
                 {queued.map((m, i) => {
                   const v = m.state.variables!;
                   const failed = m.state.status === 'error';
-                  const title = 'title' in v ? v.title : t('tl.visit');
-                  const sub = `${('odometer' in v && v.odometer ? v.odometer : 0).toLocaleString('en-US')} · ${'serviceDate' in v ? v.serviceDate : v.visit_date}`;
+                  // Same words as a saved row (job names, date, reading, amount) so the user knows what is waiting (BUG-039).
+                  const title = 'title' in v ? v.title : label.title({ jobs: v.jobs.map((j, k) => ({ job_type_id: j.job_type_id ?? null, custom_name: j.custom_name ?? null, sort: k })) }) || t('tl.visit');
+                  const cost = 'cost' in v ? v.cost : v.jobs.reduce((a, j) => a + j.items.reduce((b, it) => b + (Number(it.total) || 0), 0), 0);
+                  const date = 'serviceDate' in v ? v.serviceDate : v.visit_date;
+                  const sub = [format(parseISO(date), 'd MMM', { locale }), v.odometer ? `${n(v.odometer)} ${unit}` : null, cost ? `${n(cost)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ');
                   return (
                     <Row
                       key={i}
@@ -303,7 +312,7 @@ export default function TimelineScreen() {
       </ScrollView>
       {tab ? null : (
         <FooterBar inset={false}>
-          <Button title={t(empty ? 'history.emptyCta' : 'history.add')} onPress={() => openCapture()} />
+          <Button title={t(empty ? 'history.emptyCta' : 'history.add')} onPress={() => openCapture({ vehicleId })} />
         </FooterBar>
       )}
       {vehicleId ? <ItemSheet part={item} vehicleId={vehicleId} unit={unit} perDay={perDay} onClose={() => setItem(null)} /> : null}

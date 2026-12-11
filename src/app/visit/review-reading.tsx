@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/PageHeader';
 import { LoadingState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { DeadEnd, ErrorState } from '@/components/ErrorState';
 import { Num } from '@/components/timeline/Num';
 import { Button, Card, FooterBar, Text } from '@/components/ui';
 import { useVehicle, useVisit } from '@/lib/queries';
@@ -42,7 +42,8 @@ export default function ReviewReadingScreen() {
     },
     onError: (e) => toastError(errorText(e)),
   });
-  if ((!log && !logQuery.isPending) || (log && !vehicle && !vehiclesPending))
+  if (!log && !logQuery.isPending) return <DeadEnd />; // a link to a missing visit (BUG-057)
+  if (log && !vehicle && !vehiclesPending)
     return <ErrorState onRetry={() => { logQuery.refetch(); refetchVehicles(); }} retrying={logQuery.isRefetching} />;
   if (!log || !vehicle)
     return (

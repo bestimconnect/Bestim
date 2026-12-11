@@ -1,15 +1,16 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CalendarDays, Camera, Check, Fuel, Mic, Pencil, Plus, Repeat, Search } from 'lucide-react-native';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { IosDatePicker, openDatePicker } from '@/components/DatePick';
 import { PageHeader } from '@/components/PageHeader';
 import { PartArt } from '@/components/PartArt';
 import { Receipt } from '@/components/receipt/Receipt';
@@ -32,8 +33,9 @@ import { refreshRecords } from '@/lib/removeRecord';
 import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit';
 import { bilingual, useSpecialists, useVisits } from '@/lib/services';
+import { readingCheck } from '@/lib/odometerFacts';
 import { pickOption, sheet, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
-import { buildJobs, fromVoiceCard, jobTotal, type DraftJob } from '@/lib/visitDraft';
+import { buildJobs, fromVoiceCard, jobTotal, toDetailed, type DraftJob } from '@/lib/visitDraft';
 import { useVoiceBatch } from '@/stores/voiceBatch';
 import { useColors } from '@/lib/theme';
 
@@ -77,6 +79,7 @@ export default function AddRecordScreen() {
   const save = useMutation<string, Error, SaveVisitInput>({ mutationKey: SAVE_VISIT_KEY });
 
   const [step, setStep] = useState<Step>('what');
+  const [adding, setAdding] = useState(false); // "+ add a line" on the review: Back from step 1 returns to the review (BUG-010)
   const [sys, setSys] = useState<number | null>(null); // the system open on 'system' (null = whole-car jobs)
   const [q, setQ] = useState('');
   const [jobs, setJobs] = useState<DraftJob[]>([]);
@@ -224,13 +227,19 @@ export default function AddRecordScreen() {
   const setWho = (k: string) => setJobs((js) => js.map((j) => ({ ...j, specialist: k })));
   const choosePerson = () =>
     pickOption({ title: t('add.specialist'), options: specialists.map((s) => ({ id: s.key, label: bilingual(s, arabic), also: bilingual({ name_en: s.name_ar, name_ar: s.name_en }, arabic) })), allowCustom: false, onPick: ({ id }) => id && setWho(id) });
-  const chooseDate = () =>
+  // Q188 (BUG-012): the phone's calendar, any past day, like an expense; a build without the module keeps the 60-day list.
+  const [calendar, setCalendar] = useState(false);
+  const chooseDate = () => {
+    const how = openDatePicker(date, setDate);
+    if (how === 'inline') return setCalendar(!calendar);
+    if (how) return;
     pickOption({
       title: t('add.date'),
       options: Array.from({ length: 60 }, (_, i) => { const d = addDays(new Date(), -i); return { id: format(d, 'yyyy-MM-dd'), label: format(d, 'EEEE d MMMM', { locale }) }; }),
       allowCustom: false,
       onPick: ({ id }) => id && setDate(id),
     });
+  };
 
   // ── save ──
   // Field limits match the visits table check (v2_services_schema): workshop 200, phone 30, notes 2000 (BUG-013).
@@ -256,18 +265,31 @@ export default function AddRecordScreen() {
     // Offline the receipt photo is left out (Q45, like capture): the picker's cache file may be gone by the time the save is sent (BUG-010).
     const input: SaveVisitInput = { client_id: newLogId(), vehicle_id: vehicleId, visit_date: date, odometer: reading, workshop_name: workshop, workshop_phone: phone, notes, photoUri: online ? photoUri : null, jobs: buildJobs(jobs, arabic) };
     setBusy(true);
+    const queued = (photoLeft: boolean) => {
+      toast(photoLeft ? `${t('add.savedOffline')} ${t('toast.photoOffline')}` : t('add.savedOffline'));
+      pass();
+      router.back();
+    };
     try {
       if (!online) {
         save.mutate(input); // paused until the connection is back, kept across restarts
-        toast(photoUri ? `${t('add.savedOffline')} ${t('toast.photoOffline')}` : t('add.savedOffline'));
-        pass();
-        router.back();
+        queued(!!photoUri);
       } else {
         watchedSaves.add(input);
-        const id = await save.mutateAsync(input);
-        pass();
-        // The saved visit opens as its receipt and the "تم" stamp lands (no Undo toast: the visit page has delete).
-        router.replace({ pathname: '/visit/[id]', params: { id, stamp: '1' } });
+        // BUG-062: the connection dropping mid-save pauses the mutation until it's back; then it's a queued save like offline,
+        // not a spinner: say so and leave (Timeline shows it waiting; a later failure toasts there).
+        const id = await new Promise<string | null>((resolve, reject) => {
+          const off = onlineManager.subscribe((on) => { if (!on) { off(); resolve(null); } });
+          save.mutateAsync(input).then((x) => { off(); resolve(x); }, (e) => { off(); reject(e); });
+        });
+        if (id == null) {
+          watchedSaves.delete(input);
+          queued(false);
+        } else {
+          pass();
+          // The saved visit opens as its receipt and the "تم" stamp lands (no Undo toast: the visit page has delete).
+          router.replace({ pathname: '/visit/[id]', params: { id, stamp: '1' } });
+        }
       }
       afterRecordSaved(); // Q151 (BUG-027): the first saved record, online or queued, asks for reminders once
     } catch (e) {
@@ -297,8 +319,21 @@ export default function AddRecordScreen() {
     }
   };
 
-  // Q167 (#33): one way back, the top arrow, one step at a time; leaving from step 1 asks first when something was typed.
-  const back = () => (step === 'what' ? router.back() : setStep(step === 'amount' ? 'what' : ORDER[ORDER.indexOf(step) - 1]));
+  // Q167 (#33): one way back, one step at a time; leaving from step 1 asks first when something was typed. A visit or voice card being
+  // edited opens on the review, so Back there leaves; a line added from the review comes back to it (BUG-010).
+  const leaves = (step === 'what' && !adding) || (step === 'review' && (!!p.visitId || !!card));
+  const back = () => (leaves ? router.back() : setStep(step === 'what' ? 'review' : step === 'amount' ? 'what' : ORDER[ORDER.indexOf(step) - 1]));
+  // Android Back follows the same steps as the top arrow; when it leaves, the default pop runs (and asks first when needed).
+  useFocusEffect(
+    useCallback(() => {
+      if (leaves) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        back();
+        return true;
+      });
+      return () => sub.remove();
+    }, [leaves, step]), // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const nextStep = () => setStep(ORDER[ORDER.indexOf(step) + 1]);
 
   // ═════ the steps ═════
@@ -324,8 +359,8 @@ export default function AddRecordScreen() {
   const tile = (k: string, art: number, title: string, sub: string, onPress: () => void) => (
     <Card key={k} onPress={onPress} className="w-[31.5%] items-center gap-1 px-2 py-3">
       <Image accessible={false} source={art} contentFit="contain" style={{ width: 48, height: 48 }} />
-      <Text variant="caption" className="text-center font-medium" numberOfLines={2}>{title}</Text>
-      <Text variant="tag" className="text-center text-muted" numberOfLines={1}>{sub}</Text>
+      <Text variant="caption" className="text-center font-medium" numberOfLines={3}>{title}</Text>
+      <Text variant="tag" className="text-center text-muted" numberOfLines={2}>{sub}</Text>
     </Card>
   );
 
@@ -426,7 +461,11 @@ export default function AddRecordScreen() {
             ))}
           </Card>
         ) : jobs[0] && (laborOpen || jobs[0].labor) ? (
-          <Field label={t('flow.ofLabor')} {...numField(jobs[0].labor, (v) => patch(0, { labor: v }), 'money')} editable={!jobs[0].detailed} />
+          <>
+            <Field label={t('flow.ofLabor')} {...numField(jobs[0].labor, (v) => patch(0, { labor: v }), 'money')} editable={!jobs[0].detailed} />
+            {/* BUG-004: labour above the amount makes the total (Q146 quick form); say so here, not only in the review's line sheet. */}
+            {!jobs[0].detailed && num(jobs[0].labor) > num(jobs[0].cost) ? <Text variant="caption" className="px-1 text-muted">{t('add.laborAbove', { n: n(num(jobs[0].labor)) })}</Text> : null}
+          </>
         ) : (
           <Chip label={t('flow.ofLabor')} icon={Plus} onPress={() => setLaborOpen(true)} />
         )}
@@ -438,7 +477,15 @@ export default function AddRecordScreen() {
   } else if (step === 'when') {
     const days = [0, 1, 2].map((i) => ago(i));
     const picked3 = days.includes(date);
-    footer = <Button title={t('flow.next')} onPress={nextStep} />;
+    // The database's reading rules, said here rather than at Save (BUG-011) or only as a review tag afterwards (BUG-044).
+    const checkReading = () => {
+      const odd = !saved && car && km.trim() ? readingCheck(num(km), date, today(), car, visits) : null;
+      const value = { value: shown(km), unit };
+      if (odd === 'lower') return sheet(t('add.lowerReading'), t('add.lowerReadingBody', { value: car!.current_odometer.toLocaleString('en-US'), unit }), [{ text: t('add.fixReading'), style: 'cancel' }]);
+      if (odd === 'odd') return sheet(t('add.oddTitle'), t('add.oddBody', value), [{ text: t('add.oddGo'), onPress: nextStep }, { text: t('add.fixReading'), style: 'cancel' }]);
+      nextStep();
+    };
+    footer = <Button title={t('flow.next')} onPress={checkReading} />;
     body = (
       <>
         {ask(t('flow.when'))}
@@ -454,6 +501,7 @@ export default function AddRecordScreen() {
             <Text variant="tag" className="text-muted" numberOfLines={1}>{picked3 ? t('add.other') : format(parseISO(date), 'd MMM', { locale })}</Text>
           </Card>
         </View>
+        {calendar && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={(d) => { setDate(d); setCalendar(false); }} /> : null}
         <View className="gap-1 rounded-tile bg-panel px-5 py-4">
           <Text variant="caption" className="text-onpanel opacity-70">{t('flow.odometerThen')}</Text>
           <View className="flex-row items-center gap-2" style={{ direction: 'ltr' }}>
@@ -502,19 +550,20 @@ export default function AddRecordScreen() {
             <Chip icon={Camera} label={photoUri ? t('add.receiptDone') : t('add.receipt')} selected={!!photoUri} onPress={async () => { const u = await pickPhoto(); if (u) setPhotoUri(u); }} />
             {jobs.map((job, i) => {
               const suggested = (nameOfJob(job.jobTypeId ?? null)?.suggested_items ?? []).map((id) => partById.get(id)).filter(Boolean) as CatalogPart[];
+              const d = toDetailed(job); // the fields show the total split; touching one keeps it (BUG-004)
               return (
                 <Card key={job.key} className="gap-3 p-3.5">
                   <Text variant="label" numberOfLines={1}>{jobName(job)}</Text>
-                  <Field label={t('services.labor')} {...numField(job.detailed ? job.labor : '', (v) => patch(i, { detailed: true, labor: v, partsAmt: job.detailed ? job.partsAmt : job.cost }), 'money')} />
-                  <Field label={t('services.parts')} {...numField(job.partsAmt, (v) => patch(i, { detailed: true, partsAmt: v }), 'money')} />
-                  <Field label={t('services.consumables')} {...numField(job.consumables, (v) => patch(i, { detailed: true, consumables: v }), 'money')} />
+                  <Field label={t('services.labor')} {...numField(d.labor, (v) => patch(i, { ...d, labor: v }), 'money')} />
+                  <Field label={t('services.parts')} {...numField(d.partsAmt, (v) => patch(i, { ...d, partsAmt: v }), 'money')} />
+                  <Field label={t('services.consumables')} {...numField(d.consumables, (v) => patch(i, { ...d, consumables: v }), 'money')} />
                   {suggested.length ? (
                     <View className="gap-2">
                       <Text variant="caption" className="px-1 text-muted">{t('add.suggested')}</Text>
                       <View className="flex-row flex-wrap gap-2">
                         {suggested.map((s) => {
                           const on = job.chosen.some((x) => x.id === s.id);
-                          return <Chip key={s.id} label={bilingual(s, arabic)} selected={on} onPress={() => patch(i, { detailed: true, chosen: on ? job.chosen.filter((x) => x.id !== s.id) : [...job.chosen, { id: s.id, name_en: s.name_en, name_ar: s.name_ar }] })} />;
+                          return <Chip key={s.id} label={bilingual(s, arabic)} selected={on} onPress={() => patch(i, { ...d, chosen: on ? job.chosen.filter((x) => x.id !== s.id) : [...job.chosen, { id: s.id, name_en: s.name_en, name_ar: s.name_ar }] })} />;
                         })}
                       </View>
                     </View>
@@ -554,10 +603,12 @@ export default function AddRecordScreen() {
         meta={[
           { label: t('add.date'), value: format(parseISO(date), 'd MMMM yyyy', { locale }) },
           ...(km.trim() ? [{ label: t('add.odometer'), value: `${shown(km)} ${unit}`, ltr: true }] : []),
+          ...(notes.trim() ? [{ label: t('add.notes'), value: notes.trim() }] : []), // UX-10: the notes are checked here too
         ]}
-        lines={jobs.map((j, i) => ({ key: j.key, name: jobName(j), amount: jobTotal(j), ...art(j), onPress: () => setLine(i) }))}
-        onAdd={() => { setQ(''); setStep('what'); }}
-        total={total}
+        // UX-01: a skipped amount shows no price on the review, not "0 EGP".
+        lines={jobs.map((j, i) => ({ key: j.key, name: jobName(j), amount: jobTotal(j) || null, ...art(j), onPress: () => setLine(i) }))}
+        onAdd={() => { setQ(''); setAdding(true); setStep('what'); }}
+        total={total || null}
       />
     );
   }
