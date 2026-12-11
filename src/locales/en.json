@@ -480,7 +480,7 @@
       "partsHint": "Parts with records are lit. Tap any part to see or add records."
     },
     "color": {
-      "label": "Colour",
+      "label": "Colour", "clear": "Clear colour",
       "white": "White",
       "black": "Black",
       "silver": "Silver",

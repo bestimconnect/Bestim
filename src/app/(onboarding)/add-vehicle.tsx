@@ -329,7 +329,7 @@ export default function AddVehicleInfoScreen() {
                     <ColorPicker value={draft.color} onChange={(col) => draft.set({ color: col })} />
                   </Card>
                   <Field label={t('vehicles.vin.label')} value={draft.vin} onChangeText={(v) => draft.set({ vin: cleanVin(v) })} autoCapitalize="characters" autoCorrect={false} placeholder={t('vehicles.vin.hint')} error={vinOk(draft.vin) ? undefined : t('vehicles.vin.error')} />
-                  <Field label={t('onboarding.addVehicle.info.nickname')} value={draft.nickname} onChangeText={(v) => draft.set({ nickname: v })} />
+                  <Field label={t('onboarding.addVehicle.info.nickname')} value={draft.nickname} onChangeText={(v) => draft.set({ nickname: v })} maxLength={30} />
                 </View>
               ) : null}
               {save.error && (save.error as { code?: string }).code !== '54000' ? <View className="mt-3"><Note tone="warning" text={errorText(save.error)} /></View> : null}

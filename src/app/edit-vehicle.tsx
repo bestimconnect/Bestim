@@ -104,7 +104,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
         <View className="pt-6"><Section title={t('plate.details')} /></View>
         <View className="gap-3">
           <Field label={t('vehicles.vin.label')} value={vin} onChangeText={(v) => setVin(cleanVin(v))} autoCapitalize="characters" autoCorrect={false} placeholder={t('vehicles.vin.hint')} error={vinOk(vin) ? undefined : t('vehicles.vin.error')} />
-          <Field label={t('onboarding.addVehicle.info.nickname')} value={nickname} onChangeText={setNickname} />
+          <Field label={t('onboarding.addVehicle.info.nickname')} value={nickname} onChangeText={setNickname} maxLength={30} />
           {error ? <Note tone="warning" text={error} /> : null}
         </View>
       </ScrollView>
