@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSettings } from '@/stores/settingsStore';
@@ -203,9 +203,14 @@ export function useCarPart(vehicle: Vehicle | null | undefined, p: { trackedId?:
 /** One visit with its jobs and line items, by id (any of the user's cars; RLS hides deleted ones). */
 export function useVisit(id: string | undefined) {
   const userId = useSession()?.user.id;
+  const qc = useQueryClient();
+  type Visit = Tables<'visits'> & { jobs: (Tables<'jobs'> & { line_items: Tables<'line_items'>[] })[] };
   return useQuery({
     queryKey: ['visits', userId, 'one', id],
     enabled: !!id,
+    // A car's visit list (useVisits, same select) already holds it: show that at once, also offline where this fetch waits (BUG-035).
+    placeholderData: () =>
+      qc.getQueriesData<Visit[]>({ queryKey: ['visits', userId] }).flatMap(([k, d]) => (k.length === 3 && Array.isArray(d) ? d : [])).find((x) => x.id === id),
     queryFn: async () => {
       const { data, error } = await supabase.from('visits').select('*, jobs(*, line_items(*))').eq('id', id!).single();
       if (error) throw error;

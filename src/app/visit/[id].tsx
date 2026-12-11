@@ -25,7 +25,7 @@ import { useCarParts, useVehicle, useVisit, vehicleName } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
 import { bilingual, useJobTypes, useSpecialists, visitTotals } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
-import { Wrench } from 'lucide-react-native';
+import { CloudOff, Wrench } from 'lucide-react-native';
 
 // Record details as a receipt (Phase 6B "Opening an old record" d2): workshop, date, odometer, one line per job, total, the
 // invoice photo inside the paper, notes as the footer; below it the trust label, amendments (the original is always kept),
@@ -92,7 +92,14 @@ export default function VisitScreen() {
       { text: t('services.deleteVisit'), style: 'destructive', onPress: remove },
     ]);
 
-  if (visit.isPending) return <LoadingState />;
+  // Not in any cached list and offline: the fetch waits, so say so under a header instead of an endless spinner (BUG-035).
+  if (visit.isPending)
+    return (
+      <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
+        <PageHeader title={t('services.visitTitle')} />
+        {visit.fetchStatus === 'paused' ? <EmptyState icon={CloudOff} tone="sky" title={t('errors.network')} /> : <LoadingState />}
+      </SafeAreaView>
+    );
   if (!v)
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
