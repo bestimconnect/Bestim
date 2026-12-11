@@ -11,6 +11,7 @@ const KEYS: Record<string, string> = {
   over_request_rate_limit: 'errors.tooMany',
   weak_password: 'errors.weakPassword',
   same_password: 'errors.samePassword',
+  user_banned: 'errors.suspended', // D-118: suspended from the dashboard
 };
 
 /** What to show when something fails: our own words in the user's language, never the server's raw English (Q81). Offline it always says so (Q45, C#22). */
