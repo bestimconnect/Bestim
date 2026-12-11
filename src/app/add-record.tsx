@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Image } from 'expo-image';
@@ -257,18 +257,31 @@ export default function AddRecordScreen() {
     // Offline the receipt photo is left out (Q45, like capture): the picker's cache file may be gone by the time the save is sent (BUG-010).
     const input: SaveVisitInput = { client_id: newLogId(), vehicle_id: vehicleId, visit_date: date, odometer: reading, workshop_name: workshop, workshop_phone: phone, notes, photoUri: online ? photoUri : null, jobs: buildJobs(jobs, arabic) };
     setBusy(true);
+    const queued = (photoLeft: boolean) => {
+      toast(photoLeft ? `${t('add.savedOffline')} ${t('toast.photoOffline')}` : t('add.savedOffline'));
+      pass();
+      router.back();
+    };
     try {
       if (!online) {
         save.mutate(input); // paused until the connection is back, kept across restarts
-        toast(photoUri ? `${t('add.savedOffline')} ${t('toast.photoOffline')}` : t('add.savedOffline'));
-        pass();
-        router.back();
+        queued(!!photoUri);
       } else {
         watchedSaves.add(input);
-        const id = await save.mutateAsync(input);
-        pass();
-        // The saved visit opens as its receipt and the "تم" stamp lands (no Undo toast: the visit page has delete).
-        router.replace({ pathname: '/visit/[id]', params: { id, stamp: '1' } });
+        // BUG-062: the connection dropping mid-save pauses the mutation until it's back; then it's a queued save like offline,
+        // not a spinner: say so and leave (Timeline shows it waiting; a later failure toasts there).
+        const id = await new Promise<string | null>((resolve, reject) => {
+          const off = onlineManager.subscribe((on) => { if (!on) { off(); resolve(null); } });
+          save.mutateAsync(input).then((x) => { off(); resolve(x); }, (e) => { off(); reject(e); });
+        });
+        if (id == null) {
+          watchedSaves.delete(input);
+          queued(false);
+        } else {
+          pass();
+          // The saved visit opens as its receipt and the "تم" stamp lands (no Undo toast: the visit page has delete).
+          router.replace({ pathname: '/visit/[id]', params: { id, stamp: '1' } });
+        }
       }
       afterRecordSaved(); // Q151 (BUG-027): the first saved record, online or queued, asks for reminders once
     } catch (e) {
