@@ -499,7 +499,8 @@
     "search": "Search",
     "custom": "Not listed: use “{{text}}”",
     "empty": "No matches",
-    "type": "Not on our list yet. Type the name and tap it below."
+    "type": "Not on our list yet. Type the name and tap it below.",
+    "offline": "No connection, so the list can't show. Open it again once you're online, or type the name and tap it below."
   },
   "tl": {
     "snoozed": "Snoozed",
