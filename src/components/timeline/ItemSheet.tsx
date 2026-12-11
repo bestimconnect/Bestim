@@ -58,7 +58,7 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
             {/* Overdue: "Overdue" and by how much (km, or days when only the date passed), like the part page (BUG-046). */}
             <Text variant="caption" className={late ? 'text-late' : 'text-muted'}>{t(late ? 'tl.overdue' : 'tl.left')}</Text>
             <View className="mt-1.5 flex-row items-end justify-between">
-              {byKm ? <Num value={n(Math.abs(s.remainingKm!))} unit={unit} size={44} /> : <Num value={s.remainingDays != null ? n(Math.abs(s.remainingDays)) : '—'} unit={t('tl.days')} size={44} />}
+              {byKm ? <Num value={n(Math.abs(s.remainingKm!))} unit={unit} size={44} fit={false} /> : <Num value={s.remainingDays != null ? n(Math.abs(s.remainingDays)) : '—'} unit={t('tl.days')} size={44} fit={false} />}
               {weeks != null && weeks > 0 ? <Text variant="caption" className="pb-1.5 text-muted">{t('tl.about', { count: weeks })}</Text> : null}
             </View>
             {p.snoozedUntil ? <Text variant="caption" className="mt-1 text-muted">{t('tl.snoozedUntil', { date: fmt(p.snoozedUntil) })}</Text> : null}
