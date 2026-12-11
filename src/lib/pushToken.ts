@@ -20,6 +20,9 @@ export async function registerPushToken() {
 /** Call BEFORE signing out (needs the session): the next user of this phone must not receive this account's messages. */
 export async function forgetPushToken() {
   try {
-    if (mine) await supabase.rpc('remove_push_token', { p_token: mine });
+    // SUS-P19: after an app restart `mine` is empty until a sync registers it; ask the OS for this phone's token instead of skipping.
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
+    const token = mine ?? (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+    if (token) await supabase.rpc('remove_push_token', { p_token: token });
   } catch {}
 }
