@@ -30,7 +30,7 @@ Notifications.addNotificationReceivedListener(() => {
 });
 
 /** Admin messages (Q147) are saved in the database, so they reach the bell even when the phone alert was off or missed. Newest 20, language picked here. */
-async function fetchAnnouncements() {
+export async function fetchAnnouncements() {
   try {
     const joined = (await supabase.auth.getSession()).data.session?.user.created_at ?? '';
     const { data } = await supabase.from('announcements').select('id, title_ar, title_en, body_ar, body_en, action, action_value, created_at').order('created_at', { ascending: false }).limit(20);
