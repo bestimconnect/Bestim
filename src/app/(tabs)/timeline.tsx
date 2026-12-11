@@ -193,7 +193,7 @@ export default function TimelineScreen() {
                 <Text variant="caption" className="text-center text-muted">{t('home.clear.body')}</Text>
               </Card>
             ) : null}
-            {parts.length === 0 && logs.isSuccess ? <EmptyState icon={SearchX} title={t('tl.nothingUp')} body={t('tl.nothingUpBody')} action={logs.data.length ? undefined : t('history.emptyCta')} onAction={() => openCapture()} /> : null}
+            {parts.length === 0 && logs.isSuccess ? <EmptyState icon={SearchX} title={t('tl.nothingUp')} body={t('tl.nothingUpBody')} action={logs.data.length ? undefined : t('history.emptyCta')} onAction={() => openCapture({ vehicleId })} /> : null}
             {due.map(([label, list]) =>
               list.length ? (
                 <View key={label} className="gap-2">
@@ -213,7 +213,7 @@ export default function TimelineScreen() {
             )}
           </>
         ) : empty ? (
-          <EmptyState icon={SearchX} title={t('history.emptyTitle')} body={t('history.emptyBody')} action={t('history.emptyCta')} onAction={() => openCapture()} />
+          <EmptyState icon={SearchX} title={t('history.emptyTitle')} body={t('history.emptyBody')} action={t('history.emptyCta')} onAction={() => openCapture({ vehicleId })} />
         ) : (
           <>
             <View className="flex-row items-center gap-2">
@@ -303,7 +303,7 @@ export default function TimelineScreen() {
       </ScrollView>
       {tab ? null : (
         <FooterBar inset={false}>
-          <Button title={t(empty ? 'history.emptyCta' : 'history.add')} onPress={() => openCapture()} />
+          <Button title={t(empty ? 'history.emptyCta' : 'history.add')} onPress={() => openCapture({ vehicleId })} />
         </FooterBar>
       )}
       {vehicleId ? <ItemSheet part={item} vehicleId={vehicleId} unit={unit} perDay={perDay} onClose={() => setItem(null)} /> : null}
