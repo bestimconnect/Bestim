@@ -77,15 +77,24 @@ async function wipeLocalUserData() {
 // Waiting saves are kept through a sign-out or an expired session (NEW-06): they belong to the last account,
 // so they are dropped only when a different account signs in. That owner is remembered across restarts.
 let cacheOwner: string | null | undefined;
-supabase.auth.onAuthStateChange((_e, s) => {
+supabase.auth.onAuthStateChange((e, s) => {
   const id = s?.user.id ?? null;
-  if (cacheOwner !== undefined && cacheOwner !== id) {
+  // BUG-067: started offline with an expired token, auth reports "no session" first and the user once back online. That is not
+  // a sign-out: it must not wipe the inbox, the cache and queued voice notes, so it leaves the owner unknown.
+  if (e === 'INITIAL_SESSION' && !id) return;
+  const first = cacheOwner === undefined;
+  if (!first && cacheOwner !== id) {
     queryClient.getQueryCache().clear();
     wipeLocalUserData(); // the same goes for what the app keeps outside the cache
   }
   cacheOwner = id;
   if (id) AsyncStorage.getItem('queueOwner').then((owner) => {
     if (owner && owner !== id) queryClient.getMutationCache().clear();
+    // First event is another account (the last one's session expired for good, no sign-out ran): drop the last one's data too.
+    if (owner && owner !== id && first) {
+      queryClient.getQueryCache().clear();
+      wipeLocalUserData();
+    }
     if (owner !== id) AsyncStorage.setItem('queueOwner', id);
   }).catch(() => {});
 });
