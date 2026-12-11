@@ -131,7 +131,7 @@ export default function Expenses() {
                         </View>
                         <View className="min-w-0 flex-1">
                           <Text variant="label" numberOfLines={1}>{t(`expenses.row.${name}`)}</Text>
-                          <Text variant="caption" className="text-muted" style={{ fontVariant: ['tabular-nums'] }}>{`${Math.round((sum / splitTotal) * 100)}%`}</Text>
+                          <Text variant="caption" className="text-muted" style={{ fontVariant: ['tabular-nums'] }}>{sum / splitTotal < 0.005 ? '<1%' : `${Math.round((sum / splitTotal) * 100)}%`}</Text>
                         </View>
                         <Text variant="label" className="shrink-0" numberOfLines={1} style={{ fontVariant: ['tabular-nums'], writingDirection: 'ltr' }}>{fmt(sum)} {t('expenses.currency')}</Text>
                       </Card>

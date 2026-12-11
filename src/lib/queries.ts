@@ -266,6 +266,7 @@ export function useExpenses() {
         .from('expenses')
         .select(`*, vehicles(id, make, model, nickname, ${CATALOG_JOIN})`)
         .order('expense_date', { ascending: false })
+        .order('created_at', { ascending: false }) // same day: the newest first (UX-09)
         .limit(1000);
       if (error) throw error;
       return data;
