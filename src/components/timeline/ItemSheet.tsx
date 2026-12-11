@@ -41,6 +41,8 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
   const s = p.status;
   const life = s.state === 'overdue' ? 0 : 1 - lifeFraction(s, km).used;
   const weeks = weeksLeft(s, pref.predict ? perDay : null);
+  const late = s.state === 'overdue';
+  const byKm = s.remainingKm != null && (!late || s.remainingKm < 0 || s.remainingDays == null);
   const fmt = (iso: string) => format(parseISO(iso), 'd MMM', { locale: i18n.language === 'ar' ? ar : enUS });
   return (
     <BottomSheet open={!!part} onClose={close}>
@@ -53,9 +55,10 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
             <Text variant="heading" className="flex-1 font-normal" numberOfLines={1}>{name}</Text>
           </View>
           <View className="rounded-[24px] bg-paper px-4 py-4">
-            <Text variant="caption" className="text-muted">{t('tl.left')}</Text>
+            {/* Overdue: "Overdue" and by how much (km, or days when only the date passed), like the part page (BUG-046). */}
+            <Text variant="caption" className={late ? 'text-late' : 'text-muted'}>{t(late ? 'tl.overdue' : 'tl.left')}</Text>
             <View className="mt-1.5 flex-row items-end justify-between">
-              {s.remainingKm != null ? <Num value={n(Math.max(0, s.remainingKm))} unit={unit} size={44} /> : <Num value={s.remainingDays != null ? n(Math.max(0, s.remainingDays)) : '—'} unit={t('tl.days')} size={44} />}
+              {byKm ? <Num value={n(Math.abs(s.remainingKm!))} unit={unit} size={44} /> : <Num value={s.remainingDays != null ? n(Math.abs(s.remainingDays)) : '—'} unit={t('tl.days')} size={44} />}
               {weeks != null && weeks > 0 ? <Text variant="caption" className="pb-1.5 text-muted">{t('tl.about', { count: weeks })}</Text> : null}
             </View>
             <View className="mt-3"><Ticks n={12} on={Math.round(life * 12)} tone={toneOf(s)} height={26} /></View>
