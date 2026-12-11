@@ -33,7 +33,7 @@ import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit';
 import { bilingual, useSpecialists, useVisits } from '@/lib/services';
 import { pickOption, sheet, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
-import { buildJobs, fromVoiceCard, jobTotal, type DraftJob } from '@/lib/visitDraft';
+import { buildJobs, fromVoiceCard, jobTotal, toDetailed, type DraftJob } from '@/lib/visitDraft';
 import { useVoiceBatch } from '@/stores/voiceBatch';
 import { useColors } from '@/lib/theme';
 
@@ -426,7 +426,11 @@ export default function AddRecordScreen() {
             ))}
           </Card>
         ) : jobs[0] && (laborOpen || jobs[0].labor) ? (
-          <Field label={t('flow.ofLabor')} {...numField(jobs[0].labor, (v) => patch(0, { labor: v }), 'money')} editable={!jobs[0].detailed} />
+          <>
+            <Field label={t('flow.ofLabor')} {...numField(jobs[0].labor, (v) => patch(0, { labor: v }), 'money')} editable={!jobs[0].detailed} />
+            {/* BUG-004: labour above the amount makes the total (Q146 quick form); say so here, not only in the review's line sheet. */}
+            {!jobs[0].detailed && num(jobs[0].labor) > num(jobs[0].cost) ? <Text variant="caption" className="px-1 text-muted">{t('add.laborAbove', { n: n(num(jobs[0].labor)) })}</Text> : null}
+          </>
         ) : (
           <Chip label={t('flow.ofLabor')} icon={Plus} onPress={() => setLaborOpen(true)} />
         )}
@@ -502,19 +506,20 @@ export default function AddRecordScreen() {
             <Chip icon={Camera} label={photoUri ? t('add.receiptDone') : t('add.receipt')} selected={!!photoUri} onPress={async () => { const u = await pickPhoto(); if (u) setPhotoUri(u); }} />
             {jobs.map((job, i) => {
               const suggested = (nameOfJob(job.jobTypeId ?? null)?.suggested_items ?? []).map((id) => partById.get(id)).filter(Boolean) as CatalogPart[];
+              const d = toDetailed(job); // the fields show the total split; touching one keeps it (BUG-004)
               return (
                 <Card key={job.key} className="gap-3 p-3.5">
                   <Text variant="label" numberOfLines={1}>{jobName(job)}</Text>
-                  <Field label={t('services.labor')} {...numField(job.detailed ? job.labor : '', (v) => patch(i, { detailed: true, labor: v, partsAmt: job.detailed ? job.partsAmt : job.cost }), 'money')} />
-                  <Field label={t('services.parts')} {...numField(job.partsAmt, (v) => patch(i, { detailed: true, partsAmt: v }), 'money')} />
-                  <Field label={t('services.consumables')} {...numField(job.consumables, (v) => patch(i, { detailed: true, consumables: v }), 'money')} />
+                  <Field label={t('services.labor')} {...numField(d.labor, (v) => patch(i, { ...d, labor: v }), 'money')} />
+                  <Field label={t('services.parts')} {...numField(d.partsAmt, (v) => patch(i, { ...d, partsAmt: v }), 'money')} />
+                  <Field label={t('services.consumables')} {...numField(d.consumables, (v) => patch(i, { ...d, consumables: v }), 'money')} />
                   {suggested.length ? (
                     <View className="gap-2">
                       <Text variant="caption" className="px-1 text-muted">{t('add.suggested')}</Text>
                       <View className="flex-row flex-wrap gap-2">
                         {suggested.map((s) => {
                           const on = job.chosen.some((x) => x.id === s.id);
-                          return <Chip key={s.id} label={bilingual(s, arabic)} selected={on} onPress={() => patch(i, { detailed: true, chosen: on ? job.chosen.filter((x) => x.id !== s.id) : [...job.chosen, { id: s.id, name_en: s.name_en, name_ar: s.name_ar }] })} />;
+                          return <Chip key={s.id} label={bilingual(s, arabic)} selected={on} onPress={() => patch(i, { ...d, chosen: on ? job.chosen.filter((x) => x.id !== s.id) : [...job.chosen, { id: s.id, name_en: s.name_en, name_ar: s.name_ar }] })} />;
                         })}
                       </View>
                     </View>
