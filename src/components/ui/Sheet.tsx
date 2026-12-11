@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +23,8 @@ export function BottomSheet({ open, onClose, children }: { open: boolean; onClos
   const { t } = useTranslation();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
+      {/* Android is edge-to-edge too, so the window no longer shrinks for the keyboard: lift the sheet on both (BUG-016). */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
         <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} className={SCRIM} onPress={onClose} />
         <View className="gap-3.5 rounded-t-sheet bg-white px-5 pt-3" style={{ paddingBottom: Math.max(bottom, 12) + 24 }}>
           <Grabber />

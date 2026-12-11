@@ -20,6 +20,7 @@ export default function Pick() {
   const [query, setQuery] = useState('');
   const found = useMemo(() => options.filter((o) => (!o.searchOnly || query.trim()) && matches(query, o.label, o.hint ?? '', o.also ?? '')), [options, query]);
   const typed = query.trim();
+  const numeric = options.length > 0 && options.every((o) => /^\d+$/.test(o.label)); // the year list: a number pad, not letters (BUG-016)
   // Offer the typed text only when it is not already a row (typing "Corolla" should not also offer "use Corolla").
   const isNew = !found.some((o) => fold(o.label) === fold(typed) || fold(o.hint ?? '') === fold(typed));
 
@@ -43,7 +44,7 @@ export default function Pick() {
       {Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
       <PageHeader title={title} />
       <View className="flex-1 gap-4 px-6 pt-2">
-        <Field label={t('pick.search')} value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" autoFocus accessibilityLabel={`${t('pick.search')}: ${title}`} />
+        <Field label={t('pick.search')} value={query} onChangeText={setQuery} autoCorrect={false} keyboardType={numeric ? 'number-pad' : 'default'} returnKeyType="search" autoFocus accessibilityLabel={`${t('pick.search')}: ${title}`} />
         <FlatList
           data={found}
           keyExtractor={(o) => o.id}

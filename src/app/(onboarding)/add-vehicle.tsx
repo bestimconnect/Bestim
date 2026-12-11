@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
-import { BackHandler, I18nManager, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { BackHandler, I18nManager, KeyboardAvoidingView, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedReaction, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -210,6 +210,8 @@ export default function AddVehicleInfoScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
+      {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-016). */}
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
       <ScrollView className="flex-1" contentContainerClassName="px-6 pb-6 pt-3.5" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View className="h-[50px] flex-row items-center justify-between">
           {canBack ? (
@@ -343,6 +345,7 @@ export default function AddVehicleInfoScreen() {
           ) : null}
         </FooterBar>
       ) : null}
+      </KeyboardAvoidingView>
       {scanning ? (
         // No reading on file yet, so the scanner offers what it sees and the owner checks it here before saving.
         <OdometerScanner
