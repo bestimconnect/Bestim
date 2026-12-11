@@ -239,8 +239,11 @@ export default function TimelineScreen() {
                 {queued.map((m, i) => {
                   const v = m.state.variables!;
                   const failed = m.state.status === 'error';
-                  const title = 'title' in v ? v.title : t('tl.visit');
-                  const sub = `${('odometer' in v && v.odometer ? v.odometer : 0).toLocaleString('en-US')} · ${'serviceDate' in v ? v.serviceDate : v.visit_date}`;
+                  // Same words as a saved row (job names, date, reading, amount) so the user knows what is waiting (BUG-039).
+                  const title = 'title' in v ? v.title : label.title({ jobs: v.jobs.map((j, k) => ({ job_type_id: j.job_type_id ?? null, custom_name: j.custom_name ?? null, sort: k })) }) || t('tl.visit');
+                  const cost = 'cost' in v ? v.cost : v.jobs.reduce((a, j) => a + j.items.reduce((b, it) => b + (Number(it.total) || 0), 0), 0);
+                  const date = 'serviceDate' in v ? v.serviceDate : v.visit_date;
+                  const sub = [format(parseISO(date), 'd MMM', { locale }), v.odometer ? `${n(v.odometer)} ${unit}` : null, cost ? `${n(cost)} ${t('vehicles.currency')}` : null].filter(Boolean).join(' · ');
                   return (
                     <Row
                       key={i}
