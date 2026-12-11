@@ -359,7 +359,7 @@ export default function AddVehicleInfoScreen() {
             setEntered(true);
             rollTo(v);
           }}
-          onType={() => setScanning(false)}
+          onType={() => { setScanning(false); setTyping(''); }} // UX-11: "type it instead" opens the field with the keyboard, as on update reading
           onClose={() => setScanning(false)}
         />
       ) : null}
