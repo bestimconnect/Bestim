@@ -61,6 +61,7 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
               {byKm ? <Num value={n(Math.abs(s.remainingKm!))} unit={unit} size={44} /> : <Num value={s.remainingDays != null ? n(Math.abs(s.remainingDays)) : '—'} unit={t('tl.days')} size={44} />}
               {weeks != null && weeks > 0 ? <Text variant="caption" className="pb-1.5 text-muted">{t('tl.about', { count: weeks })}</Text> : null}
             </View>
+            {p.snoozedUntil ? <Text variant="caption" className="mt-1 text-muted">{t('tl.snoozedUntil', { date: fmt(p.snoozedUntil) })}</Text> : null}
             <View className="mt-3"><Ticks n={12} on={Math.round(life * 12)} tone={toneOf(s)} height={26} /></View>
           </View>
           <View className="flex-row justify-between px-0.5">
@@ -73,7 +74,7 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
           </View>
           <Button title={t('tl.markDone')} onPress={() => { close(); openManual({ vehicleId, trackedId: p.id }); }} />
           <View className="flex-row gap-2.5">
-            <Button className="flex-1" variant="soft" size="sm" title={t('tl.snooze')} loading={busy} onPress={async () => { setBusy(true); if (await snoozePart(p.id, false)) close(); setBusy(false); }} />
+            <Button className="flex-1" variant="soft" size="sm" title={t(p.snoozedUntil ? 'tl.unsnooze' : 'tl.snooze')} loading={busy} onPress={async () => { setBusy(true); if (await snoozePart(p.id, false, !!p.snoozedUntil)) close(); setBusy(false); }} />
             <Button className="flex-[1.3]" variant="soft" size="sm" title={t('tl.edit')} onPress={() => setEditing(true)} />
           </View>
         </>

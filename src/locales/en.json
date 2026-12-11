@@ -531,6 +531,7 @@
     "last": "Last done",
     "markDone": "Done, log it",
     "snooze": "Snooze",
+    "unsnooze": "Cancel snooze",
     "edit": "Edit schedule",
     "editTitle": "Edit {{name}} schedule",
     "byKm": "Every {{u}}",
@@ -837,6 +838,7 @@
     "snooze": "Snooze a week",
     "snoozeFailed": "Couldn't snooze. Try again.",
     "snoozed": "Snoozed for a week",
+    "unsnoozed": "Snooze cancelled",
     "onSchedule": "All on schedule"
   },
   "expenses": {

@@ -142,7 +142,7 @@ export default function TimelineScreen() {
   ];
   const when = (x: Part) => {
     const s = x.status;
-    if (s.state !== 'ok' && x.snoozedUntil) return t('tl.snoozed');
+    if (x.snoozedUntil) return t('tl.snoozed'); // BUG-022: a snoozed part says so, whatever its state
     if (s.state === 'overdue')
       return s.remainingDays != null && s.remainingDays < 0 ? t('tl.late', { count: -s.remainingDays }) : t('tl.overBy', { n: n(Math.abs(s.remainingKm ?? 0)), u: unit });
     const w = weeksLeft(s, prefOf(x).predict ? perDay : null);

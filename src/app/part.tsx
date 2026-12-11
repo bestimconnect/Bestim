@@ -65,7 +65,7 @@ export default function PartScreen() {
   const snooze = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setBusy(true);
-    await snoozePart(part.id);
+    await snoozePart(part.id, true, !!snoozedUntil);
     setBusy(false);
   };
   const done = () => {
@@ -140,7 +140,7 @@ export default function PartScreen() {
       </ScrollView>
       <FooterBar inset={false}>
         <Button icon={<Plus size={20} color={c.onbtn} />} title={t('tl.logChange')} onPress={done} />
-        {canSnooze ? <Button variant="ghost" icon={<AlarmClock size={20} color={c.teal} />} title={t('reminders.snooze')} loading={busy} onPress={snooze} /> : null}
+        {canSnooze || snoozedUntil ? <Button variant="ghost" icon={<AlarmClock size={20} color={c.teal} />} title={t(snoozedUntil ? 'tl.unsnooze' : 'reminders.snooze')} loading={busy} onPress={snooze} /> : null}
       </FooterBar>
     </SafeAreaView>
   );
