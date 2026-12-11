@@ -841,7 +841,7 @@
   },
   "expenses": {
     "allCars": "All cars",
-    "allCarsSub": "Every car together",
+    "allCarsSub": "Every car together, in Money only",
     "title": "Expenses",
     "where": "Where does the money go?",
     "currency": "EGP",

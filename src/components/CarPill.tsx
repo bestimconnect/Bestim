@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { PressableScale, Text } from '@/components/ui';
-import { useAllCars, useCurrentVehicle, vehicleName } from '@/lib/queries';
+import { useAllCars, useCurrentVehicle, useVehicles, vehicleName } from '@/lib/queries';
 import { pickVehicle } from '@/lib/sheet';
 import { shadows, useColors } from '@/lib/theme';
 import { useSettings } from '@/stores/settingsStore';
@@ -19,6 +19,8 @@ export function CarPill({ tone = 'paper', allCars = false }: { tone?: 'panel' | 
   const setCurrent = useSettings((s) => s.setCurrentVehicle);
   const set = useSettings((s) => s.set);
   const showAll = useAllCars() && allCars; // only Expenses can show every car
+  const cars = useVehicles().data?.length ?? 0;
+  const offerAll = allCars && cars > 1; // with one car "All cars" changes nothing: not offered (BUG-015)
   if (!vehicle) return null;
   const panel = tone === 'panel';
   return (
@@ -27,7 +29,7 @@ export function CarPill({ tone = 'paper', allCars = false }: { tone?: 'panel' | 
       accessibilityLabel={t('vehicles.switch')}
       accessibilityHint={showAll ? t('expenses.allCars') : vehicleName(vehicle)}
       onPress={() =>
-        pickVehicle(vehicle.id, (id) => { set({ expensesAll: false }); setCurrent(id); }, allCars ? { active: showAll, onPick: () => set({ expensesAll: true }) } : undefined)
+        pickVehicle(vehicle.id, (id) => { set({ expensesAll: false }); setCurrent(id); }, offerAll ? { active: showAll, onPick: () => set({ expensesAll: true }) } : undefined)
       }
       className={`h-[50px] shrink flex-row items-center gap-2 rounded-full ps-2.5 pe-3.5 ${panel ? 'bg-[#FFFFFF24]' : 'border border-[#1018140D] bg-white'}`}
       style={panel ? undefined : { boxShadow: shadows.lift }}>
