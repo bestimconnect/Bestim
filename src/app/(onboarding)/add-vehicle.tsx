@@ -222,10 +222,10 @@ export default function AddVehicleInfoScreen() {
               <Back size={22} color={c.ink} />
             </PressableScale>
           ) : <View />}
-          <Text variant="caption" className="text-muted">{t('onboarding.addVehicle.step', { n: step })}</Text>
+          <Text variant="caption" className="text-muted">{extra ? t('onboarding.addVehicle.step', { n: step }) : t('onboarding.addVehicle.stepOf', { n: step + 1, total: 3 })}</Text>
         </View>
         <View className="mt-3 h-1 overflow-hidden rounded-full bg-tick">
-          <View className="h-full rounded-full bg-ink" style={{ width: step === 1 ? '50%' : '100%' }} />
+          <View className="h-full rounded-full bg-ink" style={{ width: step === 2 ? '100%' : extra ? '50%' : '66.7%' }} />
         </View>
         <Animated.View key={step} entering={SWAP}>
           {step === 1 ? (
