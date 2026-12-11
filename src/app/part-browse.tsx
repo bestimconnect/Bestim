@@ -10,7 +10,7 @@ import { LoadingState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Text } from '@/components/ui';
 import { useCatalog } from '@/lib/catalog';
-import { bilingual, usePartSearch, useSystems } from '@/lib/services';
+import { bilingual, rowsOrThrow, usePartSearch, useSystems } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
@@ -32,7 +32,7 @@ export default function PartBrowseScreen() {
     queryKey: ['v2-system-items', system],
     enabled: system != null,
     staleTime: Infinity,
-    queryFn: async () => (await supabase.from('catalog_items').select('id,name_en,name_ar,subsystem,subsystem_ar').eq('system_id', system!).eq('item_type', 'part').order('subsystem').order('name_en')).data ?? [],
+    queryFn: async () => rowsOrThrow(await supabase.from('catalog_items').select('id,name_en,name_ar,subsystem,subsystem_ar').eq('system_id', system!).eq('item_type', 'part').order('subsystem').order('name_en')),
   });
   const groups = new Map<string, { label: string; rows: NonNullable<typeof items.data> }>();
   for (const it of items.data ?? []) {
