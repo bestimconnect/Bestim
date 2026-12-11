@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -22,18 +24,35 @@ const SCRIM = 'absolute inset-0 bg-[#00000059]';
 export function BottomSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
   const { bottom } = useSafeAreaInsets();
   const { t } = useTranslation();
+  // BUG-047: the handle drags. Pull the sheet down past 80 dp (or flick it) to close; a shorter pull springs back.
+  const y = useSharedValue(0);
+  useEffect(() => { if (open) y.set(0); }, [open, y]);
+  const drag = Gesture.Pan()
+    .onUpdate((e) => { y.set(Math.max(0, e.translationY)); })
+    .onEnd((e) => {
+      if (e.translationY > 80 || e.velocityY > 800) runOnJS(onClose)();
+      else y.set(withSpring(0, { damping: 18, stiffness: 220 }));
+    });
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      {/* Android is edge-to-edge too, so the window no longer shrinks for the keyboard: lift the sheet on both (BUG-016). */}
-      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
-        <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} className={SCRIM} onPress={onClose} />
-        <View className="gap-3.5 rounded-t-sheet bg-white px-5 pt-3" style={{ paddingBottom: Math.max(bottom, 12) + 24 }}>
-          <Grabber />
-          {children}
-        </View>
-      </KeyboardAvoidingView>
-      {/* The root toast sits under this native modal, so a failed save in a sheet showed no word (BUG-078): show it here too. */}
-      <Toast />
+      {/* A native modal is outside the app's gesture root on Android: it needs its own for the handle drag. */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        {/* Android is edge-to-edge too, so the window no longer shrinks for the keyboard: lift the sheet on both (BUG-016). */}
+        <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
+          <Pressable accessibilityRole="button" accessibilityLabel={t('capture.quick.close')} className={SCRIM} onPress={onClose} />
+          <Animated.View className="gap-3.5 rounded-t-sheet bg-white px-5 pt-3" style={[{ paddingBottom: Math.max(bottom, 12) + 24 }, slide]}>
+            <GestureDetector gesture={drag}>
+              <View className="-mx-5 -mb-2 -mt-3 pb-2 pt-3">
+                <Grabber />
+              </View>
+            </GestureDetector>
+            {children}
+          </Animated.View>
+        </KeyboardAvoidingView>
+        {/* The root toast sits under this native modal, so a failed save in a sheet showed no word (BUG-078): show it here too. */}
+        <Toast />
+      </GestureHandlerRootView>
     </Modal>
   );
 }
