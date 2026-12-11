@@ -55,7 +55,7 @@ export default function PartBrowseScreen() {
         {system == null ? (
           systems.map((s) => (
             <Card key={s.id} onPress={() => setSystem(s.id)} className="min-h-[52px] flex-row items-center justify-between gap-2 px-4 py-3.5">
-              <Text variant="label" className="flex-1" numberOfLines={1}>{bilingual(s, arabic)}</Text>
+              <Text variant="label" className="flex-1" numberOfLines={2}>{bilingual(s, arabic)}</Text>
               {count.get(s.id) ? <Text variant="caption" className="text-muted" style={{ fontVariant: ['tabular-nums'] }}>{count.get(s.id)}</Text> : null}
               <Chevron size={18} color={c.muted} />
             </Card>

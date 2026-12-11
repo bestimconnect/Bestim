@@ -352,8 +352,8 @@ export default function AddRecordScreen() {
   const tile = (k: string, art: number, title: string, sub: string, onPress: () => void) => (
     <Card key={k} onPress={onPress} className="w-[31.5%] items-center gap-1 px-2 py-3">
       <Image accessible={false} source={art} contentFit="contain" style={{ width: 48, height: 48 }} />
-      <Text variant="caption" className="text-center font-medium" numberOfLines={2}>{title}</Text>
-      <Text variant="tag" className="text-center text-muted" numberOfLines={1}>{sub}</Text>
+      <Text variant="caption" className="text-center font-medium" numberOfLines={3}>{title}</Text>
+      <Text variant="tag" className="text-center text-muted" numberOfLines={2}>{sub}</Text>
     </Card>
   );
 

@@ -85,7 +85,9 @@ export default function NotificationsScreen() {
                   {art(item)}
                   <View className="min-w-0 flex-1">
                     <Text variant="label" numberOfLines={2}>{item.title}</Text>
-                    <Text variant="caption" numberOfLines={2} className="text-muted">{`${item.body} · ${format(parseISO(item.at), 'd MMM p', { locale })}`}</Text>
+                    <Text variant="caption" numberOfLines={2} className="text-muted">{item.body}</Text>
+                    {/* The date on its own line: after a long body it was cut (BUG-069), and inside Arabic text its parts were reordered ("Dec 3:58 PM 5"). */}
+                    <Text variant="tag" numberOfLines={1} className="text-muted">{format(parseISO(item.at), 'd MMM p', { locale })}</Text>
                   </View>
                   {item.read ? null : <Text variant="caption" className="text-ok">{t('inbox.new')}</Text>}
                   {item.read ? null : <View pointerEvents="none" style={{ position: 'absolute', inset: 0, borderRadius: 24, boxShadow: `0 0 0 1.5px ${c.ok}` }} />}
