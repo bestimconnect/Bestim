@@ -136,6 +136,7 @@
       "verifyAgain": "Did not arrive? Send again",
       "verifyIn": "in {{time}}",
       "verifyChange": "Change email",
+      "verifyDone": "Confirmed it? Sign in",
       "forgotTitle": "Forgot your password?",
       "forgotSub": "Enter your email and we send you a link to choose a new one.",
       "forgotSend": "Send link",
