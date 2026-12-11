@@ -20,14 +20,14 @@ import { easeOut } from '@/lib/motion';
 import { dailyAverage, nextServiceIn } from '@/lib/odometerFacts';
 import { maxJump } from '@/lib/odometerScan';
 import { useCurrentVehicle, useOdometerReadings, useVehicle, useCarParts, type Vehicle } from '@/lib/queries';
-import { hasReading } from '@/lib/reading';
+import { hasReading, resumeRecord } from '@/lib/reading';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
 const MAX = 9_999_999;
 
 // Screen 25 — Update odometer (decisions Q19.2; slider + camera Q71). Voice lives in the + button (Q70).
-function Form({ vehicle }: { vehicle: Vehicle }) {
+function Form({ vehicle, onSaved }: { vehicle: Vehicle; onSaved?: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const qc = useQueryClient();
@@ -80,12 +80,13 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
     setSaving(false);
     // UX-07: a correction is refused below the highest record, not the current reading: say that, like the hint above.
     if (e) return setError(fixing && /lower_reading/.test(e.message) ? t('odometer.fixLow') : errorText(e));
-    qc.invalidateQueries({ queryKey: ['vehicles'] });
+    const fresh = qc.invalidateQueries({ queryKey: ['vehicles'] });
     qc.invalidateQueries({ queryKey: ['logs'] });
     qc.invalidateQueries({ queryKey: ['expenses'] });
     pass();
     router.back();
     toast(t('odometer.saved'));
+    if (onSaved) fresh.then(onSaved); // the record form opens with the new reading
   };
 
   const fact = (v: number | null) => (v == null ? '—' : `${v.toLocaleString('en-US')} ${shortUnit}`);
@@ -186,8 +187,10 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
 }
 
 export default function UpdateOdometerScreen() {
-  const { vehicleId } = useLocalSearchParams<{ vehicleId?: string }>();
+  const { vehicleId, then, trackedId, jobId, serviceTypeId } = useLocalSearchParams<{ vehicleId?: string; then?: 'voice' | 'manual'; trackedId?: string; jobId?: string; serviceTypeId?: string }>();
   const current = useCurrentVehicle().vehicle;
   const vehicle = useVehicle(vehicleId).vehicle ?? current;
-  return vehicle ? <Form vehicle={vehicle} /> : <View className="h-40 bg-white" />;
+  // UX-13: opened from "add the reading first": after saving, carry on to the record that was started.
+  const resume = then ? () => resumeRecord(then, { vehicleId: vehicle?.id, trackedId, jobId, serviceTypeId }) : undefined;
+  return vehicle ? <Form vehicle={vehicle} onSaved={resume} /> : <View className="h-40 bg-white" />;
 }
