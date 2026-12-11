@@ -208,7 +208,8 @@ function App() {
         {['part', 'edit-vehicle', 'car-360'].map((n) => <Stack.Screen key={n} name={n} options={{ presentation: 'fullScreenModal' }} />)}
         {/* v2 logging sheets (flow 4): card-colour sheets over the page below */}
         <Stack.Screen name="capture/voice" options={{ ...sheetOptions, sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
-        <Stack.Screen name="capture/review-all" options={{ ...sheetOptions, sheetAllowedDetents: [0.8, 0.95], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
+        {/* One detent: Android lays a form sheet out at its tallest detent, so at 0.8 the pinned buttons sat below the screen edge (BUG-056). */}
+        <Stack.Screen name="capture/review-all" options={{ ...sheetOptions, sheetAllowedDetents: [0.95], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="part-logs" options={{ ...sheetOptions, sheetAllowedDetents: [0.6, 0.95] }} />
         <Stack.Screen name="capture/index" dangerouslySingular options={{ ...sheetOptions, sheetAllowedDetents: [0.92], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="update-odometer" options={{ ...sheetOptions, sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
