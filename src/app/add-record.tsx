@@ -3,10 +3,10 @@ import { addDays, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CalendarDays, Camera, Check, Fuel, Mic, Pencil, Plus, Repeat, Search } from 'lucide-react-native';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -77,6 +77,7 @@ export default function AddRecordScreen() {
   const save = useMutation<string, Error, SaveVisitInput>({ mutationKey: SAVE_VISIT_KEY });
 
   const [step, setStep] = useState<Step>('what');
+  const [adding, setAdding] = useState(false); // "+ add a line" on the review: Back from step 1 returns to the review (BUG-010)
   const [sys, setSys] = useState<number | null>(null); // the system open on 'system' (null = whole-car jobs)
   const [q, setQ] = useState('');
   const [jobs, setJobs] = useState<DraftJob[]>([]);
@@ -297,8 +298,21 @@ export default function AddRecordScreen() {
     }
   };
 
-  // Q167 (#33): one way back, the top arrow, one step at a time; leaving from step 1 asks first when something was typed.
-  const back = () => (step === 'what' ? router.back() : setStep(step === 'amount' ? 'what' : ORDER[ORDER.indexOf(step) - 1]));
+  // Q167 (#33): one way back, one step at a time; leaving from step 1 asks first when something was typed. A visit or voice card being
+  // edited opens on the review, so Back there leaves; a line added from the review comes back to it (BUG-010).
+  const leaves = (step === 'what' && !adding) || (step === 'review' && (!!p.visitId || !!card));
+  const back = () => (leaves ? router.back() : setStep(step === 'what' ? 'review' : step === 'amount' ? 'what' : ORDER[ORDER.indexOf(step) - 1]));
+  // Android Back follows the same steps as the top arrow; when it leaves, the default pop runs (and asks first when needed).
+  useFocusEffect(
+    useCallback(() => {
+      if (leaves) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        back();
+        return true;
+      });
+      return () => sub.remove();
+    }, [leaves, step]), // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const nextStep = () => setStep(ORDER[ORDER.indexOf(step) + 1]);
 
   // ═════ the steps ═════
@@ -561,7 +575,7 @@ export default function AddRecordScreen() {
           ...(km.trim() ? [{ label: t('add.odometer'), value: `${shown(km)} ${unit}`, ltr: true }] : []),
         ]}
         lines={jobs.map((j, i) => ({ key: j.key, name: jobName(j), amount: jobTotal(j), ...art(j), onPress: () => setLine(i) }))}
-        onAdd={() => { setQ(''); setStep('what'); }}
+        onAdd={() => { setQ(''); setAdding(true); setStep('what'); }}
         total={total}
       />
     );
