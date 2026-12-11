@@ -9,7 +9,10 @@
     "edit": "Edit car",
     "save": "Save",
     "label": "License plate (optional)",
-    "details": "Car details"
+    "details": "Car details",
+    "letters": "Plate letters",
+    "digits": "Plate digits",
+    "arabicOnly": "Type the plate letters in Arabic"
   },
   "tabs": {
     "timeline": "Timeline",

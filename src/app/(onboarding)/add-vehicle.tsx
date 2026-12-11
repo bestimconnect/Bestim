@@ -22,7 +22,7 @@ import { errorText } from '@/lib/errors';
 import { easeOut, SWAP } from '@/lib/motion';
 import { useCarCatalog } from '@/lib/queries';
 import { useSession } from '@/lib/session';
-import { pickOption } from '@/lib/sheet';
+import { pickOption, useAskBeforeLeaving } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { vehicleArt } from '@/lib/vehicleArt';
@@ -169,6 +169,7 @@ export default function AddVehicleInfoScreen() {
       return created.current;
     },
     onSuccess: async (vehicleId) => {
+      pass();
       useSettings.getState().setCurrentVehicle(vehicleId);
       queryClient.invalidateQueries({ queryKey: ['logs'] });
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
@@ -195,6 +196,8 @@ export default function AddVehicleInfoScreen() {
   const canBack = step === 2 || router.canGoBack();
   const done = (km: number | null) => vinOk(draft.vin) && !save.isPending && save.mutate(km); // Later checks the VIN too (PT-B2)
   const hasReading = entered || reading > 0;
+  // BUG-029: leaving with a car half chosen asks first (same sheet as edit car); a saved car passes.
+  const pass = useAskBeforeLeaving(!!(draft.make || draft.model || draft.year) && !save.isSuccess);
 
   // PT-B3: Android back on step 2 goes to step 1, not out of adding the car.
   useFocusEffect(
@@ -339,7 +342,7 @@ export default function AddVehicleInfoScreen() {
         <FooterBar inset={false}>
           <Button title={t('onboarding.addVehicle.odo.done')} disabled={!vinOk(draft.vin)} loading={save.isPending} onPress={() => done(hasReading ? reading : null)} icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />} />
           {hasReading ? (
-            <PressableScale accessibilityRole="button" disabled={!vinOk(draft.vin)} onPress={() => done(null)} className="min-h-[48px] items-center justify-center">
+            <PressableScale accessibilityRole="button" disabled={!vinOk(draft.vin)} accessibilityState={{ disabled: !vinOk(draft.vin) }} onPress={() => done(null)} className="min-h-[48px] items-center justify-center" style={{ opacity: vinOk(draft.vin) ? 1 : 0.4 }}>
               <Text className="!text-[13.5px] text-ink">{t('onboarding.addVehicle.odo.skip')}</Text>
             </PressableScale>
           ) : null}
