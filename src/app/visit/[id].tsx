@@ -2,9 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
-import { BackHandler, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useEffect } from 'react';
+import { BackHandler, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +12,7 @@ import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { PartArt } from '@/components/PartArt';
 import { Receipt } from '@/components/receipt/Receipt';
+import { ReceiptPhotos } from '@/components/receipt/Photos';
 import { toast, toastError } from '@/components/Toast';
 import { Label } from '@/components/timeline/Row';
 import { Trust, trustOf } from '@/components/timeline/Trust';
@@ -40,7 +40,6 @@ export default function VisitScreen() {
   const p = useLocalSearchParams<{ id: string; stamp?: string }>();
   const id = p.id;
   const stamp = p.stamp === '1';
-  const [big, setBig] = useState<string | null>(null); // the invoice photo, full screen
   const qc = useQueryClient();
   const visit = useVisit(id);
   const v = visit.data;
@@ -138,16 +137,7 @@ export default function VisitScreen() {
             return { key: j.id, art: systemArt(jt?.system_id), name: jobName(j), sub: labor > 0 && rest > 0 ? t('recordView.split', { labor: n(labor), parts: n(rest) }) : undefined, amount: labor + rest || null };
           })}
           total={visitTotals(v).total || null}
-          photo={receipt.data?.length ? (
-            <View className="flex-row flex-wrap items-center gap-3 pt-3">
-              {receipt.data.map((uri) => (
-                <Pressable key={uri} accessibilityRole="imagebutton" accessibilityLabel={t('recordView.photo')} onPress={() => setBig(uri)}>
-                  <Image source={{ uri }} style={{ width: 48, height: 60, borderRadius: 8 }} contentFit="cover" />
-                </Pressable>
-              ))}
-              <Text variant="tag" style={{ color: '#6B746F' }}>{t('recordView.photo')}</Text>
-            </View>
-          ) : undefined}
+          photo={receipt.data?.length ? <ReceiptPhotos uris={receipt.data} /> : undefined}
           footer={v.notes ?? undefined}
         />
         {stamp ? (
@@ -198,11 +188,6 @@ export default function VisitScreen() {
           </>
         )}
       </ScrollView>
-      <Modal visible={!!big} transparent animationType="fade" onRequestClose={() => setBig(null)}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('recordView.close')} className="flex-1 justify-center" style={{ backgroundColor: 'rgba(0,0,0,0.92)' }} onPress={() => setBig(null)}>
-          {big ? <Image source={{ uri: big }} style={{ width: '100%', height: '85%' }} contentFit="contain" /> : null}
-        </Pressable>
-      </Modal>
     </SafeAreaView>
   );
 }

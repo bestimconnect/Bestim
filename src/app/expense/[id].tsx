@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -13,10 +13,12 @@ import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { PartArt } from '@/components/PartArt';
 import { Receipt } from '@/components/receipt/Receipt';
+import { ReceiptPhotos } from '@/components/receipt/Photos';
 import { Button, Card, Text } from '@/components/ui';
 import { partArt } from '@/lib/partArt';
 import { useExpense, useExpenses, useRecordCategories, useVehicle, vehicleName } from '@/lib/queries';
 import { removeRecord } from '@/lib/removeRecord';
+import { supabase } from '@/lib/supabase';
 
 // A plain expense (no visit) as a receipt (Phase 6B "Opening an old record" d3): category, fuel litres and price, date,
 // odometer, one line, total; Edit opens the expense sheet, Delete has Undo. ?stamp=1 (right after saving): the stamp,
@@ -34,6 +36,16 @@ export default function ExpenseScreen() {
   const { vehicle } = useVehicle(e?.vehicle_id);
   const tree = useRecordCategories().data ?? [];
   const all = useExpenses().data ?? [];
+  // The receipt photo (a path in the receipts bucket), as on a visit (BUG-050). 'log-receipt' isn't kept on the phone: the link expires.
+  const photo = useQuery({
+    queryKey: ['log-receipt', e?.receipt_url],
+    enabled: !!e?.receipt_url,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from('receipts').createSignedUrl(e!.receipt_url!, 3600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
 
   const done = () => {
     router.dismissAll();
@@ -81,6 +93,7 @@ export default function ExpenseScreen() {
           ]}
           lines={[{ key: e.id, art: partArt(sub?.name_en ?? t(`expenses.chip.${e.category}`, { lng: 'en' })), name: e.description || name, amount }]}
           total={amount}
+          photo={photo.data ? <ReceiptPhotos uris={[photo.data]} /> : undefined}
         />
         {stamp ? (
           <Animated.View entering={FadeInDown.delay(1700)} className="gap-3">
