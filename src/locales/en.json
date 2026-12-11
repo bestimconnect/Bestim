@@ -1499,6 +1499,7 @@
     "search": "Search a part or job",
     "emptyTracked": "Nothing tracked yet. Log a service and it appears here.",
     "emptyVisits": "No visits yet",
+    "emptyFiltered": "No visits match this filter",
     "notDone": "Not done yet",
     "kmLeft": "{{n}} km left",
     "overdueBy": "Overdue by {{n}} km",
