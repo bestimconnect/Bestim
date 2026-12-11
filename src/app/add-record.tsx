@@ -603,6 +603,7 @@ export default function AddRecordScreen() {
         meta={[
           { label: t('add.date'), value: format(parseISO(date), 'd MMMM yyyy', { locale }) },
           ...(km.trim() ? [{ label: t('add.odometer'), value: `${shown(km)} ${unit}`, ltr: true }] : []),
+          ...(notes.trim() ? [{ label: t('add.notes'), value: notes.trim() }] : []), // UX-10: the notes are checked here too
         ]}
         // UX-01: a skipped amount shows no price on the review, not "0 EGP".
         lines={jobs.map((j, i) => ({ key: j.key, name: jobName(j), amount: jobTotal(j) || null, ...art(j), onPress: () => setLine(i) }))}
