@@ -18,7 +18,7 @@ import { Segment } from '@/components/money/Segment';
 import { Backdrop, Button, Card, Group, Item, Section, Text } from '@/components/ui';
 import { TabHeader } from '@/components/TabHeader';
 import { changePct, fmt, hasOlder, inPeriod, keyOf, periodTotal, series, shift, stats, sumCats, type Mode } from '@/lib/expensePeriods';
-import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories } from '@/lib/queries';
+import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories, useVehicles, vehicleName } from '@/lib/queries';
 import { useColors } from '@/lib/theme';
 import { bilingual, useJobTypes } from '@/lib/services';
 
@@ -46,6 +46,8 @@ export default function Expenses() {
   const onShowSaved = useShowSavedAction();
   const car = useCurrentVehicle().vehicle;
   const all = useAllCars();
+  const cars = useVehicles().data ?? [];
+  const carOf = (id: string) => { const v = cars.find((x) => x.id === id); return all && v ? vehicleName(v) : null; }; // UX-05: "all cars" rows name their car
   const readings = useOdometerReadings(useCurrentVehicle().vehicle?.id).data ?? [];
   const expenses = (query.data ?? []).filter((e) => all || !car || e.vehicle_id === car.id); // the whole page is the car chosen in the header pill, or every car
   const [view, setView] = useState<{ mode: Mode; key: string }>(() => ({ mode: 'month', key: keyOf('month') }));
@@ -147,7 +149,7 @@ export default function Expenses() {
                             <Item
                               icon={Receipt}
                               title={sub ? (i18n.language === 'ar' ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`)}
-                              subtitle={[`${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), (text(e.description) ?? '').length > 24 ? `${text(e.description)!.slice(0, 24)}…` : text(e.description)].filter(Boolean).join(' · ')}
+                              subtitle={[carOf(e.vehicle_id), `${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), (text(e.description) ?? '').length > 24 ? `${text(e.description)!.slice(0, 24)}…` : text(e.description)].filter(Boolean).join(' · ')}
                               // A visit's cost (an old log's too: /log/[id] forwards to its visit) is changed or deleted through that visit.
                               onPress={() => router.push(e.visit_id ? { pathname: '/visit/[id]', params: { id: e.visit_id } } : e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/expense/[id]', params: { id: e.id } })}
                             />
