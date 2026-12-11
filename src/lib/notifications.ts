@@ -103,9 +103,11 @@ export async function syncNotifications() {
   try {
     const { data: auth } = await supabase.auth.getSession();
     const user = auth.session?.user;
-    await Notifications.cancelAllScheduledNotificationsAsync();
     // Notifications page (Q92): what was scheduled and is now past has been shown, so it joins the list.
-    if (!user) return useInbox.getState().clear(); // signed out: the list belongs to that account
+    if (!user) {
+      await Notifications.cancelAllScheduledNotificationsAsync(); // signed out: the reminders and the list belong to that account
+      return useInbox.getState().clear();
+    }
     useInbox.getState().deliver();
     await fetchAnnouncements();
     // Not wiped here: if anything below fails or returns early (offline, no permission) the pending alerts stay and are still
@@ -151,6 +153,8 @@ export async function syncNotifications() {
       await Notifications.scheduleNotificationAsync({ identifier: id, content, trigger });
       inbox.push({ id: `${id}@${at.toISOString()}`, kind, title: content.title, body: content.body, url: content.data.url, at: at.toISOString() });
     };
+    // Only now, with the new plan ready, the old alerts go (BUG-071: wiping at the top left none after an offline or failed sync).
+    await Notifications.cancelAllScheduledNotificationsAsync();
     const dated = plan.planned.filter((p) => p.kind !== 'weekly').sort((a, b) => +a.at - +b.at).slice(0, MAX_PENDING);
     for (const p of dated) {
       const trigger = { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at } as const;
