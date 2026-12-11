@@ -78,7 +78,8 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
         await supabase.rpc('correct_reading', { p_vehicle: vehicle.id, p_km: value })
       : await supabase.from('vehicles').update(first ? { current_odometer: value, odometer_updated_at: new Date().toISOString() } : { current_odometer: value }).eq('id', vehicle.id);
     setSaving(false);
-    if (e) return setError(errorText(e));
+    // UX-07: a correction is refused below the highest record, not the current reading: say that, like the hint above.
+    if (e) return setError(fixing && /lower_reading/.test(e.message) ? t('odometer.fixLow') : errorText(e));
     qc.invalidateQueries({ queryKey: ['vehicles'] });
     qc.invalidateQueries({ queryKey: ['logs'] });
     qc.invalidateQueries({ queryKey: ['expenses'] });
