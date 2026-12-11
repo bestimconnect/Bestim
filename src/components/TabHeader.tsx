@@ -18,12 +18,12 @@ export function TabHeader({ title, allCars, back }: { title: string; allCars?: b
   return (
     <View className="gap-3 pt-2">
       <View className="flex-row items-center gap-3">
-        {!back ? <MenuButton /> : back === 'home' || router.canGoBack() ? (
-          // 'home': opened from a link with nothing behind it (/history, #124), the arrow then goes Home.
+        {!back ? <MenuButton /> : (
+          // Opened from a link with nothing behind it (/history #124, a part from a notification BUG-036): the arrow goes Home.
           <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} hitSlop={5} className="h-11 w-11 items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
             <Back size={22} color={c.ink} />
           </PressableScale>
-        ) : null}
+        )}
         {/* A pushed page (a part, a visit's corrections) is about one car: no switcher that would name another (BUG-045). */}
         {back === true ? null : <CarPill allCars={allCars} />}
         <View className="flex-1" />
