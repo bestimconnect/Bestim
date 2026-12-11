@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types --no-warnings src/lib/odometerFacts.check.ts
 import assert from 'node:assert/strict';
 
-import { dailyAverage, nextServiceIn } from './odometerFacts.ts';
+import { dailyAverage, nextServiceIn, readingCheck } from './odometerFacts.ts';
 
 const today = new Date(2026, 10, 3, 12);
 const r = (reading: number, d: string) => ({ reading, created_at: `${d}T10:00:00` });
@@ -16,4 +16,14 @@ assert.equal(nextServiceIn([{ status: { remainingKm: 4200 } }, { status: { remai
 assert.equal(nextServiceIn([{ status: { remainingKm: 900 } }], 300), 600);
 assert.equal(nextServiceIn([{ status: { remainingKm: -50 } }]), 0);
 assert.equal(nextServiceIn([{ status: { remainingKm: null } }]), null);
+// readingCheck (BUG-011, BUG-044): car at 86,600 since 1 Dec; one visit at 80,000 on 1 Oct.
+const car = { current_odometer: 86600, odometer_updated_at: '2026-12-01T10:00:00Z', odometer_unit: 'km' };
+const vs = [{ visit_date: '2026-10-01', odometer: 80000 }, { visit_date: '2026-11-01', odometer: null }];
+assert.equal(readingCheck(1000, '2026-12-11', '2026-12-11', car, vs), 'lower'); // today, below the car
+assert.equal(readingCheck(86700, '2026-12-11', '2026-12-11', car, vs), null);
+assert.equal(readingCheck(1000, '2026-10-08', '2026-12-11', car, vs), 'odd'); // past, below an earlier visit
+assert.equal(readingCheck(84000, '2026-10-08', '2026-12-11', car, vs), null); // past, between: fine
+assert.equal(readingCheck(95000, '2026-10-02', '2026-12-11', car, vs), 'odd'); // 15,000 km in a day
+assert.equal(readingCheck(99000, '2026-12-10', '2026-12-11', car, vs), 'odd'); // 12,400 km in 9 days from the car's reading
+assert.equal(readingCheck(500, '2026-12-11', '2026-12-11', { ...car, odometer_updated_at: null, current_odometer: 0 }, []), null); // no reading yet
 console.log('odometerFacts ok');

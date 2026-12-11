@@ -32,6 +32,7 @@ import { refreshRecords } from '@/lib/removeRecord';
 import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit';
 import { bilingual, useSpecialists, useVisits } from '@/lib/services';
+import { readingCheck } from '@/lib/odometerFacts';
 import { pickOption, sheet, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { buildJobs, fromVoiceCard, jobTotal, toDetailed, type DraftJob } from '@/lib/visitDraft';
 import { useVoiceBatch } from '@/stores/voiceBatch';
@@ -469,7 +470,15 @@ export default function AddRecordScreen() {
   } else if (step === 'when') {
     const days = [0, 1, 2].map((i) => ago(i));
     const picked3 = days.includes(date);
-    footer = <Button title={t('flow.next')} onPress={nextStep} />;
+    // The database's reading rules, said here rather than at Save (BUG-011) or only as a review tag afterwards (BUG-044).
+    const checkReading = () => {
+      const odd = !saved && car && km.trim() ? readingCheck(num(km), date, today(), car, visits) : null;
+      const value = { value: shown(km), unit };
+      if (odd === 'lower') return sheet(t('add.lowerReading'), t('add.lowerReadingBody', { value: car!.current_odometer.toLocaleString('en-US'), unit }), [{ text: t('add.fixReading'), style: 'cancel' }]);
+      if (odd === 'odd') return sheet(t('add.oddTitle'), t('add.oddBody', value), [{ text: t('add.oddGo'), onPress: nextStep }, { text: t('add.fixReading'), style: 'cancel' }]);
+      nextStep();
+    };
+    footer = <Button title={t('flow.next')} onPress={checkReading} />;
     body = (
       <>
         {ask(t('flow.when'))}
