@@ -49,7 +49,7 @@ export function AddExpense() {
   const c = useColors();
   const bottom = useSheetBottom();
   const qc = useQueryClient();
-  const { vehicleId, expenseId, batch } = useLocalSearchParams<{ vehicleId?: string; expenseId?: string; batch?: string }>();
+  const { vehicleId, expenseId, batch, fromPage } = useLocalSearchParams<{ vehicleId?: string; expenseId?: string; batch?: string; fromPage?: string }>(); // fromPage: opened from the expense's own page
   const [card] = useState(() => useVoiceBatch.getState().records.find((r) => r.key === batch && r.kind === 'expense'));
   const expense = (useExpenses().data ?? []).find((e) => e.id === expenseId);
   const current = useCurrentVehicle().vehicle;
@@ -150,7 +150,8 @@ export function AddExpense() {
   };
 
   const remove = () => {
-    leave();
+    pass();
+    router.dismiss(fromPage ? 2 : 1); // the deleted expense's page under the sheet closes too (BUG-051)
     removeRecord(qc, 'expenses', expenseId!); // "Deleted · Undo"
   };
 

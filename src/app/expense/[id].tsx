@@ -107,7 +107,7 @@ export default function ExpenseScreen() {
           </Animated.View>
         ) : (
           <View className="gap-3">
-            <Button title={t('recordView.edit')} variant="secondary" onPress={() => router.push({ pathname: '/capture', params: { expenseId: e.id } })} />
+            <Button title={t('recordView.edit')} variant="secondary" onPress={() => router.push({ pathname: '/capture', params: { expenseId: e.id, fromPage: '1' } })} />
             <Button title={t('recordView.delete')} variant="danger" onPress={remove} />
           </View>
         )}
