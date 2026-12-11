@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { useEffect } from 'react';
+import { useCallback } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -63,11 +63,15 @@ export default function VisitScreen() {
     router.dismissAll();
     router.dismissTo('/');
   };
-  useEffect(() => {
-    if (!stamp) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => (done(), true));
-    return () => sub.remove();
-  }, [stamp]);
+  // SUS-P7: only while this page is in front. The reminders question (notify-permission) opens over it after the first
+  // save; Android Back there ran this and dismissAll() closed the question unseen, already marked as asked.
+  useFocusEffect(
+    useCallback(() => {
+      if (!stamp) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => (done(), true));
+      return () => sub.remove();
+    }, [stamp]),
+  );
   const refresh = () => {
     refreshRecords(qc);
     qc.invalidateQueries({ queryKey: ['deleted-items'] });
