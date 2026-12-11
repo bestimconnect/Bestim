@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { Toast } from '@/components/Toast';
 import { shadows } from '@/lib/theme';
 
 /**
@@ -31,6 +32,8 @@ export function BottomSheet({ open, onClose, children }: { open: boolean; onClos
           {children}
         </View>
       </KeyboardAvoidingView>
+      {/* The root toast sits under this native modal, so a failed save in a sheet showed no word (BUG-078): show it here too. */}
+      <Toast />
     </Modal>
   );
 }
