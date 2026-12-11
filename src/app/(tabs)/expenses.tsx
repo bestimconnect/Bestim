@@ -20,6 +20,7 @@ import { TabHeader } from '@/components/TabHeader';
 import { changePct, fmt, hasOlder, inPeriod, keyOf, periodTotal, series, shift, stats, sumCats, type Mode } from '@/lib/expensePeriods';
 import { useAllCars, useCurrentVehicle, useExpenses, useOdometerReadings, useRecordCategories } from '@/lib/queries';
 import { useColors } from '@/lib/theme';
+import { bilingual, useJobTypes } from '@/lib/services';
 
 // Screen 23 — Expenses (167:67034) + empty 40 (167:67235); decisions Q26, Q27, Q30, Q31.
 const rows = [
@@ -38,6 +39,9 @@ export default function Expenses() {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const tree = useRecordCategories().data ?? [];
+  // A visit's expense keeps its first job's Arabic name as its text (write_visit_expense): show that job in the app's language (BUG-018).
+  const jobByAr = new Map((useJobTypes().data ?? []).map((j) => [j.name_ar, j]));
+  const text = (d: string | null) => { const j = d ? jobByAr.get(d) : undefined; return j ? bilingual(j, i18n.language === 'ar') : d; };
   const query = useExpenses();
   const onShowSaved = useShowSavedAction();
   const car = useCurrentVehicle().vehicle;
@@ -143,7 +147,7 @@ export default function Expenses() {
                             <Item
                               icon={Receipt}
                               title={sub ? (i18n.language === 'ar' ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`)}
-                              subtitle={[`${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), e.description && e.description.length > 24 ? `${e.description.slice(0, 24)}…` : e.description].filter(Boolean).join(' · ')}
+                              subtitle={[`${fmt(Number(e.amount))} ${t('expenses.currency')}`, format(parseISO(e.expense_date), 'd MMM yyyy', { locale }), (text(e.description) ?? '').length > 24 ? `${text(e.description)!.slice(0, 24)}…` : text(e.description)].filter(Boolean).join(' · ')}
                               // A visit's cost (an old log's too: /log/[id] forwards to its visit) is changed or deleted through that visit.
                               onPress={() => router.push(e.visit_id ? { pathname: '/visit/[id]', params: { id: e.visit_id } } : e.from_log && e.log_id ? { pathname: '/log/[id]', params: { id: e.log_id } } : { pathname: '/expense/[id]', params: { id: e.id } })}
                             />

@@ -115,7 +115,7 @@ function Row({ icon: Icon, label, value, tag, onPress, last }: { icon: LucideIco
       <View className="h-[34px] w-[34px] items-center justify-center rounded-full bg-paper">
         <Icon size={17} color={c.ink} strokeWidth={1.8} />
       </View>
-      <Text variant="body" className="flex-1" numberOfLines={1} style={{ fontSize: 14.5 }}>{label}</Text>
+      <Text variant="body" className="flex-1" numberOfLines={2} style={{ fontSize: 14.5 }}>{label}</Text>
       {value ? <Text variant="caption" className="text-muted" numberOfLines={1} style={{ fontSize: 13 }}>{value}</Text> : null}
       {tag ? (
         <View className="rounded-full bg-lime px-2 py-0.5">

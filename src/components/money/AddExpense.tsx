@@ -14,7 +14,7 @@ import { categoryArtName } from './categoryArt';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
-import { num, numField } from '@/lib/numberInput';
+import { num, numField, shown } from '@/lib/numberInput';
 import { maxJump } from '@/lib/odometerScan';
 import { hasReading } from '@/lib/reading';
 import { useOnce } from '@/lib/useOnce';
@@ -275,7 +275,7 @@ export function AddExpense() {
       <View className="flex-row flex-wrap justify-center gap-2">
         <Chip label={t(`expenses.chip.${cat}`)} onPress={() => setStep(1)} />
         <Chip icon={Calendar} label={when} onPress={pickDay} a11y={`${t('expenses.date')}: ${when}`} />
-        {fuel ? <Chip icon={Gauge} label={odo.trim() ? `${odo} ${t(`home.${vehicle?.odometer_unit ?? 'km'}`)}` : t('expenseFlow.reading')} onPress={() => setShowOdo(!showOdo)} a11y={t('expenses.reading')} /> : null}
+        {fuel ? <Chip icon={Gauge} label={odo.trim() ? `${shown(odo)} ${t(`home.${vehicle?.odometer_unit ?? 'km'}`)}` : t('expenseFlow.reading')} onPress={() => setShowOdo(!showOdo)} a11y={t('expenses.reading')} /> : null}
       </View>
       {showPicker && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={(d) => setDate(d.toLocaleDateString('en-CA'))} locale={arabic ? 'ar' : 'en'} /> : null}
 
