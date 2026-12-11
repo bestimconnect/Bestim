@@ -201,3 +201,8 @@ A full pass for Google Play and Huawei AppGallery. Store texts and form answers:
 - 2026-11-23 Flow 14: `app/add-record.tsx` (find, quick form, details, summary), `lib/catalog.ts` + `catalogSearch.ts` (local search, check file), `lib/visitDraft.ts` (+check), `lib/saveVisit.ts` (offline mutation default). Fan pencil, Mark done and Log this open it. New migration `20261123090000_catalog_version.sql` (founder applies). Not seen on the simulator (device busy with another session). Voice not on the shared draft yet. Decision Q146.
 - 2026-11-23 Admin push: dashboard Notifications page (all / selected users), app registers its push token and shows every message in the bell. Migration 20261124090000_push.sql NOT yet applied; EAS push credentials still needed (decision Q147).
 - 2026-11-23 Push: messages can open a screen, an external link, or be info only; dashboard can check real delivery (decision Q148). Migration 20261125090000_push_actions.sql; link opening needs a new app build.
+
+## Round 1.2 (2026-12-11, decisions Q183–Q189)
+- Branch `fix/round-2026-12` (about 100 commits, not pushed, not in main). Live status: `../docs/tracker-2026-12.html`. Dev database has all new migrations (up to `20261211110000`); production has none yet.
+- Not tested on a phone (no working simulator on the build Mac: ML Kit has no Apple-chip simulator build). Every fix was checked by code, `tsc`, lint, the `src/lib/*.check.ts` files and dev SQL. Phone checks are listed in the QA Fix logs.
+- Still to do (needs Shady): push + PR into dev then main, production migrations + verify, deploy `process-voice-log`, EAS builds 1.2.0, landing deploy, store uploads.
