@@ -604,9 +604,10 @@ export default function AddRecordScreen() {
           { label: t('add.date'), value: format(parseISO(date), 'd MMMM yyyy', { locale }) },
           ...(km.trim() ? [{ label: t('add.odometer'), value: `${shown(km)} ${unit}`, ltr: true }] : []),
         ]}
-        lines={jobs.map((j, i) => ({ key: j.key, name: jobName(j), amount: jobTotal(j), ...art(j), onPress: () => setLine(i) }))}
+        // UX-01: a skipped amount shows no price on the review, not "0 EGP".
+        lines={jobs.map((j, i) => ({ key: j.key, name: jobName(j), amount: jobTotal(j) || null, ...art(j), onPress: () => setLine(i) }))}
         onAdd={() => { setQ(''); setAdding(true); setStep('what'); }}
-        total={total}
+        total={total || null}
       />
     );
   }
