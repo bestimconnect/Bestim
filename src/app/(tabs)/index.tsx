@@ -54,7 +54,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const refresh = useRefresh(insets.top, c.muted);
-  const { started } = useFirstRun();
+  const { started, empty } = useFirstRun();
   usePlanTour(started);
   const odometerTarget = useTourTarget('odometer');
   const priorityTarget = useTourTarget('priority');
@@ -201,7 +201,8 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
               </View>
             ) : null}
             <Rise key={vehicle.id}>
-              {partsLoading ? (
+              {/* Visits still loading with nothing tracked: wait, so a car with records never flashes "no records" (BUG-008). */}
+              {partsLoading || (!parts.length && !started && !empty) ? (
                 <Card className="min-h-[72px] flex-row items-center gap-3 p-3.5">
                   <View className="flex-1 flex-row items-center gap-3" accessibilityLabel={t('home.loading')}>
                     <View className="h-[50px] w-[50px] rounded-full bg-paper" />
@@ -215,7 +216,8 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                 <View className="gap-2">
                   {urgent.map((p) => <AlertRow key={p.id} part={p} vehicle={vehicle} name={partName(i18n.language, p)} />)}
                 </View>
-              ) : parts.length ? (
+              ) : parts.length || started ? (
+                // BUG-008: records but nothing tracked (a custom or untracked job) is "all clear", not "no records yet".
                 <AllClear next={next} vehicle={vehicle} name={next ? partName(i18n.language, next) : ''} />
               ) : (
                 // Flow 7 (Q168): nothing logged yet. The mic starts voice; each chip opens the form on that job (fuel: the expense sheet).
