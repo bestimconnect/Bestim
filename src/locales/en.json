@@ -794,7 +794,7 @@
       "current": "Current reading",
       "km": "{{n}} km",
       "noteTitle": "The note stays visible",
-      "noteBody": "Confirming doesn't remove the note from the record.",
+      "noteBody": "Confirming the reading removes the \"needs review\" tag from the record. You can still correct the reading later.",
       "correct": "Edit the reading",
       "ok": "The reading is correct",
       "bodyLower": "This reading is {{diff}} km lower than the previous one. We saved the record with a note for you to review.",
