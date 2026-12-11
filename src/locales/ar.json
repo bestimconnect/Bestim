@@ -816,7 +816,8 @@
         "service_date": "التاريخ",
         "location": "الورشة",
         "description": "ملاحظات",
-        "interval_km": "الصيانة الجاية بعد"
+        "interval_km": "الصيانة الجاية بعد",
+        "details": "تفاصيل الشغل"
       }
     },
     "review": {
