@@ -1251,7 +1251,7 @@
       "title": "We continue where you are",
       "vehicleSub": "Last data saved on this device",
       "cardLabel": "Last saved reading",
-      "cardNote": "{{unit}} · check your connection to update schedules",
+      "cardNote": "Check your connection to update schedules",
       "write": "Write a new record",
       "voice": "Voice recordings are saved on your phone and written up when you're back online."
     },

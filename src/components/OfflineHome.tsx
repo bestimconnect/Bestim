@@ -35,7 +35,7 @@ export function OfflineHome({ vehicle }: { vehicle: Vehicle }) {
       <Card className="gap-1 p-5">
         <Text variant="caption" className="text-muted">{t('feedback.offline.cardLabel')}</Text>
         <Num value={hasReading(vehicle) ? vehicle.current_odometer.toLocaleString('en-US') : '—'} unit={t(`home.${vehicle.odometer_unit}`)} size={40} />
-        <Text variant="caption" className="text-muted">{t('feedback.offline.cardNote', { unit: t(`home.${vehicle.odometer_unit}`) })}</Text>
+        <Text variant="caption" className="text-muted">{t('feedback.offline.cardNote')}</Text>
       </Card>
       <Button title={t('feedback.offline.write')} onPress={write} />
       <Text variant="caption" className="px-1 text-center text-muted">{t('feedback.offline.voice')}</Text>
