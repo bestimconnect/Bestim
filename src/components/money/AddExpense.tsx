@@ -4,9 +4,10 @@ import { ar as arLocale, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Calendar, Camera, Gauge, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, TextInput, UIManager, View } from 'react-native';
+import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { IosDatePicker, openDatePicker } from '@/components/DatePick';
 import { toast } from '@/components/Toast';
 import { PartArt } from '@/components/PartArt';
 import { Button, Chip, Field, Note, PressableScale, Progress, Text, ToggleRow, useSheetBottom } from '@/components/ui';
@@ -33,10 +34,6 @@ import type { ExpenseCategory } from '@/lib/voiceRecords';
 // Add = two steps (UX-6B-2, record-flow e1–e2): 1. what (picture tiles), 2. how much (one big amount; date and reading as tags).
 // Edit opens on step 2. Fuel adds litres, "full tank" and the reading (other costs keep no reading); the place, a receipt.
 const CATS = ['fuel', 'parking', 'tolls', 'insurance', 'registration', 'wash', 'parts', 'other']; // a service goes through /add-record
-function IosDatePicker({ date, onChange, locale }: { date: string; onChange: (d: Date) => void; locale: string }) {
-  const Picker = require('@react-native-community/datetimepicker').default;
-  return <Picker value={new Date(`${date}T00:00:00`)} mode="date" display="inline" maximumDate={new Date()} locale={locale} onChange={(_: unknown, d?: Date) => d && onChange(d)} />;
-}
 
 const daysAgo = (n: number) => {
   const d = new Date();
@@ -111,16 +108,9 @@ export function AddExpense() {
 
   // The phone's own date picker (any past day). A build without the native module falls back to the last-30-days list.
   const pickDay = () => {
-    let picker: typeof import('@react-native-community/datetimepicker') | null = null;
-    try {
-      if (UIManager.hasViewManagerConfig?.('RNDateTimePicker') || Platform.OS === 'android') picker = require('@react-native-community/datetimepicker');
-    } catch {}
-    if (picker) {
-      const value = new Date(`${date}T00:00:00`);
-      if (Platform.OS === 'android') picker.DateTimePickerAndroid.open({ value, maximumDate: new Date(), onChange: (_: unknown, d?: Date) => d && setDate(d.toLocaleDateString('en-CA')) });
-      else setShowPicker(!showPicker);
-      return;
-    }
+    const how = openDatePicker(date, setDate);
+    if (how === 'inline') setShowPicker(!showPicker);
+    if (how) return;
     pickOption({
       title: t('expenses.date'),
       allowCustom: false,
@@ -277,7 +267,7 @@ export function AddExpense() {
         <Chip icon={Calendar} label={when} onPress={pickDay} a11y={`${t('expenses.date')}: ${when}`} />
         {fuel ? <Chip icon={Gauge} label={odo.trim() ? `${shown(odo)} ${t(`home.${vehicle?.odometer_unit ?? 'km'}`)}` : t('expenseFlow.reading')} onPress={() => setShowOdo(!showOdo)} a11y={t('expenses.reading')} /> : null}
       </View>
-      {showPicker && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={(d) => setDate(d.toLocaleDateString('en-CA'))} locale={arabic ? 'ar' : 'en'} /> : null}
+      {showPicker && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={setDate} /> : null}
 
       {fuel ? (
         <>

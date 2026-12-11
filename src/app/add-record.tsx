@@ -10,6 +10,7 @@ import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, TextInput, Vie
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { IosDatePicker, openDatePicker } from '@/components/DatePick';
 import { PageHeader } from '@/components/PageHeader';
 import { PartArt } from '@/components/PartArt';
 import { Receipt } from '@/components/receipt/Receipt';
@@ -226,13 +227,19 @@ export default function AddRecordScreen() {
   const setWho = (k: string) => setJobs((js) => js.map((j) => ({ ...j, specialist: k })));
   const choosePerson = () =>
     pickOption({ title: t('add.specialist'), options: specialists.map((s) => ({ id: s.key, label: bilingual(s, arabic), also: bilingual({ name_en: s.name_ar, name_ar: s.name_en }, arabic) })), allowCustom: false, onPick: ({ id }) => id && setWho(id) });
-  const chooseDate = () =>
+  // Q188 (BUG-012): the phone's calendar, any past day, like an expense; a build without the module keeps the 60-day list.
+  const [calendar, setCalendar] = useState(false);
+  const chooseDate = () => {
+    const how = openDatePicker(date, setDate);
+    if (how === 'inline') return setCalendar(!calendar);
+    if (how) return;
     pickOption({
       title: t('add.date'),
       options: Array.from({ length: 60 }, (_, i) => { const d = addDays(new Date(), -i); return { id: format(d, 'yyyy-MM-dd'), label: format(d, 'EEEE d MMMM', { locale }) }; }),
       allowCustom: false,
       onPick: ({ id }) => id && setDate(id),
     });
+  };
 
   // ── save ──
   // Field limits match the visits table check (v2_services_schema): workshop 200, phone 30, notes 2000 (BUG-013).
@@ -494,6 +501,7 @@ export default function AddRecordScreen() {
             <Text variant="tag" className="text-muted" numberOfLines={1}>{picked3 ? t('add.other') : format(parseISO(date), 'd MMM', { locale })}</Text>
           </Card>
         </View>
+        {calendar && Platform.OS === 'ios' ? <IosDatePicker date={date} onChange={(d) => { setDate(d); setCalendar(false); }} /> : null}
         <View className="gap-1 rounded-tile bg-panel px-5 py-4">
           <Text variant="caption" className="text-onpanel opacity-70">{t('flow.odometerThen')}</Text>
           <View className="flex-row items-center gap-2" style={{ direction: 'ltr' }}>

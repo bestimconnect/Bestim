@@ -1389,7 +1389,8 @@
     "delete": "Delete recording"
   },
   "common": {
-    "done": "Done"
+    "done": "Done",
+    "cancel": "Cancel"
   },
   "reading": {
     "noCar": {

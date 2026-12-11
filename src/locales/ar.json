@@ -1428,7 +1428,8 @@
     "delete": "حذف التسجيل"
   },
   "common": {
-    "done": "تم"
+    "done": "تم",
+    "cancel": "إلغاء"
   },
   "reading": {
     "noCar": {

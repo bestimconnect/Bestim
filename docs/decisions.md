@@ -1610,3 +1610,8 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 **Decision:** The fuel card's averages (L/100 km, km/L, EGP per km) are all litres, money and km between full tanks added up and divided once, not the mean of each fill's own figure. "Latest" stays the last full-tank pair.
 **Why:** A short top-up pair weighed as much as a long trip (5 EGP / 10 km and 4 EGP / 90 km showed 0.27 instead of 0.09); every fuel tracker averages by distance.
 **Spec for dev:** `src/lib/fuel.ts` `consumption().average`; asserted in `fuel.check.ts`.
+
+### Q188: One date rule for services and expenses (PM, 2026-12-11; QA BUG-012)
+**Decision:** A service and an expense take the same dates: any past day, never a future one, picked on the phone's own calendar ("يوم تاني" on add record opens it, like the expense date chip). The 60-day list stays only as the fallback for a build without the date module.
+**Why:** Older history (a service from last year) is exactly what owners log when they start; two different limits for the same kind of date looked like a bug. Past-dated readings are already checked on their own step (BUG-011/044).
+**Spec for dev:** `src/components/DatePick.tsx` (`openDatePicker`, `IosDatePicker`), used by `add-record.tsx` and `money/AddExpense.tsx`. Android's calendar draws month and day names in the phone's language (the module has no locale option on Android); its buttons use the app's language (`common.done` / `common.cancel`). iOS follows the app language.
