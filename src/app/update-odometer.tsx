@@ -62,6 +62,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const delta = reading - vehicle.current_odometer;
   const lower = !first && !fixing && delta < 0;
   const same = !first && delta === 0; // SC-19: nothing to save yet, and the line under the dial says so
+  const blank = typing === ''; // the field was tapped and is still empty: nothing to save (BUG-025)
   const avg = dailyAverage(useOdometerReadings(vehicle.id).data ?? []);
   const next = nextServiceIn(useCarParts(vehicle).parts, Math.max(0, delta));
   const days = vehicle.odometer_updated_at ? differenceInCalendarDays(new Date(), parseISO(vehicle.odometer_updated_at)) : 0;
@@ -138,8 +139,11 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
       <View className="flex-row items-center justify-center gap-2" style={{ direction: 'ltr' }}>
         {[-10, -1, 1, 10].map((n) => <Nudge key={n} shown={shown} step={n} max={MAX} />)}
       </View>
-      {/* a lower reading is refused: the reason sits right under the dial, where you are looking */}
-      {fixing ? <Text variant="caption" className="text-center text-muted">{t('odometer.fixHint')}</Text> : lower ? <Text variant="caption" className="text-center text-late">{t('errors.lowerReading')}</Text> : same ? <Text variant="caption" className="text-center text-muted">{t('odometer.same')}</Text> : first ? <Text variant="caption" className="text-center text-muted">{t('odometer.first')}</Text> : null}
+      {/* a lower reading is refused: the reason sits right under the dial, where you are looking. The line is always there (empty when
+          there's nothing to say), so the sheet doesn't jump under your thumb on the +/- buttons (BUG-025). A blank field says nothing. */}
+      <Text variant="caption" className={`min-h-[20px] text-center ${lower && !blank ? 'text-late' : 'text-muted'}`}>
+        {blank ? '' : fixing ? t('odometer.fixHint') : lower ? t('errors.lowerReading') : same ? t('odometer.same') : first ? t('odometer.first') : ''}
+      </Text>
       {first ? null : (
         <View className="gap-0.5">
           {rows.map(([k, v]) => <Kv key={k} k={k} v={v} />)}
@@ -150,10 +154,10 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
         <PressableScale accessibilityRole="button" accessibilityLabel={t('odometer.scan.row')} onPress={() => setScanning(true)} className="h-[58px] w-[58px] items-center justify-center rounded-full bg-paper">
           <Camera size={22} color={c.ink} strokeWidth={1.8} />
         </PressableScale>
-        <Button className="flex-1" title={t('odometer.cta')} onPress={() => save()} loading={saving} disabled={lower || same} />
+        <Button className="flex-1" title={t('odometer.cta')} onPress={() => save()} loading={saving} disabled={lower || same || blank} />
       </View>
       {canFix && !fixing ? (
-        <PressableScale accessibilityRole="button" onPress={() => setFixing(true)} className="min-h-[48px] items-center justify-center">
+        <PressableScale accessibilityRole="button" onPress={() => { setFixing(true); setTyping(null); rollTo(vehicle.current_odometer); }} className="min-h-[48px] items-center justify-center">
           <Text variant="label" className="text-ink">{t('odometer.fix')}</Text>
         </PressableScale>
       ) : null}
