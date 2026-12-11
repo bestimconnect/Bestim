@@ -130,7 +130,7 @@
       "weak": "Weak",
       "good": "Good",
       "strong": "Strong",
-      "rule": "At least 8 characters with a number",
+      "rule": "At least 8 characters. A number makes it stronger",
       "create": "Create account",
       "have": "I already have an account",
       "exists": "You already have an account with this email. Sign in, or reset your password if you forgot it.",
