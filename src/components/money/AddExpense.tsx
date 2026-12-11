@@ -19,6 +19,7 @@ import { maxJump } from '@/lib/odometerScan';
 import { hasReading } from '@/lib/reading';
 import { useOnce } from '@/lib/useOnce';
 import { useOnline } from '@/lib/online';
+import { newLogId } from '@/lib/saveLog';
 import { useCurrentVehicle, useExpenses, useVehicle } from '@/lib/queries';
 import { refreshRecords, removeRecord } from '@/lib/removeRecord';
 import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
@@ -66,6 +67,7 @@ export function AddExpense() {
   const [showPicker, setShowPicker] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [newId] = useState(newLogId); // made once per sheet: a retry after a lost reply writes the same row, not a copy (BUG-059)
   const [filled, setFilled] = useState(!editing); // edit: the form waits for the saved cost
   const [step, setStep] = useState(editing ? 2 : 1);
   const [showOdo, setShowOdo] = useState(false);
@@ -185,7 +187,7 @@ export function AddExpense() {
       };
       const { data, error: failed } = await (expenseId
         ? supabase.from('expenses').update(row).eq('id', expenseId)
-        : supabase.from('expenses').insert({ vehicle_id: vehicle.id, ...row })
+        : supabase.from('expenses').upsert({ id: newId, vehicle_id: vehicle.id, ...row })
       ).select('id').single();
       if (failed) throw failed;
       refreshRecords(qc);
