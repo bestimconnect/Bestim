@@ -1615,3 +1615,8 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 **Decision:** A service and an expense take the same dates: any past day, never a future one, picked on the phone's own calendar ("يوم تاني" on add record opens it, like the expense date chip). The 60-day list stays only as the fallback for a build without the date module.
 **Why:** Older history (a service from last year) is exactly what owners log when they start; two different limits for the same kind of date looked like a bug. Past-dated readings are already checked on their own step (BUG-011/044).
 **Spec for dev:** `src/components/DatePick.tsx` (`openDatePicker`, `IosDatePicker`), used by `add-record.tsx` and `money/AddExpense.tsx`. Android's calendar draws month and day names in the phone's language (the module has no locale option on Android); its buttons use the app's language (`common.done` / `common.cancel`). iOS follows the app language.
+
+### Q189: The language screen starts on Arabic (PM, 2026-12-11; QA BUG-040)
+**Decision:** The first-run language screen preselects العربية whatever the phone's language (was the phone's language). Its title, sub-line and Continue already follow the tapped card (Q161); now their font, alignment and arrow do too, before the layout flips on Continue.
+**Why:** Bestim is Arabic-first for Egyptian owners, and many Egyptian phones run in English; English stays one tap away.
+**Spec for dev:** `src/app/(onboarding)/language.tsx`; `Text` and `Button` take an optional `lang` for text in a language other than the app's.
