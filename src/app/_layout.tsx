@@ -200,6 +200,9 @@ function App() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         {/* Over the tabs, like a transparent modal: the page below (Home, My Cars) stays attached. The page runs its own open/close animation (components/CarFlight). */}
+        {/* A quick second tap on a row must not stack a second copy (two edit sheets: the lower one saved the old amount back, BUG-061). */}
+        <Stack.Screen name="visit/[id]" dangerouslySingular />
+        <Stack.Screen name="expense/[id]" dangerouslySingular />
         <Stack.Screen name="vehicle/[id]" options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false }} />
         {/* Opened from the car page (a transparent modal) a plain push shows as an inset card. These pages go full screen; */}
         {['part', 'edit-vehicle', 'car-360'].map((n) => <Stack.Screen key={n} name={n} options={{ presentation: 'fullScreenModal' }} />)}
@@ -207,7 +210,7 @@ function App() {
         <Stack.Screen name="capture/voice" options={{ ...sheetOptions, sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="capture/review-all" options={{ ...sheetOptions, sheetAllowedDetents: [0.8, 0.95], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="part-logs" options={{ ...sheetOptions, sheetAllowedDetents: [0.6, 0.95] }} />
-        <Stack.Screen name="capture/index" options={{ ...sheetOptions, sheetAllowedDetents: [0.92], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
+        <Stack.Screen name="capture/index" dangerouslySingular options={{ ...sheetOptions, sheetAllowedDetents: [0.92], sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="update-odometer" options={{ ...sheetOptions, sheetCornerRadius: 36, contentStyle: [themeVars[scheme], { backgroundColor: palette[scheme].white }] }} />
         <Stack.Screen name="sheet" options={sheetOptions} />
         <Stack.Screen name="switch-vehicle" options={sheetOptions} />
