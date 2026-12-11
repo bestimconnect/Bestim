@@ -9,7 +9,7 @@ import { shadows, useColors } from '@/lib/theme';
 
 /**
  * The top of Money, My cars and Menu: the car pill and the bell on the page, then a large title.
- * `back`: a pushed page gets a round back button first; a tab's own page gets the ☰ menu there instead (Q165).
+ * `back`: a pushed page gets a round back button first and no car pill; a tab's own page gets the ☰ menu there instead (Q165).
  */
 export function TabHeader({ title, allCars, back }: { title: string; allCars?: boolean; back?: boolean | 'home' }) {
   const { t } = useTranslation();
@@ -24,7 +24,8 @@ export function TabHeader({ title, allCars, back }: { title: string; allCars?: b
             <Back size={22} color={c.ink} />
           </PressableScale>
         ) : null}
-        <CarPill allCars={allCars} />
+        {/* A pushed page (a part, a visit's corrections) is about one car: no switcher that would name another (BUG-045). */}
+        {back === true ? null : <CarPill allCars={allCars} />}
         <View className="flex-1" />
         <BellButton tone="paper" />
       </View>
