@@ -2482,6 +2482,7 @@ export type Database = {
         Args: {
           p_floor: number
           p_from: number
+          p_since?: string
           p_skip: string
           p_vehicle: string
         }
