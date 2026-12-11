@@ -17,16 +17,17 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 
 import { SplashOverlay } from '@/components/SplashOverlay';
-import { Toast } from '@/components/Toast';
+import { Toast, toastError } from '@/components/Toast';
 import { CarLockGate } from '@/components/CarLockGate';
 import { UpdateGate } from '@/components/UpdateGate';
 import { Button, Text } from '@/components/ui';
-import { applyLanguage } from '@/lib/i18n';
+import i18n, { applyLanguage } from '@/lib/i18n';
 import { initMonitoring, reportError, wrapRoot } from '@/lib/monitoring';
 import { openedFromNotification, openTarget, syncNotifications } from '@/lib/notifications';
 import { useOnline } from '@/lib/online';
 import { DAY, dehydrateOptions, persister, queryClient } from '@/lib/queryClient';
 import { sessionFromUrl, useSession } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/lib/queries';
 import { palette } from '@/lib/palette';
 import { themeVars, useScheme } from '@/lib/theme';
@@ -65,6 +66,10 @@ export default wrapRoot(function RootLayout() {
 });
 
 const SIGNED_OUT_SCREENS = new Set(['/login', '/register', '/forgot-password', '/verify-email', '/reset-password']);
+// BUG-058: screens a set-up account never needs (reset-password stays: a recovery link signs in, then opens it). Restore and
+// delete-for-good are only for a soft-deleted account.
+const SETUP_SCREENS = new Set(['/login', '/register', '/forgot-password', '/verify-email', '/intro', '/language', '/profile-setup']);
+const DELETED_SCREENS = new Set(['/restore-account', '/purge-account']);
 
 function App() {
   const scheme = useScheme();
@@ -104,7 +109,8 @@ function App() {
     handledUrl.current = url;
     sessionFromUrl(url)
       .then((type) => type === 'recovery' && router.replace('/reset-password'))
-      .catch(() => router.replace({ pathname: '/login', params: { notice: 'linkExpired' } }));
+      // Signed in already (an old reset link): say so where they are, don't strand them on Sign in (BUG-058).
+      .catch(async () => ((await supabase.auth.getSession()).data.session ? toastError(i18n.t('auth.login.linkExpired')) : router.replace({ pathname: '/login', params: { notice: 'linkExpired' } })));
   }, [ready, url]);
   // A share link opened while signed out waits here until there's a full account (Q44; an old guest session counts as signed out).
   const shareToken = url?.match(/receive\?token=([\w-]+)/)?.[1];
@@ -160,6 +166,16 @@ function App() {
       else if (profile.data && !profile.data.onboarding_completed) router.replace('/add-vehicle');
     }
   }, [ready, language, userId, profile.data, session?.user.is_anonymous]);
+
+  // BUG-058: a link (or Back) can open any route. A set-up account on a sign-in, intro or set-up screen goes Home; restore and
+  // delete-for-good open only for a soft-deleted account, which can't leave them. Runs on every navigation, unlike the gate above.
+  const deleted = !!profile.data?.deleted_at;
+  const setUp = !!profile.data && !deleted && !!profile.data.full_name.trim() && !!profile.data.onboarding_completed;
+  useEffect(() => {
+    if (!ready || !fullAccount || !profile.data) return;
+    if (deleted ? !DELETED_SCREENS.has(pathname) : DELETED_SCREENS.has(pathname)) router.replace(deleted ? '/restore-account' : '/');
+    else if (setUp && SETUP_SCREENS.has(pathname)) router.replace('/');
+  }, [ready, fullAccount, profile.data, deleted, setUp, pathname]);
 
   if (!ready) return null;
   // Bottom sheets: the say-it / type-it chooser (13), the confirm sheet (Q55), switch vehicle (Q56) and the upgrade sheet (Q121).
