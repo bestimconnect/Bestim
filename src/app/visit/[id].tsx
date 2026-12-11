@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState, LoadingState } from '@/components/EmptyState';
+import { DeadEnd } from '@/components/ErrorState';
 import { PageHeader } from '@/components/PageHeader';
 import { PartArt } from '@/components/PartArt';
 import { Receipt } from '@/components/receipt/Receipt';
@@ -25,7 +26,7 @@ import { useCarParts, useVehicle, useVisit, vehicleName } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
 import { bilingual, useJobTypes, useSpecialists, visitTotals } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
-import { CloudOff, Wrench } from 'lucide-react-native';
+import { CloudOff } from 'lucide-react-native';
 
 // Record details as a receipt (Phase 6B "Opening an old record" d2): workshop, date, odometer, one line per job, total, the
 // invoice photo inside the paper, notes as the footer; below it the trust label, amendments (the original is always kept),
@@ -99,13 +100,7 @@ export default function VisitScreen() {
         {visit.fetchStatus === 'paused' ? <EmptyState icon={CloudOff} tone="sky" title={t('errors.network')} /> : <LoadingState />}
       </SafeAreaView>
     );
-  if (!v)
-    return (
-      <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
-        <PageHeader title={t('services.visitTitle')} />
-        <EmptyState icon={Wrench} title={t('services.emptyVisits')} />
-      </SafeAreaView>
-    );
+  if (!v) return <DeadEnd />; // a link to a missing or deleted visit (BUG-057)
   const jobs = v.jobs.slice().sort((a, b) => a.sort - b.sort);
   const jobName = (j: (typeof jobs)[number]) => { const jt = jobTypes.find((x) => x.id === j.job_type_id); return jt ? bilingual(jt, arabic) : (j.custom_name ?? '—'); };
   const sp0 = jobs[0] && (specialists.find((x) => x.key === jobs[0].specialist_key) ?? null);

@@ -2,14 +2,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Wallet } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
-import { EmptyState, LoadingState } from '@/components/EmptyState';
+import { LoadingState } from '@/components/EmptyState';
+import { DeadEnd } from '@/components/ErrorState';
 import { PageHeader } from '@/components/PageHeader';
 import { PartArt } from '@/components/PartArt';
 import { Receipt } from '@/components/receipt/Receipt';
@@ -58,13 +58,7 @@ export default function ExpenseScreen() {
   }, [stamp]);
 
   if (query.isPending) return <LoadingState />;
-  if (!e)
-    return (
-      <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
-        <PageHeader title={t('recordView.expenseTitle')} />
-        <EmptyState icon={Wallet} title={t('expenses.emptyTitle')} />
-      </SafeAreaView>
-    );
+  if (!e) return <DeadEnd />; // a link to a missing or deleted expense (BUG-057)
   const sub = tree.find((x) => x.expense_code === e.category);
   const name = sub ? (arabic ? sub.name_ar : sub.name_en) : t(`expenses.chip.${e.category}`);
   const amount = Number(e.amount);

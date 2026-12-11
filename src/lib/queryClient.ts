@@ -14,7 +14,10 @@ import { supabase } from './supabase';
 // Offline (screens 47/48, decisions Q45): cached data is persisted to the device, the connection state comes
 // from NetInfo, and a log saved offline is a paused mutation that resumes on reconnect or after a restart.
 export const DAY = 24 * 60 * 60 * 1000;
-export const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 7 * DAY } } });
+// A rule the database enforces (lower reading, plan limit, constraint, bad input): sending it again won't help. Anything else (no answer) is retried.
+const ruleError = (e: unknown) => /^(P0|22|23|42|PGRST)/.test((e as { code?: string })?.code ?? '');
+// A rule or bad-input error (a link with a bad id: 22P02, no row: PGRST116) won't change on a retry: fail at once, not after ~30 s (BUG-057).
+export const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 7 * DAY, retry: (n, e) => n < 3 && !ruleError(e) } } });
 
 /** Saves a form is awaiting online: the form shows its own error and forgets them (forgetSave). */
 export const watchedSaves = new WeakSet<object>();
@@ -23,8 +26,7 @@ export function forgetSave(vars: object) {
   const m = cache.find({ predicate: (x) => x.state.variables === vars });
   if (m) cache.remove(m);
 }
-// A rule the database enforces (lower reading, plan limit, constraint): sending it again won't help. Anything else (no answer) is retried.
-const ruleError = (e: unknown) => /^(P0|23|42|PGRST)/.test((e as { code?: string })?.code ?? '');
+
 // A queued save that still fails when it is finally sent is kept (and persisted) with its error, so Timeline can offer Try again /
 // Discard; before BUG-010 it was dropped with no word to the user. Without an end time (Infinity) a failed save is never forgotten.
 const keepFailed = {

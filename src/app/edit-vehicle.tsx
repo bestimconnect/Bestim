@@ -11,6 +11,7 @@ import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { CAR_COLORS } from '@/lib/carColors';
 import { vehicleArt } from '@/lib/vehicleArt';
 import { LoadingState } from '@/components/EmptyState';
+import { DeadEnd } from '@/components/ErrorState';
 import { ColorPicker } from '@/components/ColorPicker';
 import { cleanDigits, joinPlate, PlateField, splitPlate } from '@/components/Plate';
 import { PageHeader as Header } from '@/components/PageHeader';
@@ -120,6 +121,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
 
 export default function EditVehicleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const vehicle = useVehicle(id).vehicle;
+  const { vehicle, isSuccess } = useVehicle(id);
+  if (!vehicle && isSuccess) return <DeadEnd />; // the cars are loaded and this one isn't among them (BUG-057)
   return vehicle ? <Form vehicle={vehicle} /> : <SafeAreaView className="flex-1 bg-paper"><Header title="" /><LoadingState /></SafeAreaView>;
 }
