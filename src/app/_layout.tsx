@@ -70,6 +70,8 @@ const SIGNED_OUT_SCREENS = new Set(['/login', '/register', '/forgot-password', '
 // delete-for-good are only for a soft-deleted account.
 const SETUP_SCREENS = new Set(['/login', '/register', '/forgot-password', '/verify-email', '/intro', '/language', '/profile-setup']);
 const DELETED_SCREENS = new Set(['/restore-account', '/purge-account']);
+// Open to a signed-out person besides the sign-in screens: the intro, the language choice, and the legal pages (/page/...).
+const OPEN_SCREENS = new Set(['/intro', '/language']);
 
 function App() {
   const scheme = useScheme();
@@ -176,6 +178,12 @@ function App() {
     if (deleted ? !DELETED_SCREENS.has(pathname) : DELETED_SCREENS.has(pathname)) router.replace(deleted ? '/restore-account' : '/');
     else if (setUp && SETUP_SCREENS.has(pathname)) router.replace('/');
   }, [ready, fullAccount, profile.data, deleted, setUp, pathname]);
+  // BUG-081 (signed-out twin of BUG-058): a link opened while signed out can land on any app screen; send it to the intro.
+  // A share link's token is already kept above for after sign-in.
+  useEffect(() => {
+    if (!ready || userId) return;
+    if (!SIGNED_OUT_SCREENS.has(pathname) && !OPEN_SCREENS.has(pathname) && !pathname.startsWith('/page/')) router.replace('/intro');
+  }, [ready, userId, pathname]);
 
   if (!ready) return null;
   // Bottom sheets: the say-it / type-it chooser (13), the confirm sheet (Q55), switch vehicle (Q56) and the upgrade sheet (Q121).
