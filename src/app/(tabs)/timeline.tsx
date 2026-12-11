@@ -2,7 +2,7 @@ import { useRefresh } from '@/components/Refresh';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { type Mutation, useMutationState, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams, usePathname } from 'expo-router';
+import { router, useLocalSearchParams, useRoute } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Clock, Gauge, Wrench, ListFilter, SearchX, TriangleAlert, WifiOff, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { I18nManager, Pressable, ScrollView, View } from 'react-native';
@@ -60,7 +60,8 @@ export default function TimelineScreen() {
   const systemOf = Object.fromEntries((useJobTypes().data ?? []).map((j) => [j.id, j.system_id]));
   const tree = useRecordCategories().data ?? [];
   const onShowSaved = useShowSavedAction();
-  const tab = usePathname() === '/timeline';
+  // This screen's own route, not the top one: a sheet opened over the tab changed the path and swapped ☰ for a back arrow (BUG-031).
+  const tab = useRoute().name === 'timeline';
   const space = useTabBarSpace();
   const [seg, setSeg] = useState<'up' | 'done'>(p.filter ? 'done' : 'up');
   const [kind, setKind] = useState<Kind>('all');
