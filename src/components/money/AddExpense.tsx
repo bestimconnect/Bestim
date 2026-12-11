@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ar as arLocale, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Calendar, Camera, Gauge, X } from 'lucide-react-native';
@@ -15,6 +15,8 @@ import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { pickPhoto } from '@/lib/photo';
 import { num, numField } from '@/lib/numberInput';
+import { maxJump } from '@/lib/odometerScan';
+import { hasReading } from '@/lib/reading';
 import { useOnce } from '@/lib/useOnce';
 import { useOnline } from '@/lib/online';
 import { useCurrentVehicle, useExpenses, useVehicle } from '@/lib/queries';
@@ -76,7 +78,10 @@ export function AddExpense() {
   const reading = fuel && odo.trim() ? Math.round(num(odo)) : null;
   // A new cost dated today can't carry a reading below the car's (older dates are history; an edit may fix the record that set it).
   const tooLow = !editing && reading != null && date === daysAgo(0) && reading < (vehicle?.current_odometer ?? 0);
-  const valid = filled && !!vehicle && num(amount) > 0 && !tooLow;
+  // BUG-005: nor one far above it (a typo): the same pace as the update screen; the server raises the car only within it too.
+  const tooHigh = reading != null && !!vehicle && hasReading(vehicle) && reading > vehicle.current_odometer
+    + maxJump(vehicle.odometer_unit, differenceInCalendarDays(new Date(), parseISO(vehicle.odometer_updated_at!)));
+  const valid = filled && !!vehicle && num(amount) > 0 && !tooLow && !tooHigh;
   const when = date === daysAgo(0) ? t('capture.quick.today') : date === daysAgo(1) ? t('capture.quick.yesterday') : format(new Date(`${date}T00:00:00`), 'd MMM', { locale });
   const BackIcon = arabic ? ArrowRight : ArrowLeft;
   const cats = CATS.includes(cat) ? CATS : [...CATS, cat]; // an older cost (wash, insurance …) keeps its own category
@@ -274,7 +279,7 @@ export function AddExpense() {
         <>
           <View className="flex-row gap-2.5">
             <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, setLiters, 'liters')} returnKeyType="done" />
-            {showOdo || tooLow ? <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" autoFocus={showOdo && !odo} error={tooLow ? t('errors.lowerReading') : undefined} /> : null}
+            {showOdo || tooLow || tooHigh ? <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" autoFocus={showOdo && !odo} error={tooLow ? t('errors.lowerReading') : tooHigh ? t('errors.farReading', { value: vehicle?.current_odometer.toLocaleString('en-US') }) : undefined} /> : null}
           </View>
           <ToggleRow value={fullTank} onChange={setFullTank} label={t('expenses.fullTank')} className="gap-3 px-1">
             <View className="flex-1 gap-0.5">

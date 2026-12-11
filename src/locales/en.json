@@ -1322,6 +1322,7 @@
     "google": "Google sign-in didn't work. Try again or use your email.",
     "apple": "Apple sign-in didn't work. Try again or use your email.",
     "lowerReading": "It can't be lower than the current reading",
+    "farReading": "That's far above the car's reading ({{value}}). Check the number.",
     "needsReason": "This record is over a day old. Add a reason for the change.",
     "vehicleLocked": "This car is locked until you subscribe again. Its data is kept.",
     "suspended": "Your account is suspended. Contact us at info@bestim-eg.com."
