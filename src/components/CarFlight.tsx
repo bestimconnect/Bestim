@@ -37,7 +37,15 @@ export function CarFlight({ children }: { children: ReactNode }) {
       if (closing.current) return;
       closing.current = true;
       useFlight.setState({ flight: next, landed: true });
-      p.set(withTiming(0, TIMING, (done) => done && runOnJS(leave)()));
+      // BUG-003: the page always pops. A cancelled or lost animation callback (seen on Android) left a blank page behind.
+      let gone = false;
+      const go = () => {
+        if (gone) return;
+        gone = true;
+        leave();
+      };
+      p.set(withTiming(0, TIMING, () => runOnJS(go)()));
+      setTimeout(go, TIMING.duration + 200);
     });
     return () => {
       setCloser(null);
