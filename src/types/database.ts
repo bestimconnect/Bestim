@@ -1928,6 +1928,7 @@ export type Database = {
           fuel_type: string
           id: string
           is_primary: boolean
+          locked_at: string | null
           make: string
           model: string
           nickname: string | null
@@ -1953,6 +1954,7 @@ export type Database = {
           fuel_type?: string
           id?: string
           is_primary?: boolean
+          locked_at?: string | null
           make: string
           model: string
           nickname?: string | null
@@ -1977,6 +1979,7 @@ export type Database = {
           fuel_type?: string
           id?: string
           is_primary?: boolean
+          locked_at?: string | null
           make?: string
           model?: string
           nickname?: string | null
@@ -2385,6 +2388,7 @@ export type Database = {
           state: string
         }[]
       }
+      keep_vehicles: { Args: { p_keep: string[] }; Returns: undefined }
       log_ai_usage:
         | {
             Args: { p_kind: string; p_ms: number; p_ok: boolean }
@@ -2550,6 +2554,7 @@ export type Database = {
           weight: number
         }[]
       }
+      vehicle_lock_state: { Args: Record<PropertyKey, never>; Returns: Json }
       visit_snapshot: { Args: { p_visit_id: string }; Returns: Json }
       voice_usage_today: { Args: Record<PropertyKey, never>; Returns: number }
       widget_action: {

@@ -58,8 +58,21 @@ export function useVehicles() {
       const { data, error } = await supabase
         .from('vehicles')
         .select(`*, ${CATALOG_JOIN}`)
+        .is('locked_at', null) // Q184: a locked car is out of every list, picker, reminder and widget
         .order('is_primary', { ascending: false })
         .order('created_at');
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Cars locked after a plan ended (Q184): only listed, with a lock, on the car lists. Key ['vehicles', 'locked']. */
+export function useLockedVehicles() {
+  return useQuery({
+    queryKey: ['vehicles', 'locked'],
+    queryFn: async (): Promise<Vehicle[]> => {
+      const { data, error } = await supabase.from('vehicles').select(`*, ${CATALOG_JOIN}`).not('locked_at', 'is', null).order('created_at');
       if (error) throw error;
       return data;
     },

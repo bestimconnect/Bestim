@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SplashOverlay } from '@/components/SplashOverlay';
 import { Toast } from '@/components/Toast';
+import { CarLockGate } from '@/components/CarLockGate';
 import { UpdateGate } from '@/components/UpdateGate';
 import { Button, Text } from '@/components/ui';
 import { applyLanguage } from '@/lib/i18n';
@@ -192,7 +193,7 @@ function App() {
         <Stack.Screen name="notify-permission" options={{ presentation: 'modal' }} />
       </Stack>
       <Toast />
-      {splashDone ? <UpdateGate /> : <SplashOverlay onDone={endSplash} />}
+      {splashDone ? <><CarLockGate /><UpdateGate /></> : <SplashOverlay onDone={endSplash} />}
     </View>
     </GestureHandlerRootView>
   );

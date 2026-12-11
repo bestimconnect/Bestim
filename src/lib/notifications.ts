@@ -116,7 +116,7 @@ export async function syncNotifications() {
 
     const [profile, vehicles] = await Promise.all([
       supabase.from('profiles').select('notification_prefs').eq('id', user.id).single(),
-      supabase.from('vehicles').select(`*, ${CATALOG_JOIN}`),
+      supabase.from('vehicles').select(`*, ${CATALOG_JOIN}`).is('locked_at', null), // Q184: no reminders for a locked car
     ]);
     if (profile.error || vehicles.error) return;
     const tracked = await Promise.all(vehicles.data.map((v) => fetchTrackedRows(v.id))); // the same parts as Home (BUG-027: visits, not logs)

@@ -20,5 +20,6 @@ export function errorText(e: unknown, fallback = 'errors.generic'): string {
   if (name === 'AuthRetryableFetchError' || name === 'AbortError' || /network|failed to fetch|abort/i.test(message ?? '')) return i18n.t('errors.network');
   if (/lower_reading/.test(message ?? '')) return i18n.t('errors.lowerReading'); // the database's own refusals arrive in the message
   if (/needs_reason/.test(message ?? '')) return i18n.t('errors.needsReason');
+  if (/vehicle_locked/.test(message ?? '')) return i18n.t('errors.vehicleLocked'); // Q184
   return i18n.t(KEYS[code ?? ''] ?? fallback);
 }
