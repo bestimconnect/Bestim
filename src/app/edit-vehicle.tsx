@@ -86,7 +86,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
       <Header title={t('plate.edit')} sub={vehicleName(vehicle)} />
       {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
       <KeyboardAvoidingView className="flex-1" behavior="padding">
-      <ScrollView className="flex-1" contentContainerClassName="px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="px-6 pb-6 pt-2" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {/* The picture sits on the chosen colour, so a new colour shows at once (#102). */}
         <View className="mb-4 items-center rounded-[24px] bg-white py-3" style={tint ? { backgroundColor: `${tint}55` } : undefined}>
           <Image source={vehicleArt(car.type)} contentFit="contain" style={{ width: 220, height: 96 }} />

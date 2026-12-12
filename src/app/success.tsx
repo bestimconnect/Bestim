@@ -106,7 +106,7 @@ export default function Success() {
     return (
       <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
         <Stack.Screen options={{ gestureEnabled: false }} />
-        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-5 pb-4 pt-6">
+        <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="gap-4 px-5 pb-4 pt-6">
           <Receipt
             title={t('expenseFlow.voiceTitle')}
             refNo={vehicle ? vehicleName(vehicle) : undefined}

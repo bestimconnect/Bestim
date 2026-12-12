@@ -68,8 +68,8 @@ export default function VehiclesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper">
       <Backdrop />
-      <ScrollView refreshControl={refresh} contentContainerClassName="gap-6 px-6" contentContainerStyle={{ paddingBottom: space }}>
-        <TabHeader title={t('vehicles.title')} />
+      <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerClassName="gap-6 px-6" contentContainerStyle={{ paddingBottom: space }}>
+        <TabHeader title={t('vehicles.title')} noCar />
         {!vehicles ? (
           <LoadingState />
         ) : vehicles.length === 0 ? (

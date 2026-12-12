@@ -215,7 +215,7 @@ export default function AddVehicleInfoScreen() {
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-016). */}
       <KeyboardAvoidingView className="flex-1" behavior="padding">
-      <ScrollView className="flex-1" contentContainerClassName="px-6 pb-6 pt-3.5" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="px-6 pb-6 pt-3.5" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View className="h-[50px] flex-row items-center justify-between">
           {canBack ? (
             <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={() => (step === 2 ? setStep(1) : router.back())} className="h-[50px] w-[50px] items-center justify-center rounded-full bg-white">

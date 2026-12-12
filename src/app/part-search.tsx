@@ -76,7 +76,7 @@ export default function PartSearchScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <PageHeader title={t('services.searchTitle')} />
-      <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="gap-3 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">
         <Field label={t('services.searchHint')} value={q} onChangeText={setQ} autoFocus autoCorrect={false} returnKeyType="search" />
         {!online ? <Text variant="caption" className="text-muted">{t('services.needsConnection')}</Text> : null}
         {busy ? <ActivityIndicator /> : null}

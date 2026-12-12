@@ -628,7 +628,7 @@ export default function AddRecordScreen() {
             <Text variant="tag" className="text-muted">{t('flow.stepOf', { n: number })}</Text>
           </View>
         ) : null}
-        <ScrollView className="flex-1" contentContainerClassName="gap-4 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">{body}</ScrollView>
+        <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="gap-4 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">{body}</ScrollView>
         {footer ? <FooterBar inset={false}>{footer}</FooterBar> : null}
       </KeyboardAvoidingView>
       <BottomSheet open={!!open} onClose={() => setLine(null)}>

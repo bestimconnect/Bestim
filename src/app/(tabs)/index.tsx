@@ -99,7 +99,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   };
 
   return (
-    <ScrollView refreshControl={refresh} className="flex-1 bg-paper" contentContainerClassName="grow" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: space }}>
+    <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} className="flex-1 bg-paper" contentContainerClassName="grow" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: space }}>
       <View className="gap-4">
         <View className="flex-row items-center gap-3 px-5">
           <MenuButton />
@@ -254,7 +254,7 @@ function Empty() {
   const space = useTabBarSpace();
   const { t } = useTranslation();
   return (
-    <ScrollView refreshControl={refresh} className="flex-1 bg-paper" contentContainerClassName="grow gap-4 px-5" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: space }}>
+    <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} className="flex-1 bg-paper" contentContainerClassName="grow gap-4 px-5" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: space }}>
       <View className="flex-row items-center gap-3">
         <MenuButton />
         <View className="flex-1" />

@@ -75,7 +75,7 @@ export default function Expenses() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top']}>
       <Backdrop />
-      <ScrollView refreshControl={refresh} contentContainerClassName="gap-4 px-6 grow" contentContainerStyle={{ paddingBottom: space }}>
+      <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} contentContainerClassName="gap-4 px-6 grow" contentContainerStyle={{ paddingBottom: space }}>
         <TabHeader title={t('expenses.title')} allCars />
         <Segment value={mode} onChange={(v) => setView({ mode: v, key: keyOf(v) })} options={(['month', 'year'] as const).map((v) => ({ value: v, label: t(`expenses.period.${v}`) }))} />
         {query.isPending && !query.data ? (
