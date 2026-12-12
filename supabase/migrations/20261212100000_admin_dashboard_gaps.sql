@@ -76,7 +76,7 @@ begin
     'corrections', (select count(*) from public.visit_corrections where corrected_by = p.id),
     'vehicles', coalesce((select jsonb_agg(jsonb_build_object('make', v.make, 'model', v.model, 'year', v.year,
         'odometer', v.current_odometer, 'unit', v.odometer_unit, 'primary', v.is_primary,
-        'locked', v.locked_at is not null) order by v.created_at)
+        'locked', (to_jsonb(v) ->> 'locked_at') is not null) /* works before car_lock is applied */ order by v.created_at)
         from public.vehicles v where v.user_id = p.id and v.deleted_at is null), '[]'),
     'deletion_requested_at', p.deleted_at,
     'recent_logs', public.admin_visit_rows(p.id, 10, 0),
