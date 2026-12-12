@@ -14,7 +14,7 @@ import { parseBody } from '@/lib/pageText';
 import { supabase } from '@/lib/supabase';
 import { shadows } from '@/lib/theme';
 
-const PAGES = ['terms', 'privacy', 'refund', 'support', 'about'] as const;
+const PAGES = ['terms', 'privacy', 'refund', 'delete-account', 'support', 'about'] as const;
 const EMAIL = /([\w.+-]+@[\w-]+\.[\w.]+)/;
 
 /** Page text with every email address tappable (opens a new mail, SC-47.a). */
@@ -50,7 +50,7 @@ export default function SitePageScreen() {
         <View className="flex-row flex-wrap gap-2">
           {PAGES.map((p) => (
             <PressableScale key={p} accessibilityRole="tab" accessibilityState={{ selected: p === slug }} onPress={() => setSlug(p)} className={`min-h-[48px] justify-center rounded-full px-4 ${p === slug ? 'bg-ink' : 'bg-white'}`} style={p === slug ? undefined : { boxShadow: shadows.ring }}>
-              <Text variant="body-sm" className={p === slug ? 'font-medium text-paper' : 'text-ink'}>{t(`account.${p}`)}</Text>
+              <Text variant="body-sm" className={p === slug ? 'font-medium text-paper' : 'text-ink'}>{t(p === 'delete-account' ? 'account.deleteAccount' : `account.${p}`)}</Text>
             </PressableScale>
           ))}
         </View>

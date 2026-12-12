@@ -2467,6 +2467,14 @@ export type Database = {
         Args: { aliases: string[]; name_ar: string; name_en: string }
         Returns: string
       }
+      set_app_update: {
+        Args: { min_version: string; required_after: string }
+        Returns: undefined
+      }
+      set_store_links: {
+        Args: { android: string; gallery: string; ios: string }
+        Returns: undefined
+      }
       share_snapshot: { Args: { p: Json; p_costs: boolean }; Returns: Json }
       soft_delete_my_account: {
         Args: Record<PropertyKey, never>
