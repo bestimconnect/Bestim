@@ -47,7 +47,7 @@ export default function Pick() {
       <PageHeader title={title} />
       <View className="flex-1 gap-4 px-6 pt-2">
         <Field label={t('pick.search')} value={query} onChangeText={setQuery} autoCorrect={false} keyboardType={numeric ? 'number-pad' : 'default'} returnKeyType="search" autoFocus accessibilityLabel={`${t('pick.search')}: ${title}`} />
-        <FlatList
+        <FlatList showsVerticalScrollIndicator={false}
           data={found}
           keyExtractor={(o) => o.id}
           keyboardShouldPersistTaps="handled"

@@ -70,7 +70,7 @@ export function CarLockGate() {
       </View>
       <Text variant="heading">{t('carLock.title', { count: max })}</Text>
       <Text variant="body" className="text-muted">{t('carLock.body', { count: max })}</Text>
-      <ScrollView contentContainerClassName="gap-2.5 py-2">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-2.5 py-2">
         {cars.map((v) => {
           const on = keep.includes(v.id);
           return (

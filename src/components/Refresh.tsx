@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { RefreshControl } from 'react-native';
 
 /**
- * Pull-to-refresh for a ScrollView: `<ScrollView refreshControl={useRefresh()}>`. Refetches what's on screen.
+ * Pull-to-refresh for a ScrollView: `<ScrollView showsVerticalScrollIndicator={false} refreshControl={useRefresh()}>`. Refetches what's on screen.
  * `offset` pushes the spinner down on screens that draw under the status bar (Home), where it would hide behind the notch.
  * `tint` recolours the iPhone spinner for a dark top.
  */

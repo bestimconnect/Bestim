@@ -19,7 +19,7 @@ export function OfflineHome({ vehicle }: { vehicle: Vehicle }) {
     openManual({ vehicleId: vehicle.id }); // UX-03: "اكتب سجل" means typing: open the by-hand form, not the voice sheet
   };
   return (
-    <ScrollView className="flex-1 bg-paper" contentContainerClassName="gap-6 px-6" contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: space }}>
+    <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-paper" contentContainerClassName="gap-6 px-6" contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: space }}>
       <Backdrop />
       <Card tone="sky" className="gap-1 p-4">
         <Text variant="label">{t('feedback.offline.bannerTitle')}</Text>

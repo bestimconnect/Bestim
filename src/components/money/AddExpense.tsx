@@ -203,7 +203,7 @@ export function AddExpense() {
 
   return (
     // A formSheet lays out one scroll view as its root; a header or footer beside it gets hidden under it.
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="gap-3 px-5 pt-3" contentContainerStyle={{ paddingBottom: bottom + 16 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+    <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-white" contentContainerClassName="gap-3 px-5 pt-3" contentContainerStyle={{ paddingBottom: bottom + 16 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View className="h-1 w-[38px] self-center rounded-full bg-tick" />
       {editing ? null : <Progress value={step / 2} />}
       <View className="flex-row items-center justify-between">

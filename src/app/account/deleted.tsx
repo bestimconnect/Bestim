@@ -55,7 +55,7 @@ export default function DeletedScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <PageHeader title={t('restore.deletedTitle')} />
-      <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2">
+      <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-2">
         <Text variant="caption" className="text-muted">{t('restore.deletedSub')}</Text>
         {items.length === 0 && !list.isPending ? <EmptyState icon={Trash2} title={t('restore.deletedEmpty')} /> : null}
         {items.map((it) => {

@@ -38,7 +38,7 @@ export function DeleteConfirm({ header, title, name, body, keep, error, confirmL
       <PageHeader title={header} />
       {/* Keeps the bottom button above the keyboard; Android is edge-to-edge, so the window no longer shrinks for it (BUG-025). */}
       <KeyboardAvoidingView className="flex-1" behavior="padding">
-      <ScrollView className="flex-1" contentContainerClassName="grow gap-4 px-6 pb-4 pt-6" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+      <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="grow gap-4 px-6 pb-4 pt-6" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
         <View className="items-center"><IconTile icon={Trash2} tone="blush" size={72} color={c.danger} /></View>
         <Text variant="title" className="text-center">{title}</Text>
         {name ? <Text variant="label" className="text-center text-muted">{name}</Text> : null}
