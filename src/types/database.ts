@@ -2467,6 +2467,10 @@ export type Database = {
         Args: { aliases: string[]; name_ar: string; name_en: string }
         Returns: string
       }
+      set_app_update: {
+        Args: { min_version: string; required_after: string }
+        Returns: undefined
+      }
       set_store_links: {
         Args: { android: string; gallery: string; ios: string }
         Returns: undefined
