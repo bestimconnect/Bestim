@@ -1743,7 +1743,8 @@
     "badCode": "This code is not valid or has ended.",
     "tooMany": "Too many tries. Try again in an hour.",
     "full": "A car can have 5 people at most.",
-    "notInPlan": "Your plan does not include a family car."
+    "notInPlan": "Your plan does not include a family car.",
+    "inviteTo": "Invite someone to {{car}}"
   },
   "proWelcome": {
     "title": "Welcome to {{plan}}! 🎉",

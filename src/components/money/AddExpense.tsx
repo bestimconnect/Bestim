@@ -263,7 +263,7 @@ export function AddExpense() {
           autoFocus={!editing}
           accessibilityLabel={t('expenses.sheet.amount')}
           className="min-w-[60px] p-0 text-ink"
-          style={{ fontFamily: 'Poppins_300Light', fontSize: amount.length > 6 ? 40 : 64, lineHeight: amount.length > 6 ? 48 : 72, letterSpacing: -2.4, maxWidth: '80%', textAlign: 'center', fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center' }}
+          style={{ fontFamily: 'Poppins_300Light', fontSize: amount.length > 6 ? 40 : 64, lineHeight: Platform.OS === 'android' ? (amount.length > 6 ? 48 : 72) : undefined, /* iPhone cuts the top of typed digits with a fixed line height */  letterSpacing: -2.4, maxWidth: '80%', textAlign: 'center', fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center' }}
           // Android's extra font padding inside the fixed line height cut the top of the grey "0" (BUG-052, as BUG-017).
         />
         <Text variant="caption" className="pb-3 text-muted">{t('expenses.currency')}</Text>

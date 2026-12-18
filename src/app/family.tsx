@@ -12,7 +12,7 @@ import { can, useEntitlements } from '@/lib/entitlements';
 import { showUpgrade } from '@/lib/entitlements';
 import { useIsOwner } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { useVehicle } from '@/lib/queries';
+import { useCurrentVehicle, useVehicle, vehicleName } from '@/lib/queries';
 
 // A family car (round 1.3). With a car (vehicleId): who is on it, invite someone, remove / leave.
 // Without: join a car with a code someone sent you. The code is shown once, works once, ends in 48 hours.
@@ -21,6 +21,9 @@ export default function Family() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId?: string }>();
   const { vehicle } = useVehicle(vehicleId);
   const owner = useIsOwner(vehicle);
+  // Opened from Account or the welcome screen (no car): an owner gets a way to their current car, not only the join box.
+  const current = useCurrentVehicle().vehicle;
+  const mine = useIsOwner(current);
   const ent = useEntitlements().data;
   const qc = useQueryClient();
   const [code, setCode] = useState('');
@@ -91,6 +94,7 @@ export default function Family() {
           </>
         ) : (
           <>
+            {current && mine ? <Button title={t('family.inviteTo', { car: vehicleName(current) })} onPress={() => router.setParams({ vehicleId: current.id })} /> : null}
             <Text className="text-muted">{t('family.joinBody')}</Text>
             <Field label={t('family.code')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} />
             <Button title={t('family.join')} loading={busy} disabled={code.trim().length < 6} onPress={join} />

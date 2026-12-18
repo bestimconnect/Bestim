@@ -68,7 +68,10 @@ export function usePlans() {
       if (error) throw error;
       const plans = data as unknown as Plan[];
       // Sales: the database says which are on now; a failure here only means no sale is shown.
-      const sales = (await supabase.rpc('active_sales')).data ?? [];
+      // A sale is for the first payment only (price_quote): someone who has paid before is shown the normal price.
+      const me = (await supabase.auth.getSession()).data.session?.user.id;
+      const paidBefore = me ? !!(await supabase.from('payments').select('id').eq('user_id', me).in('status', ['paid', 'refunded']).limit(1)).data?.length : false;
+      const sales = paidBefore ? [] : (await supabase.rpc('active_sales')).data ?? [];
       return plans.map((p) => {
         const s = sales.find((x) => x.plan_id === p.id);
         return s ? { ...p, sale: { monthly: s.sale_price_monthly, yearly: s.sale_price_yearly, ends_at: s.sale_ends_at, name_ar: s.sale_name_ar, name_en: s.sale_name_en } } : p;

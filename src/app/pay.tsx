@@ -51,6 +51,7 @@ export default function Pay() {
       const { data } = await supabase.from('payments').select('status').eq('id', paymentId.current!).single();
       if (data?.status === 'paid') {
         await queryClient.invalidateQueries({ queryKey: ['entitlements'] });
+        void queryClient.invalidateQueries({ queryKey: ['plans'] }); // the first-payment sale is used up
         setStep('paid');
         return router.replace({ pathname: '/pro-welcome', params: { plan: planId } } as unknown as Href);
       }

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { SaleLine } from '@/components/SaleLine';
 import { Check, CloudOff, Minus, Star, X } from 'lucide-react-native';
@@ -9,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { Button, FooterBar, Num, PressableScale, Text } from '@/components/ui';
 import {
-  ctaText, payRoute, FEATURES, isFree, LIMITS, planLabel, planName, priceText, subscribe, trialPlan, useEntitlements, usePlans, type Plan,
+  ctaText, paymentConfig, payRoute, FEATURES, isFree, LIMITS, planLabel, planName, priceText, subscribe, trialPlan, useEntitlements, usePlans, type Plan,
 } from '@/lib/entitlements';
 import i18n from '@/lib/i18n';
 import { openPage } from '@/lib/links';
@@ -25,6 +26,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
   const insets = useSafeAreaInsets();
   const plans = usePlans();
   const ent = useEntitlements().data;
+  const payments = useQuery({ queryKey: ['payment_config'], queryFn: paymentConfig });
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // D-114: a hidden plan the user is still on (Basic since Q182) is shown as theirs, from my_entitlements, not swapped for the default.
@@ -80,7 +82,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
       </View>
       <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-6 pt-3" showsVerticalScrollIndicator={false}>
         <Text variant="title">{t('plans.compare.title')}</Text>
-        <Text className="text-muted">{t('plans.compare.sub')}</Text>
+        {payments.data?.provider === 'off' ? <Text className="text-muted">{t('plans.compare.sub')}</Text> : null /* "free for now" only while it is */}
         <Text variant="caption" className="text-teal" accessibilityRole="link" onPress={() => openPage('refund')}>{t('account.refund')}</Text>
         {ent?.expires_at && new Date(ent.expires_at) > new Date() ? (
           <Text className="text-ink">{t('plans.until', { plan: planName(ent), date: new Date(ent.expires_at).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }) })}</Text>
