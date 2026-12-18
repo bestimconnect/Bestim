@@ -1139,6 +1139,8 @@
       "12 AM to 12 PM",
       "No quiet hours"
     ],
+    "pushReady": "This phone can receive messages from Bestim.",
+    "pushNotReady": "This phone can’t receive messages from Bestim yet.",
     "footnote": "We alert you when the state changes, with no daily repeat for the same reminder.",
     "save": "Save my preferences",
     "saved": "Preferences saved",

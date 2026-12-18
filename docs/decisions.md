@@ -1668,3 +1668,6 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 **Spec for dev:** migrations `20261219140000..0100`, `/family` screen. Tested with three accounts on dev.
 
 - **Q201 (2026-12-18, Shady):** after paying, the user comes back into the app (Paymob redirects to the `paymob-webhook/back/<scheme>` address, which opens the app) and sees "Welcome to Pro" with the unlocked features to try. The website page `/ar/pay-done` stays for website payments only.
+
+### Push "sent 0" root cause (2026-12-18)
+- `service_role` had no SELECT on `profiles` / `admins`; fixed by `20261220090000_push_service_grants.sql`. New server-side reads need an explicit grant too.

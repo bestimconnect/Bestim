@@ -50,6 +50,9 @@ const androidWidgets = [
 // APP_VARIANT=development (eas.json development/preview, local .env): a separate "Bestim Dev" app that installs
 // next to the store app and talks to the dev database. Anything else = the production app.
 module.exports = ({ config }) => {
+  // An Android build without Firebase installs fine and silently never gets a push: stop a store build instead.
+  if (process.env.EAS_BUILD_PROFILE === 'production' && process.env.EAS_BUILD_PLATFORM === 'android' && !process.env.GOOGLE_SERVICES_JSON)
+    throw new Error('GOOGLE_SERVICES_JSON is not set in EAS: this Android build could never receive push notifications.');
   if (process.env.APP_VARIANT === 'development') {
     config = {
       ...config,
