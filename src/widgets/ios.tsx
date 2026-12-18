@@ -27,12 +27,12 @@ type Env = WidgetEnvironment<{ look?: 'card' | 'glass' }>;
 const render = (p: Props, env: Env) => {
   'widget';
   const glass = env.configuration?.look === 'glass';
-  const dark = env.colorScheme === 'dark';
+  const dark = p.theme ? p.theme === 'dark' : env.colorScheme === 'dark'; // the app's theme, not the phone's (round 1.3)
   const C = glass
     ? { ink: '#FFFFFF', muted: '#E6EEEA', chip: '#FFFFFF38', ring: '#D3F53D' }
     : dark
       ? { ink: '#EEF2EF', muted: '#8B9690', chip: '#252D29', ring: '#D3F53D' }
-      : { ink: '#171B19', muted: '#5F6863', chip: '#EBEBE8', ring: '#4C9A4A' };
+      : { ink: '#171B19', muted: '#616A65', chip: '#EBEBE8', ring: '#4C9A4A' };
   const LIME = '#D3F53D';
   const INK = '#222E29';
   const RED = '#D6455F';

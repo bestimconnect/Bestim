@@ -52,6 +52,7 @@ export default function ReviewAll() {
   const arabic = i18n.language === 'ar';
 
   const vehicleOf = (r: BatchRecord) => vehicles.find((v) => v.id === r.vehicleId);
+  const carName = (id: string) => { const v = vehicles.find((x) => x.id === id); return v ? vehicleName(v) : ''; };
   const typeOf = (r: BatchRecord) => (r.kind === 'maintenance' ? types.find((s) => s.name_en === r.serviceType) : undefined);
   const typeName = (r: BatchRecord) => {
     const s = typeOf(r);
@@ -168,13 +169,14 @@ export default function ReviewAll() {
       }
       // The success receipt (UX-6B-2): one line per saved record, from the cards as they were saved.
       const all = useVoiceBatch.getState().records;
-      const lines = all.map((r) => ({
+      // Item 6: a reading is not a payment. Readings never print on the receipt; they are said under it, or alone on the odometer page.
+      const odos = all.flatMap((r) => (r.kind === 'odometer' ? [{ car: carName(r.vehicleId), reading: r.reading }] : []));
+      const lines = all.filter((r) => r.kind !== 'odometer').map((r) => ({
         name: title(r),
         amount: r.kind === 'maintenance' ? r.cost : r.kind === 'expense' ? r.amount : null,
         art: artName(r) ?? (r.kind === 'maintenance' ? 'General Repair' : null),
-        sub: r.kind === 'odometer' ? reading(r, r.reading) : undefined,
       }));
-      const params = { kind: 'batch', vehicleId, count: String(total), date: all.map((r) => ('date' in r ? r.date : null)).find(Boolean) ?? today, lines: JSON.stringify(lines), ...(review ? { review: '1' } : {}) };
+      const params = { kind: lines.length ? 'batch' : 'odometer', odos: JSON.stringify(odos), vehicleId, count: String(lines.length), date: all.map((r) => ('date' in r ? r.date : null)).find(Boolean) ?? today, lines: JSON.stringify(lines), ...(review ? { review: '1' } : {}) };
       pass();
       router.dismissAll();
       afterRecordSaved(params, () => router.push({ pathname: '/success', params })); // Q151: asked once, after the first saved record

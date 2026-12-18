@@ -706,7 +706,8 @@
       "successOne": "حفظنا سجلك.",
       "successMany": "حفظنا سجلاتك ({{count}}).",
       "successReview": "قراءة منهم شكلها غريب، فعلّمنا عليها للمراجعة.",
-      "liters": "{{value}} لتر"
+      "liters": "{{value}} لتر",
+      "odoUpdated": "تم تحديث العداد: {{value}} {{unit}}"
     },
     "manual": {
       "serviceType": "نوع الخدمة",

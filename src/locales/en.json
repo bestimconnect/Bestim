@@ -675,7 +675,8 @@
       "successOne": "We saved your record.",
       "successMany": "We saved your records ({{count}}).",
       "successReview": "One reading looked unusual, so it's marked for review.",
-      "liters": "{{value}} L"
+      "liters": "{{value}} L",
+      "odoUpdated": "Odometer updated: {{value}} {{unit}}"
     },
     "manual": {
       "serviceType": "Service type",
