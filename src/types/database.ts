@@ -450,6 +450,51 @@ export type Database = {
         }
         Relationships: []
       }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          ends_at: string | null
+          is_active: boolean
+          max_uses: number | null
+          percent: number
+          plan_id: string | null
+          starts_at: string | null
+          used_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          ends_at?: string | null
+          is_active?: boolean
+          max_uses?: number | null
+          percent: number
+          plan_id?: string | null
+          starts_at?: string | null
+          used_count?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          ends_at?: string | null
+          is_active?: boolean
+          max_uses?: number | null
+          percent?: number
+          plan_id?: string | null
+          starts_at?: string | null
+          used_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupons_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expenses: {
         Row: {
           amount: number
@@ -964,6 +1009,126 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_manual: {
+        Row: {
+          id: boolean
+          note_ar: string
+          note_en: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          note_ar?: string
+          note_en?: string
+        }
+        Update: {
+          id?: boolean
+          note_ar?: string
+          note_en?: string
+        }
+        Relationships: []
+      }
+      payment_settings: {
+        Row: {
+          methods: string[]
+          mode: string
+          platform: string
+          provider: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          methods?: string[]
+          mode?: string
+          platform: string
+          provider?: string
+          updated_at?: string
+        }
+        Update: {
+          methods?: string[]
+          mode?: string
+          platform?: string
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number
+          coupon: string | null
+          created_at: string
+          id: string
+          list_amount: number
+          mode: string
+          paid_at: string | null
+          paymob_order_id: string | null
+          paymob_txn_id: string | null
+          period: string
+          plan_id: string
+          platform: string
+          provider: string
+          reference: string | null
+          sale: boolean
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          coupon?: string | null
+          created_at?: string
+          id?: string
+          list_amount: number
+          mode: string
+          paid_at?: string | null
+          paymob_order_id?: string | null
+          paymob_txn_id?: string | null
+          period: string
+          plan_id: string
+          platform: string
+          provider: string
+          reference?: string | null
+          sale?: boolean
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          coupon?: string | null
+          created_at?: string
+          id?: string
+          list_amount?: number
+          mode?: string
+          paid_at?: string | null
+          paymob_order_id?: string | null
+          paymob_txn_id?: string | null
+          period?: string
+          plan_id?: string
+          platform?: string
+          provider?: string
+          reference?: string | null
+          sale?: boolean
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2305,6 +2470,7 @@ export type Database = {
           title_en: string
         }[]
       }
+      admin_delete_coupon: { Args: { p_code: string }; Returns: undefined }
       admin_list_admins: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2336,9 +2502,39 @@ export type Database = {
       }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_remove_admin: { Args: { p_user: string }; Returns: undefined }
+      admin_review_payment: {
+        Args: { p_action: string; p_payment: string }
+        Returns: undefined
+      }
       admin_role: { Args: Record<PropertyKey, never>; Returns: string }
+      admin_save_coupon: {
+        Args: {
+          p_active: boolean
+          p_code: string
+          p_ends: string
+          p_max: number
+          p_percent: number
+          p_plan: string
+          p_starts: string
+        }
+        Returns: undefined
+      }
       admin_set_fuel_price: {
         Args: { p_grade: number; p_price: number }
+        Returns: undefined
+      }
+      admin_set_manual_note: {
+        Args: { p_ar: string; p_en: string }
+        Returns: undefined
+      }
+      admin_set_payment_setting: {
+        Args: {
+          p_live_ready?: boolean
+          p_methods: string[]
+          p_mode: string
+          p_platform: string
+          p_provider: string
+        }
         Returns: undefined
       }
       admin_set_role: {
@@ -2445,6 +2641,7 @@ export type Database = {
           year: number
         }[]
       }
+      grant_paid_plan: { Args: { p_payment: string }; Returns: undefined }
       has_role: { Args: { roles: string[] }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       item_health: {
@@ -2500,13 +2697,48 @@ export type Database = {
       my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
       my_feature: { Args: { p_key: string }; Returns: boolean }
       my_limit: { Args: { p_key: string }; Returns: number }
+      my_quote: {
+        Args: { p_coupon?: string; p_period: string; p_plan: string }
+        Returns: {
+          amount: number
+          coupon: string
+          error: string
+          list_amount: number
+          sale: boolean
+        }[]
+      }
       normalize_ar: { Args: { t: string }; Returns: string }
       owns_log: { Args: { l: string }; Returns: boolean }
       owns_vehicle: { Args: { v: string }; Returns: boolean }
+      payment_config: {
+        Args: { p_platform: string }
+        Returns: {
+          methods: string[]
+          mode: string
+          note_ar: string
+          note_en: string
+          provider: string
+        }[]
+      }
       plan_entitlements: { Args: { p_user: string }; Returns: Json }
       plan_price: {
         Args: { p_plan: string; p_yearly?: boolean }
         Returns: number
+      }
+      price_quote: {
+        Args: {
+          p_coupon?: string
+          p_period: string
+          p_plan: string
+          p_user: string
+        }
+        Returns: {
+          amount: number
+          coupon: string
+          error: string
+          list_amount: number
+          sale: boolean
+        }[]
       }
       purge_soft_deleted: { Args: Record<PropertyKey, never>; Returns: Json }
       recompute_tracked: { Args: { p_vehicle_id: string }; Returns: undefined }
@@ -2576,6 +2808,16 @@ export type Database = {
           p_vehicle: string
         }
         Returns: undefined
+      }
+      submit_manual_payment: {
+        Args: {
+          p_coupon: string
+          p_period: string
+          p_plan: string
+          p_platform: string
+          p_reference: string
+        }
+        Returns: string
       }
       team_closed: { Args: { s: string }; Returns: boolean }
       team_comment: {
