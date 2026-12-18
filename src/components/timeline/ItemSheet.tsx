@@ -87,8 +87,11 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
   const { t } = useTranslation();
   const qc = useQueryClient();
   const cur = partIntervals(part);
+  // R3-004: a rule the part does not have stays off until the user turns it on; saving never adds one.
   const [km, setKm] = useState(cur.km ?? 5000);
   const [months, setMonths] = useState(cur.months ?? 6);
+  const [kmOn, setKmOn] = useState(cur.km != null);
+  const [monthsOn, setMonthsOn] = useState(cur.months != null);
   const pref = usePref(vehicleId, part.id);
   const [predict, setPredict] = useState(pref.predict);
   const [remindKm, setRemindKm] = useState(pref.remindKm);
@@ -96,9 +99,11 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
   const save = async () => {
     useSchedulePrefs.getState().save(prefKey(vehicleId, part.id), { predict, remindKm });
     setBusy(true);
-    const changes: { interval_km?: number; interval_months?: number } = {};
-    if (km !== cur.km) changes.interval_km = km;
-    if (months !== cur.months) changes.interval_months = months;
+    const changes: { interval_km?: number | null; interval_months?: number | null } = {};
+    const nextKm = kmOn ? km : null;
+    const nextMonths = monthsOn ? months : null;
+    if (nextKm !== cur.km) changes.interval_km = nextKm;
+    if (nextMonths !== cur.months) changes.interval_months = nextMonths;
     // This car's interval for the part lives on its tracked item (no 24-hour rule: a schedule is a setting, not history).
     let error: { message: string } | null = null;
     if (Object.keys(changes).length) error = (await supabase.from('tracked_items').update(changes).eq('id', part.id)).error;
@@ -110,8 +115,14 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
   return (
     <>
       <Text variant="heading" className="font-normal" onPress={onBack}>{t('tl.editTitle', { name })}</Text>
-      <Stepper label={t('tl.byKm', { u: unit })} value={km} unit={unit} step={500} min={500} onChange={setKm} />
-      <Stepper label={t('tl.byMonths')} value={months} unit={t('tl.months')} step={1} min={1} onChange={setMonths} />
+      <ToggleRow value={kmOn} onChange={(v) => (v || monthsOn) && setKmOn(v)} label={t('tl.useKm')} className="gap-3 rounded-input bg-paper px-4 py-3">
+        <Text variant="label" className="flex-1 font-normal">{t('tl.useKm')}</Text>
+      </ToggleRow>
+      {kmOn ? <Stepper label={t('tl.byKm', { u: unit })} value={km} unit={unit} step={500} min={500} onChange={setKm} /> : null}
+      <ToggleRow value={monthsOn} onChange={(v) => (v || kmOn) && setMonthsOn(v)} label={t('tl.useMonths')} className="gap-3 rounded-input bg-paper px-4 py-3">
+        <Text variant="label" className="flex-1 font-normal">{t('tl.useMonths')}</Text>
+      </ToggleRow>
+      {monthsOn ? <Stepper label={t('tl.byMonths')} value={months} unit={t('tl.months')} step={1} min={1} onChange={setMonths} /> : null}
       <ToggleRow value={predict} onChange={setPredict} label={t('tl.predict')} className="gap-3 rounded-input bg-paper px-4 py-3">
         <View className="flex-1">
           <Text variant="label" className="font-normal">{t('tl.predict')}</Text>

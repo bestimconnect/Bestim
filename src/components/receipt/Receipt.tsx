@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Image, type ImageSource } from 'expo-image';
+import { Check } from 'lucide-react-native';
 import { type ReactNode, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
@@ -75,7 +76,8 @@ export function Receipt({ title, subtitle, refNo, meta = [], lines, onAdd, addLa
   }, [stamp, still, h]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const paperStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -drop.value * h }] }));
-  const stampStyle = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ rotate: '-14deg' }, { scale: 2.4 - 1.4 * mark.value }] }));
+  // Ahmed (round 1.3): no big stamp over the receipt (it covered the notes and the bottom text). A small green check pops in beside the title instead.
+  const stampStyle = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ scale: mark.value }] }));
 
   return (
     <View style={{ overflow: stamp ? 'hidden' : 'visible' }}>
@@ -87,6 +89,11 @@ export function Receipt({ title, subtitle, refNo, meta = [], lines, onAdd, addLa
               {subtitle ? <Text variant="caption" style={{ color: SUB }} numberOfLines={2}>{subtitle}</Text> : null}
             </View>
             {refNo ? <Text variant="tag" style={{ color: SUB, writingDirection: 'ltr', textAlign: 'left' }} numberOfLines={2}>{refNo}</Text> : null}
+            {stamp ? (
+              <Animated.View accessibilityLabel={t('receipt.stamp')} className="h-8 w-8 items-center justify-center rounded-full" style={[{ backgroundColor: GOOD }, stampStyle]}>
+                <Check size={18} color="#FFFFFF" strokeWidth={3} />
+              </Animated.View>
+            ) : null}
           </View>
           <Dash />
           {meta.length ? (
@@ -143,12 +150,6 @@ export function Receipt({ title, subtitle, refNo, meta = [], lines, onAdd, addLa
           {Array.from({ length: 30 }, (_, i) => <View key={i} style={{ width: 12, height: 14, borderRadius: 7, backgroundColor: c.paper, marginTop: 0 }} />)}
         </View>
       </Animated.View>
-      {stamp ? (
-        <Animated.View pointerEvents="none" className="absolute self-center items-center rounded-xl px-5 py-2" style={[{ bottom: 18, borderWidth: 3, borderColor: GOOD, backgroundColor: 'rgba(255,255,255,0.7)' }, stampStyle]} accessibilityLabel={t('receipt.stamp')}>
-          {/* BUG-037: lands on the barcode at the foot of the receipt, not over the date and job; no English "SAVED" under it */}
-          <Text variant="title-m" className="font-bold" style={{ color: GOOD }}>{t('receipt.stamp')}</Text>
-        </Animated.View>
-      ) : null}
     </View>
   );
 }

@@ -69,3 +69,9 @@ export async function sessionFromUrl(url: string): Promise<string | null> {
   // The library returns the link's kind here ('recovery' for a reset link) but leaves it out of its types.
   return (data as { redirectType?: string | null }).redirectType ?? null;
 }
+
+/** Is this car mine (not a family car someone shared with me)? True while the session is still loading, so owners never see a flash of "view only". */
+export function useIsOwner(vehicle?: { user_id: string } | null) {
+  const me = useSession()?.user.id;
+  return !vehicle || !me || vehicle.user_id === me;
+}

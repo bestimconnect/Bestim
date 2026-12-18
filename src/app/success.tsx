@@ -18,7 +18,7 @@ import { partArt } from '@/lib/partArt';
 import { useCarPart, useProfile, useVehicle, vehicleName } from '@/lib/queries';
 
 type Params = {
-  kind?: 'log' | 'batch'; // batch = several records from one voice recording (Q67)
+  kind?: 'log' | 'batch' | 'odometer'; // batch = several records from one voice recording (Q67)
   count?: string; // batch: how many were saved
   vehicleId?: string;
   trackedId?: string; // the part the record did
@@ -30,6 +30,7 @@ type Params = {
   review?: string;
   nophoto?: string;
   queued?: string; // a voice recording kept for later (Q93)
+  odos?: string; // voice: JSON of the readings saved ({ car, reading }): shown on their own, never as receipt lines
   lines?: string; // batch: JSON of the saved records ({ name, amount, art, sub }), shown as the printed receipt (UX-6B-2)
 };
 type Line = { name: string; amount?: number | null; art?: string | null; sub?: string };
@@ -47,6 +48,7 @@ export default function Success() {
   const p = useLocalSearchParams<Params>();
   const { vehicle } = useVehicle(p.vehicleId);
   const service = useCarPart(vehicle, { trackedId: p.trackedId }).part;
+  const odos = (parse(p.odos) as unknown as { car: string; reading: number }[] | null) ?? [];
   const first = useProfile().data?.full_name?.trim().split(/\s+/)[0];
 
   // The one place with a celebration (decisions Q57): the badge pops, the lines rise, one success vibration.
@@ -101,6 +103,29 @@ export default function Success() {
     </Card>
   ) : null;
 
+  // Item 6: readings only. No receipt, no stamp, no money: the new number, the car, one way out.
+  if (p.kind === 'odometer')
+    return (
+      <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
+        <Stack.Screen options={{ gestureEnabled: false }} />
+        <View className="flex-1 justify-center gap-4 px-5">
+          <Animated.View entering={POP} className="h-24 w-24 items-center justify-center self-center rounded-full bg-lime">
+            <Check size={44} color="#171B19" strokeWidth={2.4} />
+          </Animated.View>
+          <Text variant="title" className="text-center">{t('odometer.saved')}</Text>
+          {odos.map((o) => (
+            <Card key={o.car + o.reading} className="items-center gap-1 p-4">
+              {odos.length > 1 && o.car ? <Text variant="caption" className="text-muted">{o.car}</Text> : null}
+              <Text variant="title" style={{ fontVariant: ['tabular-nums'], writingDirection: 'ltr' }}>{n(o.reading)} {unit}</Text>
+            </Card>
+          ))}
+        </View>
+        <FooterBar inset={false}>
+          <Button title={t('expenseFlow.ok')} onPress={home} />
+        </FooterBar>
+      </SafeAreaView>
+    );
+
   // Voice batch (record-flow v3): the printed receipt and its "تم" stamp; what else there is fades in after the stamp.
   if (receipt)
     return (
@@ -116,6 +141,7 @@ export default function Success() {
             stamp
           />
           <Animated.View entering={FadeInDown.delay(1700)} className="gap-4">
+            {odos.map((o) => <Text key={o.car + o.reading} variant="label" className="text-center">{t('capture.batch.odoUpdated', { value: n(o.reading), unit })}{odos.length > 1 && o.car ? ` · ${o.car}` : ''}</Text>)}
             <Text variant="caption" className="text-center text-muted">{body}</Text>
             {nextCard}
           </Animated.View>

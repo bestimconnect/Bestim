@@ -2,15 +2,17 @@ import { useRefresh } from '@/components/Refresh';
 import { onlineManager } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Car, Check } from 'lucide-react-native';
-import { useState } from 'react';
-import { I18nManager, KeyboardAvoidingView, ScrollView, Share, View } from 'react-native';
+import { format, parseISO } from 'date-fns';
+import { ar, enUS } from 'date-fns/locale';
+import { useEffect, useState } from 'react';
+import { I18nManager, Keyboard, KeyboardAvoidingView, ScrollView, Share, View } from 'react-native';
 
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { ErrorState } from '@/components/ErrorState';
-import { toastError } from '@/components/Toast';
+import { toast, toastError } from '@/components/Toast';
 import { openCapture } from '@/lib/reading';
 import { PageHeader } from '@/components/PageHeader';
 import { Button, Card, Chip, Choice, Field, FooterBar, Item, Note, Section, Text } from '@/components/ui';
@@ -27,7 +29,8 @@ type Mode = 'qr' | 'link';
 const tokenOf = (s: string) => s.trim().match(/token=([^&\s#]+)/)?.[1] ?? s.trim();
 
 export default function ShareScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = () => (i18n.language === 'ar' ? ar : enUS);
   const refresh = useRefresh();
   const vehicles = useVehicles();
   const { vehicle: current } = useCurrentVehicle();
@@ -39,11 +42,17 @@ export default function ShareScreen() {
   const { parts } = useCarParts(vehicle);
   const [mode, setMode] = useState<Mode>('qr');
   const [link, setLink] = useState<string | null>(null);
+  const [ends, setEnds] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [pasted, setPasted] = useState('');
   const [receiving, setReceiving] = useState(false); // the paste field has focus
   const ent = useEntitlements().data;
+  // R3-011: Android Back closes the keyboard but the field keeps focus: the keyboard closing ends "receiving" too.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => setReceiving(false));
+    return () => sub.remove();
+  }, []);
 
   const name = vehicle ? vehicleName(vehicle) : '';
   const count = logs.data?.length ?? 0;
@@ -54,18 +63,23 @@ export default function ShareScreen() {
     if (!onlineManager.isOnline()) return toastError(t('errors.network')); // fail fast instead of a long spinner (UX #150)
     setBusy(true);
     setError(false);
-    // Q43: reuse a pending unexpired share for this vehicle.
-    const old = days !== 7 ? { data: null as { share_token: string }[] | null } : await supabase.from('vehicle_shares').select('share_token').eq('vehicle_id', vehicle.id).eq('status', 'pending').gt('expires_at', new Date().toISOString()).limit(1);
-    let token = old.data?.[0]?.share_token;
-    if (!token) {
-      // ponytail: "no expiry" = 10 years
-      const ins = await supabase.from('vehicle_shares').insert({ vehicle_id: vehicle.id, ...(days !== 7 ? { expires_at: new Date(Date.now() + (days || 3650) * 864e5).toISOString() } : {}) }).select('share_token').single();
-      token = ins.data?.share_token;
-      if (!token && ins.error?.code === '42501') blockFeature({ plan_id: '-', entitlements: {} }, 'share_history'); // RLS: plan has no sharing
-    }
+    // R3-010: every link is new, with its own end date, and older open links of this car are stopped first (no more silent 30-day or no-expiry link behind "7 days").
+    const end = new Date(Date.now() + (days || 3650) * 864e5).toISOString(); // ponytail: "no expiry" = 10 years
+    await supabase.from('vehicle_shares').update({ status: 'expired' }).eq('vehicle_id', vehicle.id).eq('status', 'pending');
+    const ins = await supabase.from('vehicle_shares').insert({ vehicle_id: vehicle.id, expires_at: end }).select('share_token').single();
+    const token = ins.data?.share_token;
+    if (!token && ins.error?.code === '42501') blockFeature({ plan_id: '-', entitlements: {} }, 'share_history'); // RLS: plan has no sharing
+    if (token) setEnds(days ? end : null);
     setBusy(false);
     if (token) setLink(`${SITE}/receive?token=${token}`);
     else setError(true);
+  };
+  const stop = async () => {
+    if (!vehicle) return;
+    await supabase.from('vehicle_shares').update({ status: 'expired' }).eq('vehicle_id', vehicle.id).eq('status', 'pending');
+    setLink(null);
+    setEnds(null);
+    toast(t('share.stopped'));
   };
   const send = () => link && Share.share({ message: t('share.message', { vehicle: name, link }) });
 
@@ -101,6 +115,12 @@ export default function ShareScreen() {
               <Text variant="caption" selectable>{link}</Text>
               <Text variant="caption" className="text-muted">{t('share.noApp')}</Text>
             </Card>
+          ) : null}
+          {link ? (
+            <View className="items-center gap-1">
+              <Text variant="caption" className="text-muted">{ends ? t('share.ends', { date: format(parseISO(ends), 'd MMM yyyy', { locale: dateLocale() }) }) : t('share.endsNever')}</Text>
+              <Button title={t('share.stop')} variant="secondary" onPress={stop} />
+            </View>
           ) : null}
           <Card className="gap-2.5 p-4">
             <Text variant="caption" className="text-muted">{t('share.sees')}</Text>

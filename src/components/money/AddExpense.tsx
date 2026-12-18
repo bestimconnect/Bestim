@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { recordLocation } from '@/lib/location';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ar as arLocale, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -18,6 +19,7 @@ import { pickPhoto } from '@/lib/photo';
 import { num, numField, shown } from '@/lib/numberInput';
 import { maxJump } from '@/lib/odometerScan';
 import { hasReading } from '@/lib/reading';
+import { useFuelPrice } from '@/lib/fuelPrice';
 import { useOnce } from '@/lib/useOnce';
 import { useOnline } from '@/lib/online';
 import { newLogId } from '@/lib/saveLog';
@@ -56,7 +58,8 @@ export function AddExpense() {
   const editing = !!(expenseId || card);
   const [amount, setAmount] = useState('');
   const [cat, setCat] = useState(preset ?? 'fuel');
-  const [liters, setLiters] = useState('');
+  const [litersRaw, setLiters] = useState('');
+  const [litersTyped, setLitersTyped] = useState(false); // typed by hand: never touched by the estimate
   const [fullTank, setFullTank] = useState(true); // consumption is measured between full tanks (Q91)
   const [odo, setOdo] = useState('');
   const [place, setPlace] = useState('');
@@ -69,6 +72,10 @@ export function AddExpense() {
   const [step, setStep] = useState(editing || preset ? 2 : 1);
   const [showOdo, setShowOdo] = useState(false);
   const once = useOnce();
+  // Petrol price set in the dashboard: litres are estimated as amount / price until the person types their own (never overwritten after that).
+  const fuelPrice = useFuelPrice(vehicle?.fuel_grade);
+  const litersEstimated = cat === 'fuel' && !editing && !litersTyped && !!fuelPrice && num(amount) > 0;
+  const liters = litersEstimated ? String(Math.round((num(amount) / fuelPrice!) * 10) / 10) : litersRaw; // derived, so the estimate follows the amount and a typed value always wins
   const pass = useAskBeforeLeaving(useEdited([amount, liters, odo, place, photo], filled)); // Q167: only what was typed counts
   const [error, setError] = useState<string | null>(null);
   const arabic = i18n.language === 'ar';
@@ -182,6 +189,7 @@ export function AddExpense() {
       ).select('id').single();
       if (failed) throw failed;
       refreshRecords(qc);
+      if (!expenseId) recordLocation('expense', data.id); // not awaited: never slows or fails the save
       if (!expenseId && online) {
         pass();
         return router.replace({ pathname: '/expense/[id]', params: { id: data.id, stamp: '1' } }); // the receipt, with the "تم" stamp
@@ -255,7 +263,7 @@ export function AddExpense() {
           autoFocus={!editing}
           accessibilityLabel={t('expenses.sheet.amount')}
           className="min-w-[60px] p-0 text-ink"
-          style={{ fontFamily: 'Poppins_300Light', fontSize: amount.length > 6 ? 40 : 64, lineHeight: amount.length > 6 ? 48 : 72, letterSpacing: -2.4, maxWidth: '80%', textAlign: 'center', fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center' }}
+          style={{ fontFamily: 'Poppins_300Light', fontSize: amount.length > 6 ? 40 : 64, lineHeight: Platform.OS === 'android' ? (amount.length > 6 ? 48 : 72) : undefined, /* iPhone cuts the top of typed digits with a fixed line height */  letterSpacing: -2.4, maxWidth: '80%', textAlign: 'center', fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center' }}
           // Android's extra font padding inside the fixed line height cut the top of the grey "0" (BUG-052, as BUG-017).
         />
         <Text variant="caption" className="pb-3 text-muted">{t('expenses.currency')}</Text>
@@ -272,9 +280,10 @@ export function AddExpense() {
       {fuel ? (
         <>
           <View className="flex-row gap-2.5">
-            <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, setLiters, 'liters')} returnKeyType="done" />
+            <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, (v) => { setLitersTyped(true); setLiters(v); }, 'liters')} returnKeyType="done" />
             {showOdo || tooLow || tooHigh ? <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" autoFocus={showOdo && !odo} error={tooLow ? t('errors.lowerReading') : tooHigh ? t('errors.farReading', { value: vehicle?.current_odometer.toLocaleString('en-US') }) : undefined} /> : null}
           </View>
+          {litersEstimated ? <Text variant="caption" className="px-1 text-muted">{t('expenses.litersEstimate', { price: fuelPrice })}</Text> : null}
           <ToggleRow value={fullTank} onChange={setFullTank} label={t('expenses.fullTank')} className="gap-3 px-1">
             <View className="flex-1 gap-0.5">
               <Text variant="label">{t('expenses.fullTank')}</Text>

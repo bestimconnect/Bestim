@@ -1620,3 +1620,51 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 **Decision:** The first-run language screen preselects العربية whatever the phone's language (was the phone's language). Its title, sub-line and Continue already follow the tapped card (Q161); now their font, alignment and arrow do too, before the layout flips on Continue.
 **Why:** Bestim is Arabic-first for Egyptian owners, and many Egyptian phones run in English; English stays one tap away.
 **Spec for dev:** `src/app/(onboarding)/language.tsx`; `Text` and `Button` take an optional `lang` for text in a language other than the app's.
+
+## Round 1.3 (QA round 3 + ten new items; PM decisions made 2026-12-18 while the founder was away)
+
+### Q190: Android skips the flying-car animation (PM; R3-001)
+**Decision:** On Android the car does not fly between Home and Car details; it opens and closes normally. iPhone keeps the animation.
+**Why:** The animation left a white screen after Back on Android; a plain transition cannot fail.
+**Spec for dev:** `src/lib/carFlight.ts` (`Platform.OS !== 'android'`). Needs a real Android phone to confirm.
+
+### Q191: Share links are new each time, end on a date, and can be stopped (PM; R3-010)
+**Decision:** Every share creates a new link with an explicit end (7 days, 30 days, or 10 years for "no end"); older waiting links of the car expire; the screen shows the end date and a Stop sharing button.
+**Spec for dev:** `src/app/account/share.tsx`.
+
+### Q192: A reading flagged as odd can be typed again from the review screen (PM; R3-021)
+**Decision:** "Type it myself" shows a number box and Save; "Photograph again" is removed because the scan flow cannot target an existing visit.
+**Spec for dev:** migration `20261219090000_fix_visit_reading.sql`, `visit/review-reading.tsx`.
+
+### Q193: Small QA decisions (PM; R3-009, R3-016, R3-024)
+**Decision:** R3-009 keep the Arabic second line in the English app (it is a brand device). R3-016 deleting an expense asks first. R3-024 the dashboard Parts page now says it edits the older table, not the app's 228-job intervals.
+
+### Q194: Petrol grade and gearbox on every car (PM; items 1, 5 and 9)
+**Decision:** Add-car and edit-car ask petrol (80, 92 default, 95) / diesel / hybrid / electric and manual / automatic. Fuel prices per grade are set in the dashboard (Fuel prices); Add expense > Fuel estimates litres = amount / price until the person types their own.
+**Spec for dev:** migration `20261219100000_car_setup_fuel.sql`, `components/CarSpecs.tsx`, `lib/fuelPrice.ts`.
+
+### Q195: A reading is not a payment (PM; item 6)
+**Decision:** A voice recording with only an odometer reading ends on a small "reading saved" page: no receipt, no money. A mixed recording prints only the paid lines and says "Odometer updated" under the receipt. The big "done" stamp is replaced by a small green check beside the receipt title.
+**Spec for dev:** `capture/review-all.tsx`, `success.tsx` (`kind: 'odometer'`), `components/receipt/Receipt.tsx`.
+
+### Q196: Widgets follow the app's own theme (PM; item 2)
+**Decision:** The snapshot carries the app's light/dark choice; Android and iPhone widgets draw with the palette for it, not the phone's setting.
+**Spec for dev:** `lib/widgetSnapshot.ts` (`theme`), `widgets/android.tsx`, `widgets/ios.tsx`.
+
+### Q197: Sales (PM; item 4)
+**Decision:** A plan can carry a sale price (monthly and/or yearly), two Cairo days and an Arabic/English name. The percent is never typed: floor((price - sale) / price x 100). The server's clock decides when it is live (`active_sales()`, `plan_price()`). The sale applies to the first payment only; renewals use the normal price. Shown in the app, on the website and previewed in the dashboard Plans page.
+**Spec for dev:** migration `20261219110000_plan_sales.sql`, `lib/planRules.ts` (`priceNow`), `components/SaleLine.tsx`.
+
+### Q198: Payments: one place to control them (PM; item 3)
+**Decision:** Each platform (iPhone, Android, website) is set in the dashboard to Off, Paymob or Manual transfer, in Test or Live, with the methods allowed. Default everywhere is Off (everything free, as today). Store apps carry a dashboard warning: Apple and Google require their own billing for digital subscriptions. One payment = one month or one year, no auto-renewal. Pro is switched on only by the server: Paymob's signed message (HMAC checked, amount checked, same message cannot pay twice) or an admin approving a manual transfer. Coupons (percent, optional plan, dates, max uses) apply on top of the price in force. Live needs the typed word LIVE and live keys on the server; keys live only in Supabase secrets, never in git, the dashboard or the app. Refund: marks the record and ends the plan; the money goes back from Paymob's own dashboard.
+**Spec for dev:** migrations `20261219120000..0200`, functions `create-payment`, `paymob-webhook`, dashboard `/dashboard/payments`, app `/pay`. Paymob's hosted checkout opens in the in-app browser (works on both phones without a native SDK).
+
+### Q199: Location is optional and coarse (PM; item 8)
+**Decision:** An Account switch (off by default) keeps one point rounded to about 100 m for each new visit or expense. The place field people already have (workshop / description) stays editable. Points are kept 12 months, deleted with the account, and the dashboard shows only 10 km areas with at least 3 records.
+**Spec for dev:** migration `20261219130000_log_locations.sql`, `lib/location.ts`. Needs new native builds and the store privacy forms updated.
+
+### Q200: Family car (PM; item 10)
+**Decision:** The owner invites up to 4 people with a one-time 12-character code (48 hours, hashed in the database, 10 wrong tries an hour). Drivers see the car and every record, add their own visits, expenses and readings, edit only their own, and cannot edit, delete or share the car. When a driver leaves or deletes the account, their records move to the owner. Needs the `family_garage` plan switch (on for Pro and Max).
+**Spec for dev:** migrations `20261219140000..0100`, `/family` screen. Tested with three accounts on dev.
+
+- **Q201 (2026-12-18, Shady):** after paying, the user comes back into the app (Paymob redirects to the `paymob-webhook/back/<scheme>` address, which opens the app) and sees "Welcome to Pro" with the unlocked features to try. The website page `/ar/pay-done` stays for website payments only.

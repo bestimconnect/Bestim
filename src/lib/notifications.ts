@@ -75,7 +75,9 @@ export async function shouldAskNotifications() {
   const { useSettings } = await import('@/stores/settingsStore');
   const { data } = await supabase.auth.getSession();
   if (useSettings.getState().notifyAsked || !data.session) return false;
-  return (await Notifications.getPermissionsAsync()).status === 'undetermined';
+  // R3-027: Android 13+ reports "denied" (not "undetermined") until the first question, but still can ask: canAskAgain tells the two apart.
+  const p = await Notifications.getPermissionsAsync();
+  return p.status === 'undetermined' || (p.status === 'denied' && p.canAskAgain);
 }
 
 /** Q151: every service-record save ends here (the form, Mark done, voice; not costs, not the widget). Asks once, else the caller's exit. */

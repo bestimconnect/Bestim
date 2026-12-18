@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import type { TFunction } from 'i18next';
+import { Platform } from 'react-native';
 
 import { toast, toastError } from '@/components/Toast';
 import i18n from './i18n';
-import { can, limit, planWith, trialPlan } from './planRules';
+import { can, limit, planWith, priceNow, trialPlan } from './planRules';
 import { useSession } from './session';
 import { supabase } from './supabase';
 
-export { can, limit, planRaising, planWith, plansAbove, trialPlan } from './planRules';
+export { can, limit, planRaising, planWith, plansAbove, priceNow, trialPlan } from './planRules';
 
 // Subscription plans (migration 20261030090000_plans.sql). The database enforces every limit; this file only lets the app
 // explain it first. No data (offline, still loading, no plan rows) = never block the user.
@@ -26,7 +27,9 @@ export type Entitlements = {
 export type Plan = {
   id: string; name_ar: string; name_en: string; desc_ar: string; desc_en: string; sort: number; is_active: boolean; is_default: boolean;
   entitlements: PlanEntitlements; is_popular: boolean; price_monthly: number | null; price_yearly: number | null; trial_days: number;
+  sale?: Sale | null; // a sale that is on right now (the server decides: active_sales())
 };
+export type Sale = { monthly: number | null; yearly: number | null; ends_at: string; name_ar: string; name_en: string };
 /** How a locked feature looks: hidden entirely, or shown locked with this message (empty = the standard text). */
 export type FeatureLock = { id: string; hidden: boolean; msg_ar: string; msg_en: string };
 
@@ -63,7 +66,16 @@ export function usePlans() {
     queryFn: async (): Promise<Plan[]> => {
       const { data, error } = await supabase.from('plans' as never).select('*').eq('is_active', true).order('sort');
       if (error) throw error;
-      return data as unknown as Plan[];
+      const plans = data as unknown as Plan[];
+      // Sales: the database says which are on now; a failure here only means no sale is shown.
+      // A sale is for the first payment only (price_quote): someone who has paid before is shown the normal price.
+      const me = (await supabase.auth.getSession()).data.session?.user.id;
+      const paidBefore = me ? !!(await supabase.from('payments').select('id').eq('user_id', me).in('status', ['paid', 'refunded']).limit(1)).data?.length : false;
+      const sales = paidBefore ? [] : (await supabase.rpc('active_sales')).data ?? [];
+      return plans.map((p) => {
+        const s = sales.find((x) => x.plan_id === p.id);
+        return s ? { ...p, sale: { monthly: s.sale_price_monthly, yearly: s.sale_price_yearly, ends_at: s.sale_ends_at, name_ar: s.sale_name_ar, name_en: s.sale_name_en } } : p;
+      });
     },
   });
 }
@@ -99,7 +111,7 @@ const num = (n: number) => n.toLocaleString('en-US');
 /** "99 EGP / month", "Free", or "Coming soon" when the plan has no price yet. */
 export function priceText(t: TFunction, p: Plan, yearly = false) {
   if (isFree(p)) return t('plans.free');
-  const v = yearly ? p.price_yearly : p.price_monthly;
+  const v = priceNow(p, yearly).price;
   return v == null ? t('plans.priceSoon') : `${num(v)} ${t('home.currency')} / ${t(yearly ? 'plans.year' : 'plans.month')}`;
 }
 /** The main button's wording for a plan: trial, subscribe, or "tell me when it opens". */
@@ -109,20 +121,34 @@ export function ctaText(t: TFunction, p: Plan, ent?: Entitlements | null, unlock
 }
 
 /** The button's action. No payments yet: a trial really starts; otherwise we save that the user wants the plan. */
-export async function subscribe(p: Plan, ent?: Entitlements | null) {
+export const payRoute = (p: Plan) => ({ pathname: '/pay', params: { plan: p.id } }) as unknown as Href; // typed routes pick /pay up on the next expo start
+
+/** How this phone pays: set per platform in the dashboard (Payments). Offline or no row = 'off', so nothing changes for the user. */
+export async function paymentConfig() {
+  const { data } = await supabase.rpc('payment_config', { p_platform: Platform.OS === 'ios' ? 'ios' : 'android' });
+  return data?.[0] ?? null;
+}
+
+/** Returns true when the caller must open the payment page (payments are on and the plan has a price). */
+export async function subscribe(p: Plan, ent?: Entitlements | null): Promise<boolean> {
   const userId = (await supabase.auth.getSession()).data.session?.user.id;
-  if (!userId) return;
+  if (!userId) return false;
+  if (p.price_monthly && !trialPlan([p], ent)) {
+    const provider = (await paymentConfig().catch(() => null))?.provider;
+    if (provider && provider !== 'off') return true;
+  }
   if (trialPlan([p], ent)) {
     const { data, error } = await supabase.rpc('start_trial' as never);
     if (!error && data) {
       // lazy: queryClient -> saveLog imports this file
       await (await import('./queryClient')).queryClient.invalidateQueries({ queryKey: ['entitlements'] });
       toast(i18n.t('plans.trialStarted', { plan: planLabel(p), n: p.trial_days }));
-      return;
+      return false;
     }
   }
   const { error } = await supabase.from('plan_interest' as never).upsert({ user_id: userId, plan_id: p.id } as never);
   (error ? toastError : toast)(i18n.t(error ? 'errors.generic' : 'plans.interestSaved'));
+  return false;
 }
 
 let last = 0;

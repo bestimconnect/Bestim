@@ -426,3 +426,6 @@ enabled = true
 
 [functions.team-mcp]
 verify_jwt = false # the personal key in the request is the credential
+
+[functions.paymob-webhook]
+verify_jwt = false # Paymob calls it; the HMAC in the request is the credential

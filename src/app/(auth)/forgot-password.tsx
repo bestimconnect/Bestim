@@ -12,7 +12,7 @@ import { AuthBanner, AuthField, AuthScreen, AuthTitle, TextLink } from '@/compon
 import { Button } from '@/components/ui';
 
 // v2 forgot password (design-v2 flow 9, screen 3).
-const schema = (t: (k: string) => string) => z.object({ email: z.string().email(t('auth.common.errors.email')) });
+const schema = (t: (k: string) => string) => z.object({ email: z.string().trim().email(t('auth.common.errors.email')) });
 type Form = z.infer<ReturnType<typeof schema>>;
 
 export default function ForgotPasswordScreen() {
