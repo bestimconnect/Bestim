@@ -1722,5 +1722,27 @@
     "referenceNeeded": "Type the transfer reference.",
     "tooMany": "You already have transfers waiting for approval.",
     "done": "Done"
+  },
+  "family": {
+    "title": "Family car",
+    "manage": "Family car and drivers",
+    "ownerBody": "Invite up to 4 people. They see this car and add their own records, but cannot change or delete the car, and you keep every record even if they leave.",
+    "driverBody": "You can see this car and add your own records. Only the owner can change or share it.",
+    "owner": "Owner",
+    "you": "you",
+    "someone": "A family member",
+    "leave": "Leave",
+    "remove": "Remove",
+    "invite": "Invite someone",
+    "codeHint": "Send this code. It works once, for 48 hours.",
+    "shareText": "Join my car on Bestim. In the app open Account, Family car, and type this code: {{code}}",
+    "joinBody": "Type the code the car's owner sent you.",
+    "code": "Code",
+    "join": "Join the car",
+    "joined": "You joined the car.",
+    "badCode": "This code is not valid or has ended.",
+    "tooMany": "Too many tries. Try again in an hour.",
+    "full": "A car can have 5 people at most.",
+    "notInPlan": "Your plan does not include a family car."
   }
 }

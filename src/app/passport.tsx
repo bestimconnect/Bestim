@@ -1,4 +1,5 @@
 import { format, parseISO } from 'date-fns';
+import { useIsOwner } from '@/lib/session';
 import { ar, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ShieldCheck, Share2 } from 'lucide-react-native';
@@ -23,6 +24,7 @@ export default function PassportScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { vehicle } = useVehicle(id);
+  const owner = useIsOwner(vehicle);
   const logs = useVisits(vehicle?.id).data ?? []; // records = visits (voice, manual and old logs alike)
   const { parts } = useCarParts(vehicle);
   const health = carHealth(parts);
@@ -84,7 +86,7 @@ export default function PassportScreen() {
           <Text variant="caption" className="px-1 text-muted">{t('passport.empty')}</Text>
         )}
       </ScrollView>
-      {shr.hidden ? null : (
+      {shr.hidden || !owner ? null : (
         <View className="flex-row gap-3 px-6 pb-3 pt-3">
           <Button variant="secondary" title={t('passport.pdf')} onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push(vehicle ? { pathname: '/account/export', params: { vehicleId: vehicle.id } } : '/account/export'))} />
           <Button className="flex-1" title={t('passport.share')} icon={<Share2 size={20} color={c.onbtn} />} onPress={() => (shr.locked ? showUpgrade('feature', shr.ent, null, 'share_history') : router.push({ pathname: '/account/share', params: { id } }))} />

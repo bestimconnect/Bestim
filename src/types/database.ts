@@ -632,6 +632,30 @@ export type Database = {
         }
         Relationships: []
       }
+      invite_failures: {
+        Row: {
+          at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          user_id: string
+        }
+        Update: {
+          at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_failures_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_types: {
         Row: {
           aliases: string[]
@@ -2084,6 +2108,96 @@ export type Database = {
           },
         ]
       }
+      vehicle_invites: {
+        Row: {
+          code_hash: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          used_by: string | null
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+          vehicle_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_invites_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_invites_used_by_fkey"
+            columns: ["used_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_invites_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicle_members: {
+        Row: {
+          added_at: string
+          user_id: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          user_id: string
+          vehicle_id: string
+        }
+        Update: {
+          added_at?: string
+          user_id?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_members_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_shares: {
         Row: {
           created_at: string
@@ -2476,6 +2590,7 @@ export type Database = {
     }
     Functions: {
       accept_share: { Args: { token: string }; Returns: string }
+      accept_vehicle_invite: { Args: { p_code: string }; Returns: string }
       active_sales: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2641,6 +2756,8 @@ export type Database = {
       bump_scan_usage: { Args: Record<PropertyKey, never>; Returns: number }
       bump_voice_usage: { Args: Record<PropertyKey, never>; Returns: number }
       can_edit_catalog: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_use_vehicle: { Args: { v: string }; Returns: boolean }
+      cancel_vehicle_invite: { Args: { p_invite: string }; Returns: undefined }
       car_health: { Args: { p_vehicle_id: string }; Returns: Json }
       confirm_visit_reading: {
         Args: { p_visit_id: string }
@@ -2663,6 +2780,7 @@ export type Database = {
         Args: { p_km: number; p_vehicle: string }
         Returns: undefined
       }
+      create_vehicle_invite: { Args: { p_vehicle: string }; Returns: string }
       create_widget_key: { Args: { p_platform: string }; Returns: string }
       delete_my_account: {
         Args: Record<PropertyKey, never>
@@ -2691,8 +2809,13 @@ export type Database = {
         }[]
       }
       grant_paid_plan: { Args: { p_payment: string }; Returns: undefined }
+      hand_records_to_owner: {
+        Args: { p_user: string; p_vehicle?: string }
+        Returns: undefined
+      }
       has_role: { Args: { roles: string[] }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_vehicle_owner: { Args: { v: string }; Returns: boolean }
       item_health: {
         Args: {
           interval_km: number
@@ -2796,6 +2919,10 @@ export type Database = {
         Returns: undefined
       }
       remove_push_token: { Args: { p_token: string }; Returns: undefined }
+      remove_vehicle_member: {
+        Args: { p_user: string; p_vehicle: string }
+        Returns: undefined
+      }
       require_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
       require_pii_admin: {
         Args: Record<PropertyKey, never>
@@ -2838,6 +2965,7 @@ export type Database = {
         Returns: undefined
       }
       share_snapshot: { Args: { p: Json; p_costs: boolean }; Returns: Json }
+      shares_a_car_with: { Args: { other: string }; Returns: boolean }
       soft_delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2936,6 +3064,14 @@ export type Database = {
         }[]
       }
       vehicle_lock_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      vehicle_people: {
+        Args: { p_vehicle: string }
+        Returns: {
+          is_owner: boolean
+          name: string
+          user_id: string
+        }[]
+      }
       visit_snapshot: { Args: { p_visit_id: string }; Returns: Json }
       voice_usage_today: { Args: Record<PropertyKey, never>; Returns: number }
       widget_action: {

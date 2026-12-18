@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { router, useFocusEffect } from 'expo-router';
-import { Bell, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Download, Palette, Trash2, type LucideIcon } from 'lucide-react-native';
+import { Bell, ChevronLeft, ChevronRight, CircleHelp, Compass, Crown, Download, Palette, Trash2, Users, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { I18nManager, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -85,6 +85,7 @@ export default function AccountScreen() {
         <View className="rounded-[24px] bg-white px-3.5 py-1" style={{ boxShadow: shadows.ring }}>
           {/* One row per setting (Q166): appearance and language together; the plan row opens Plans. */}
           <Row icon={Palette} label={t('account.appearance.title')} value={`${t('account.languageName')} · ${t(`account.appearance.${theme}`)}`} onPress={() => router.push('/account/appearance')} />
+          <Row icon={Users} label={t('family.title')} onPress={() => router.push('/family' as never)} />
           <Row icon={Crown} label={t('account.card.plan')} value={planText || undefined} onPress={() => router.push('/plans')} />
           <Row icon={Bell} label={t('account.notifications')} value={t(alertsOn ? 'account.on' : 'account.off')} onPress={() => router.push('/account/notifications')} />
           {exp.hidden ? null : (

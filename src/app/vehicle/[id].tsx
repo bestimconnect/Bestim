@@ -1,4 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useIsOwner } from '@/lib/session';
 import { ChevronLeft, ChevronRight, CloudOff, Pencil } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { BackHandler, I18nManager, ScrollView, View } from 'react-native';
@@ -37,6 +38,7 @@ function Details() {
   // The header shows at once; the body is built after the opening animation, so the page does not stall while the card grows.
   const bodyReady = useFlight((s) => s.landed);
   const { vehicle, isError, data: all, refetch, isRefetching } = useVehicle(id);
+  const owner = useIsOwner(vehicle);
   const { parts } = useCarParts(vehicle);
   // Android's back button runs the same closing animation.
   useFocusEffect(
@@ -74,9 +76,11 @@ function Details() {
               <Back size={22} color={c.ink} />
             </PressableScale>
             <Text variant="heading" className="flex-1 text-center">{t('vehicles.detailsTitle')}</Text>
-            <PressableScale accessibilityRole="button" accessibilityLabel={t('plate.edit')} onPress={() => router.push({ pathname: '/edit-vehicle', params: { id: vehicle.id } })} className={round} style={{ boxShadow: shadows.ring }}>
-              <Pencil size={18} color={c.ink} />
-            </PressableScale>
+            {owner ? (
+              <PressableScale accessibilityRole="button" accessibilityLabel={t('plate.edit')} onPress={() => router.push({ pathname: '/edit-vehicle', params: { id: vehicle.id } })} className={round} style={{ boxShadow: shadows.ring }}>
+                <Pencil size={18} color={c.ink} />
+              </PressableScale>
+            ) : <View className="h-11 w-11" />}
           </View>
           <View className="items-center py-2">
             <CarPhoto vehicle={vehicle} width={260} height={130} slot="detail" />
