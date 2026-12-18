@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   const user = (await createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!).auth.getUser(auth.replace(/^Bearer /i, ''))).data.user;
   if (!user) return json({ error: 'unauthorized' }, 401);
   const b = await req.json().catch(() => null);
-  const { plan, period, coupon, platform } = (b ?? {}) as Record<string, string | undefined>;
+  const { plan, period, coupon, platform, app } = (b ?? {}) as Record<string, string | undefined>;
   if (typeof plan !== 'string' || !['month', 'year'].includes(period ?? '') || !['ios', 'android', 'web'].includes(platform ?? '')) return json({ error: 'bad_request' }, 400);
 
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -42,7 +42,8 @@ Deno.serve(async (req) => {
       billing_data: { first_name: 'Bestim', last_name: 'User', email: user.email ?? 'na@bestim-eg.com', phone_number: 'NA' },
       special_reference: pay.id, // comes back on the webhook as order.merchant_order_id
       notification_url: `${url}/functions/v1/paymob-webhook`,
-      redirection_url: 'https://bestim-eg.com/ar/pay-done',
+      // The app comes back into itself (the webhook function bounces to its link); the website has its own page.
+      redirection_url: app === 'bestim' || app === 'bestim-dev' ? `${url}/functions/v1/paymob-webhook/back/${app}` : 'https://bestim-eg.com/ar/pay-done',
     }),
   });
   const out = await res.json().catch(() => null);

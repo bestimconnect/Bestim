@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -50,7 +51,8 @@ export default function Pay() {
       const { data } = await supabase.from('payments').select('status').eq('id', paymentId.current!).single();
       if (data?.status === 'paid') {
         await queryClient.invalidateQueries({ queryKey: ['entitlements'] });
-        return setStep('paid');
+        setStep('paid');
+        return router.replace({ pathname: '/pro-welcome', params: { plan: planId } } as unknown as Href);
       }
       if (data && ['failed', 'cancelled', 'rejected'].includes(data.status)) return setStep('failed');
       await new Promise((r) => setTimeout(r, 2000));
@@ -62,10 +64,12 @@ export default function Pay() {
     setBusy(true);
     setError('');
     try {
-      const { data, error: e } = await supabase.functions.invoke('create-payment', { body: { plan: planId, period, coupon: applied || undefined, platform } });
+      const back = Linking.createURL('pay-done'); // bestim://pay-done (bestim-dev:// in the dev app)
+      const { data, error: e } = await supabase.functions.invoke('create-payment', { body: { plan: planId, period, coupon: applied || undefined, platform, app: back.split(':')[0] } });
       if (e || !data?.url) throw e ?? new Error('no url');
       paymentId.current = data.payment_id;
-      await WebBrowser.openBrowserAsync(data.url);
+      // Closes by itself when Paymob redirects back. Ephemeral = no "wants to sign in" question on iPhone.
+      await WebBrowser.openAuthSessionAsync(data.url, back, { preferEphemeralSession: true });
       await waitForServer();
     } catch {
       setError(t('pay.failedStart'));

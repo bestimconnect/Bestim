@@ -11,7 +11,7 @@ All work is on the local branch `release/1.3.0-work` in `bestim-app` and `bestim
 - Location (optional switch) and Family car (invite code).
 
 ## What Shady / Ahmed must do
-1. Paymob card integration ID received 2026-12-18 and set on the dev project as `PAYMOB_CARD_ID_TEST` (wallet, if wanted: `PAYMOB_WALLET_ID_TEST`). Paymob accepts it; test card payment made from the iOS simulator on 2026-12-18: paid, Pro turned on for one month (dev). The return page `/ar/pay-done` shows 404 until the website is deployed.
+1. Paymob card integration ID received 2026-12-18 and set on the dev project as `PAYMOB_CARD_ID_TEST` (wallet, if wanted: `PAYMOB_WALLET_ID_TEST`). Paymob accepts it; test card payment made from the iOS simulator on 2026-12-18: paid, Pro turned on for one month (dev). Since then the app comes back into itself and shows "Welcome to Pro" (Q201); not yet seen after a real payment.
 2. In Paymob's dashboard set the transaction callback to `https://btfjrrimrqksylznkglc.supabase.co/functions/v1/paymob-webhook` (dev). For live use the production project's address and the `_LIVE` secrets (`PAYMOB_SECRET_KEY_LIVE`, `PAYMOB_PUBLIC_KEY_LIVE`, `PAYMOB_HMAC_SECRET_LIVE`, `PAYMOB_CARD_ID_LIVE`) after Paymob approves.
 3. Push the new migrations to production and deploy `create-payment` and `paymob-webhook` there (production ref `wlepubflnjcguosicuak`). The webhook needs `verify_jwt = false` (already in `config.toml`).
 4. New native builds are needed for location (and iOS/Android permission text). Update the App Store privacy answers and Play data-safety form for location.

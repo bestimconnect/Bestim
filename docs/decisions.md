@@ -1666,3 +1666,5 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 ### Q200: Family car (PM; item 10)
 **Decision:** The owner invites up to 4 people with a one-time 12-character code (48 hours, hashed in the database, 10 wrong tries an hour). Drivers see the car and every record, add their own visits, expenses and readings, edit only their own, and cannot edit, delete or share the car. When a driver leaves or deletes the account, their records move to the owner. Needs the `family_garage` plan switch (on for Pro and Max).
 **Spec for dev:** migrations `20261219140000..0100`, `/family` screen. Tested with three accounts on dev.
+
+- **Q201 (2026-12-18, Shady):** after paying, the user comes back into the app (Paymob redirects to the `paymob-webhook/back/<scheme>` address, which opens the app) and sees "Welcome to Pro" with the unlocked features to try. The website page `/ar/pay-done` stays for website payments only.

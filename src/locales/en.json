@@ -1744,5 +1744,31 @@
     "tooMany": "Too many tries. Try again in an hour.",
     "full": "A car can have 5 people at most.",
     "notInPlan": "Your plan does not include a family car."
+  },
+  "proWelcome": {
+    "title": "Welcome to {{plan}}! 🎉",
+    "until": "Active until {{date}}",
+    "try": "Try what you unlocked",
+    "start": "Start using it",
+    "family_garage": {
+      "title": "Family car and drivers",
+      "body": "Invite up to 4 people to log on the same car."
+    },
+    "receipt_photos": {
+      "title": "Receipt photos",
+      "body": "Attach a photo of the receipt to your next record."
+    },
+    "share_history": {
+      "title": "Share car history",
+      "body": "Send the full service history to a buyer."
+    },
+    "export": {
+      "title": "Export records",
+      "body": "Download your history as a file."
+    },
+    "widgets": {
+      "title": "Home screen widgets",
+      "body": "Long-press your home screen and add the Bestim widget."
+    }
   }
 }

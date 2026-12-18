@@ -18,6 +18,9 @@ const same = (a: string, b: string) => a.length === b.length && a.split('').redu
 const ok = (body: unknown = { ok: true }, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
+  // The payer's browser coming back from Paymob: bounce into the app. Fixed list of schemes, nothing else is read or changed.
+  const back = req.method === 'GET' && new URL(req.url).pathname.match(/\/back\/(bestim|bestim-dev)$/);
+  if (back) return new Response(null, { status: 302, headers: { Location: `${back[1]}://pay-done` } });
   if (req.method !== 'POST') return ok({ error: 'method' }, 405);
   const given = new URL(req.url).searchParams.get('hmac') ?? '';
   const body = await req.json().catch(() => null);
