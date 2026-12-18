@@ -1695,5 +1695,28 @@
     "keep_other": "Keep these cars",
     "plans": "See plans",
     "lockedSub": "Locked. Subscribe again to open it; its data is kept"
+  },
+  "pay": {
+    "title": "Subscribe",
+    "off": "Payments are not open yet.",
+    "oneMonth": "One month. No automatic renewal.",
+    "oneYear": "One year. No automatic renewal.",
+    "coupon": "Coupon code",
+    "apply": "Apply",
+    "couponOk": "Coupon {{code}} applied",
+    "badCoupon": "This code is not valid for this plan.",
+    "cantBuy": "This plan cannot be bought right now.",
+    "reference": "Transfer reference number",
+    "manualDefault": "Send the amount, then type the transfer reference below. We will switch Pro on once we confirm it.",
+    "pay": "Pay {{amount}} EGP",
+    "failedStart": "Could not start the payment. Try again.",
+    "checking": "Checking your payment…",
+    "paid": "Payment done. Pro is on. Thank you!",
+    "failed": "The payment did not go through. You were not charged.",
+    "waiting": "Your bank is still confirming. Pro turns on by itself when it does.",
+    "sent": "Received. We will switch Pro on after we confirm your transfer.",
+    "referenceNeeded": "Type the transfer reference.",
+    "tooMany": "You already have transfers waiting for approval.",
+    "done": "Done"
   }
 }

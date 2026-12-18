@@ -57,7 +57,7 @@ export function AddExpense() {
   const editing = !!(expenseId || card);
   const [amount, setAmount] = useState('');
   const [cat, setCat] = useState(preset ?? 'fuel');
-  const [liters, setLiters] = useState('');
+  const [litersRaw, setLiters] = useState('');
   const [litersTyped, setLitersTyped] = useState(false); // typed by hand: never touched by the estimate
   const [fullTank, setFullTank] = useState(true); // consumption is measured between full tanks (Q91)
   const [odo, setOdo] = useState('');
@@ -74,9 +74,7 @@ export function AddExpense() {
   // Petrol price set in the dashboard: litres are estimated as amount / price until the person types their own (never overwritten after that).
   const fuelPrice = useFuelPrice(vehicle?.fuel_grade);
   const litersEstimated = cat === 'fuel' && !editing && !litersTyped && !!fuelPrice && num(amount) > 0;
-  useEffect(() => {
-    if (cat === 'fuel' && !editing && !litersTyped && fuelPrice) setLiters(num(amount) > 0 ? String(Math.round((num(amount) / fuelPrice) * 10) / 10) : '');
-  }, [amount, fuelPrice, cat, editing, litersTyped]);
+  const liters = litersEstimated ? String(Math.round((num(amount) / fuelPrice!) * 10) / 10) : litersRaw; // derived, so the estimate follows the amount and a typed value always wins
   const pass = useAskBeforeLeaving(useEdited([amount, liters, odo, place, photo], filled)); // Q167: only what was typed counts
   const [error, setError] = useState<string | null>(null);
   const arabic = i18n.language === 'ar';

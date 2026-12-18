@@ -2620,6 +2620,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      end_refunded_plan: { Args: { p_payment: string }; Returns: undefined }
       fix_visit_reading: {
         Args: { p_km: number; p_visit_id: string }
         Returns: undefined

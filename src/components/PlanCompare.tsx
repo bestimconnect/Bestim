@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, LoadingState } from '@/components/EmptyState';
 import { Button, FooterBar, Num, PressableScale, Text } from '@/components/ui';
 import {
-  ctaText, FEATURES, isFree, LIMITS, planLabel, planName, priceText, subscribe, trialPlan, useEntitlements, usePlans, type Plan,
+  ctaText, payRoute, FEATURES, isFree, LIMITS, planLabel, planName, priceText, subscribe, trialPlan, useEntitlements, usePlans, type Plan,
 } from '@/lib/entitlements';
 import i18n from '@/lib/i18n';
 import { openPage } from '@/lib/links';
@@ -56,8 +56,9 @@ export function PlanCompare({ first }: { first?: boolean }) {
   const current = target.id === mine.id;
   const run = async (p: Plan) => {
     setBusy(true);
-    await subscribe(p, ent);
+    const paying = await subscribe(p, ent);
     setBusy(false);
+    if (paying) return router.push(payRoute(p));
     if (first) done();
   };
   const val = (p: Plan, k: (typeof LIMITS)[number]) => p.entitlements[k] ?? null;

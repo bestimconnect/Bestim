@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import {
-  ctaText, FEATURES, LIMITS, planLabel, planLines, planRaising, planWith, priceText, subscribe, useEntitlements, useFeatureLocks, usePlans, type Feature, type Limit,
+  ctaText, payRoute, FEATURES, LIMITS, planLabel, planLines, planRaising, planWith, priceText, subscribe, useEntitlements, useFeatureLocks, usePlans, type Feature, type Limit,
 } from '@/lib/entitlements';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -44,8 +44,9 @@ export default function Upgrade() {
   const go = async () => {
     if (!target) return;
     setBusy(true);
-    await subscribe(target, ent);
+    const paying = await subscribe(target, ent);
     router.back();
+    if (paying) setTimeout(() => router.push(payRoute(target)), 350); // after the sheet has closed
   };
   const seeAll = () => {
     router.back();

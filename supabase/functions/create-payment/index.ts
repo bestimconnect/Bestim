@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
       billing_data: { first_name: 'Bestim', last_name: 'User', email: user.email ?? 'na@bestim-eg.com', phone_number: 'NA' },
       special_reference: pay.id, // comes back on the webhook as order.merchant_order_id
       notification_url: `${url}/functions/v1/paymob-webhook`,
-      redirection_url: 'https://bestim-eg.com/pay-done',
+      redirection_url: 'https://bestim-eg.com/ar/pay-done',
     }),
   });
   const out = await res.json().catch(() => null);

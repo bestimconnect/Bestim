@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import type { TFunction } from 'i18next';
+import { Platform } from 'react-native';
 
 import { toast, toastError } from '@/components/Toast';
 import i18n from './i18n';
@@ -117,20 +118,34 @@ export function ctaText(t: TFunction, p: Plan, ent?: Entitlements | null, unlock
 }
 
 /** The button's action. No payments yet: a trial really starts; otherwise we save that the user wants the plan. */
-export async function subscribe(p: Plan, ent?: Entitlements | null) {
+export const payRoute = (p: Plan) => ({ pathname: '/pay', params: { plan: p.id } }) as unknown as Href; // typed routes pick /pay up on the next expo start
+
+/** How this phone pays: set per platform in the dashboard (Payments). Offline or no row = 'off', so nothing changes for the user. */
+export async function paymentConfig() {
+  const { data } = await supabase.rpc('payment_config', { p_platform: Platform.OS === 'ios' ? 'ios' : 'android' });
+  return data?.[0] ?? null;
+}
+
+/** Returns true when the caller must open the payment page (payments are on and the plan has a price). */
+export async function subscribe(p: Plan, ent?: Entitlements | null): Promise<boolean> {
   const userId = (await supabase.auth.getSession()).data.session?.user.id;
-  if (!userId) return;
+  if (!userId) return false;
+  if (p.price_monthly && !trialPlan([p], ent)) {
+    const provider = (await paymentConfig().catch(() => null))?.provider;
+    if (provider && provider !== 'off') return true;
+  }
   if (trialPlan([p], ent)) {
     const { data, error } = await supabase.rpc('start_trial' as never);
     if (!error && data) {
       // lazy: queryClient -> saveLog imports this file
       await (await import('./queryClient')).queryClient.invalidateQueries({ queryKey: ['entitlements'] });
       toast(i18n.t('plans.trialStarted', { plan: planLabel(p), n: p.trial_days }));
-      return;
+      return false;
     }
   }
   const { error } = await supabase.from('plan_interest' as never).upsert({ user_id: userId, plan_id: p.id } as never);
   (error ? toastError : toast)(i18n.t(error ? 'errors.generic' : 'plans.interestSaved'));
+  return false;
 }
 
 let last = 0;
