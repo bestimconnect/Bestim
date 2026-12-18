@@ -12,6 +12,7 @@ import { CAR_COLORS } from '@/lib/carColors';
 import { vehicleArt } from '@/lib/vehicleArt';
 import { LoadingState } from '@/components/EmptyState';
 import { DeadEnd } from '@/components/ErrorState';
+import { CarSpecs, type Specs } from '@/components/CarSpecs';
 import { ColorPicker } from '@/components/ColorPicker';
 import { cleanDigits, joinPlate, PlateField, splitPlate } from '@/components/Plate';
 import { PageHeader as Header } from '@/components/PageHeader';
@@ -36,9 +37,10 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const [vin, setVin] = useState(vehicle.vin ?? '');
   const [color, setColor] = useState<string | null>(vehicle.color);
   const [nickname, setNickname] = useState(vehicle.nickname ?? '');
+  const [specs, setSpecs] = useState<Specs>({ fuelType: vehicle.fuel_type as Specs['fuelType'], fuelGrade: vehicle.fuel_grade, transmission: vehicle.transmission as Specs['transmission'] });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const edited = useEdited([car, letters, digits, vin, color, nickname]);
+  const edited = useEdited([car, letters, digits, vin, color, nickname, specs]);
   const pass = useAskBeforeLeaving(edited); // Q167
   const brand = catalog.find((b) => b.name_en === car.make);
   const tint = CAR_COLORS.find((x) => x.id === color)?.hex;
@@ -73,7 +75,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
   const save = async () => {
     setSaving(true);
     setError('');
-    const { error: e } = await supabase.from('vehicles').update({ make: car.make, model: car.model, car_model_id: car.carModelId, year: car.year, vehicle_type: car.type, plate_number: joinPlate(letters, digits), color, vin: vin || null, nickname: nickname.trim() || null }).eq('id', vehicle.id);
+    const { error: e } = await supabase.from('vehicles').update({ make: car.make, model: car.model, car_model_id: car.carModelId, year: car.year, vehicle_type: car.type, plate_number: joinPlate(letters, digits), color, vin: vin || null, nickname: nickname.trim() || null, fuel_type: specs.fuelType, fuel_grade: specs.fuelGrade, transmission: specs.transmission }).eq('id', vehicle.id);
     setSaving(false);
     if (e) return setError(errorText(e));
     qc.invalidateQueries({ queryKey: ['vehicles'] });
@@ -96,6 +98,7 @@ function Form({ vehicle }: { vehicle: Vehicle }) {
           <Item title={t('onboarding.addVehicle.info.model')} chevron={false} onPress={() => pickModel()} aside={<Text className={car.model ? '' : 'text-muted'}>{(model && ar ? model.name_ar : car.model) || t('onboarding.addVehicle.info.choose')}</Text>} />
           <Item title={t('onboarding.addVehicle.info.year')} chevron={false} onPress={pickYear} aside={<Text>{String(car.year)}</Text>} />
         </Group>
+        <View className="pt-6"><CarSpecs value={specs} onChange={setSpecs} /></View>
         <View className="pt-6"><Section title={t('plate.label')} /></View>
         <Card className="gap-4 p-4">
           <PlateField letters={letters} digits={digits} onChange={(l, d) => (setLetters(l), setDigits(d))} />

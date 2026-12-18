@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { cleanVin, vinOk } from '@/lib/vin';
 import { noAutofill } from '@/lib/numberInput';
+import { CarSpecs } from '@/components/CarSpecs';
 import { ColorPicker } from '@/components/ColorPicker';
 import { PlateField, joinPlate } from '@/components/Plate';
 import { OdometerScanner } from '@/components/OdometerScanner';
@@ -155,6 +156,9 @@ export default function AddVehicleInfoScreen() {
             color: d.color,
             vin: d.vin || null,
             vehicle_type: d.vehicleType,
+            fuel_type: d.fuelType,
+            fuel_grade: d.fuelGrade,
+            transmission: d.transmission,
             is_primary: !extra,
           })
           .select('id')
@@ -262,6 +266,7 @@ export default function AddVehicleInfoScreen() {
                 <Pick empty={choose} className="flex-[1.4]" label={t('onboarding.addVehicle.info.model')} value={modelLabel} off={!draft.make} onPress={() => pickModel()} />
                 <Pick empty={choose} className="flex-1" label={t('onboarding.addVehicle.info.year')} value={draft.year ? String(draft.year) : ''} onPress={pickYear} />
               </View>
+              <View className="mt-4"><CarSpecs value={{ fuelType: draft.fuelType, fuelGrade: draft.fuelGrade, transmission: draft.transmission }} onChange={(v) => draft.set(v)} /></View>
               <View className="mt-4">
                 <Button
                   title={t('onboarding.addVehicle.info.next')}

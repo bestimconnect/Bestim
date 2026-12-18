@@ -15,6 +15,9 @@ type VehicleDraft = {
   model: string;
   carModelId: string | null; // the catalog model picked; null = typed by hand
   year: number | null;
+  fuelType: 'petrol' | 'diesel' | 'hybrid' | 'ev';
+  fuelGrade: number | null; // 80, 92 or 95 (petrol and hybrid)
+  transmission: 'manual' | 'automatic' | null;
   currentOdometer: number | null;
   serviceTypeId: string | null;
   serviceCost: number | null;
@@ -34,6 +37,9 @@ const initial = {
   model: '',
   carModelId: null,
   year: null,
+  fuelType: 'petrol' as const,
+  fuelGrade: 92 as number | null,
+  transmission: null as 'manual' | 'automatic' | null,
   currentOdometer: null,
   serviceTypeId: null,
   serviceCost: null,

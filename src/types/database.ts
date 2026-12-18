@@ -562,6 +562,31 @@ export type Database = {
         }
         Relationships: []
       }
+      fuel_prices: {
+        Row: {
+          changed_by: string | null
+          grade: number
+          id: number
+          price: number
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          grade: number
+          id?: never
+          price: number
+          starts_at?: string
+        }
+        Update: {
+          changed_by?: string | null
+          grade?: number
+          id?: never
+          price?: number
+          starts_at?: string
+        }
+        Relationships: []
+      }
       job_types: {
         Row: {
           aliases: string[]
@@ -1925,6 +1950,7 @@ export type Database = {
           current_odometer: number
           daily_km_hint: number | null
           deleted_at: string | null
+          fuel_grade: number | null
           fuel_type: string
           id: string
           is_primary: boolean
@@ -1937,6 +1963,7 @@ export type Database = {
           photo_url: string | null
           plate_number: string | null
           removed_records: number
+          transmission: string | null
           updated_at: string
           user_id: string
           vehicle_type: string
@@ -1951,6 +1978,7 @@ export type Database = {
           current_odometer?: number
           daily_km_hint?: number | null
           deleted_at?: string | null
+          fuel_grade?: number | null
           fuel_type?: string
           id?: string
           is_primary?: boolean
@@ -1963,6 +1991,7 @@ export type Database = {
           photo_url?: string | null
           plate_number?: string | null
           removed_records?: number
+          transmission?: string | null
           updated_at?: string
           user_id?: string
           vehicle_type?: string
@@ -1976,6 +2005,7 @@ export type Database = {
           current_odometer?: number
           daily_km_hint?: number | null
           deleted_at?: string | null
+          fuel_grade?: number | null
           fuel_type?: string
           id?: string
           is_primary?: boolean
@@ -1988,6 +2018,7 @@ export type Database = {
           photo_url?: string | null
           plate_number?: string | null
           removed_records?: number
+          transmission?: string | null
           updated_at?: string
           user_id?: string
           vehicle_type?: string
@@ -2211,7 +2242,15 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      fuel_prices_now: {
+        Row: {
+          grade: number | null
+          price: number | null
+          starts_at: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       accept_share: { Args: { token: string }; Returns: string }
@@ -2269,6 +2308,10 @@ export type Database = {
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_remove_admin: { Args: { p_user: string }; Returns: undefined }
       admin_role: { Args: Record<PropertyKey, never>; Returns: string }
+      admin_set_fuel_price: {
+        Args: { p_grade: number; p_price: number }
+        Returns: undefined
+      }
       admin_set_role: {
         Args: { p_role: string; p_team?: string; p_user: string }
         Returns: undefined

@@ -56,6 +56,10 @@ export function OverviewTab({ vehicle, parts, unit }: { vehicle: Vehicle; parts:
         </Tile>
       </View>
       <View className="flex-row gap-3">
+        <Tile label={t('vehicles.fuel.label')} value={vehicle.fuel_type === 'petrol' && vehicle.fuel_grade ? t('vehicles.fuel.grade', { n: vehicle.fuel_grade }) : t(`vehicles.fuel.${vehicle.fuel_type as 'diesel'}`, { n: vehicle.fuel_grade })} />
+        <Tile label={t('vehicles.gearbox.label')} value={vehicle.transmission ? t(`vehicles.gearbox.${vehicle.transmission as 'manual'}`) : '—'} />
+      </View>
+      <View className="flex-row gap-3">
         <Tile label={t('fuel.title')} value={fuel ? fuel.average.lPer100.toLocaleString('en-US', { maximumFractionDigits: 1 }) : undefined} unit={fuel ? t('fuel.lPer100') : undefined}>
           {fuel ? null : <Text variant="caption" className="text-muted">{t('vehicles.facts.fuelSoon')}</Text>}
         </Tile>

@@ -500,6 +500,18 @@
       "label": "Chassis number (VIN)",
       "hint": "17 characters",
       "error": "It has 17 letters and digits"
+    },
+    "fuel": {
+      "label": "Fuel",
+      "grade": "Petrol {{n}}",
+      "diesel": "Diesel",
+      "hybrid": "Hybrid",
+      "ev": "Electric"
+    },
+    "gearbox": {
+      "label": "Gearbox",
+      "manual": "Manual",
+      "automatic": "Automatic (CVT, dual clutch)"
     }
   },
   "pick": {
@@ -916,7 +928,8 @@
       "reading": "{{n}} km",
       "receipt": "Photo of the receipt",
       "receiptSub": "Raises how well it is verified"
-    }
+    },
+    "litersEstimate": "Estimated at {{price}} EGP per litre. Type your own if you know it."
   },
   "plans": {
     "title": "Plans",

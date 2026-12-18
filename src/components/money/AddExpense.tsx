@@ -18,6 +18,7 @@ import { pickPhoto } from '@/lib/photo';
 import { num, numField, shown } from '@/lib/numberInput';
 import { maxJump } from '@/lib/odometerScan';
 import { hasReading } from '@/lib/reading';
+import { useFuelPrice } from '@/lib/fuelPrice';
 import { useOnce } from '@/lib/useOnce';
 import { useOnline } from '@/lib/online';
 import { newLogId } from '@/lib/saveLog';
@@ -57,6 +58,7 @@ export function AddExpense() {
   const [amount, setAmount] = useState('');
   const [cat, setCat] = useState(preset ?? 'fuel');
   const [liters, setLiters] = useState('');
+  const [litersTyped, setLitersTyped] = useState(false); // typed by hand: never touched by the estimate
   const [fullTank, setFullTank] = useState(true); // consumption is measured between full tanks (Q91)
   const [odo, setOdo] = useState('');
   const [place, setPlace] = useState('');
@@ -69,6 +71,12 @@ export function AddExpense() {
   const [step, setStep] = useState(editing || preset ? 2 : 1);
   const [showOdo, setShowOdo] = useState(false);
   const once = useOnce();
+  // Petrol price set in the dashboard: litres are estimated as amount / price until the person types their own (never overwritten after that).
+  const fuelPrice = useFuelPrice(vehicle?.fuel_grade);
+  const litersEstimated = cat === 'fuel' && !editing && !litersTyped && !!fuelPrice && num(amount) > 0;
+  useEffect(() => {
+    if (cat === 'fuel' && !editing && !litersTyped && fuelPrice) setLiters(num(amount) > 0 ? String(Math.round((num(amount) / fuelPrice) * 10) / 10) : '');
+  }, [amount, fuelPrice, cat, editing, litersTyped]);
   const pass = useAskBeforeLeaving(useEdited([amount, liters, odo, place, photo], filled)); // Q167: only what was typed counts
   const [error, setError] = useState<string | null>(null);
   const arabic = i18n.language === 'ar';
@@ -272,9 +280,10 @@ export function AddExpense() {
       {fuel ? (
         <>
           <View className="flex-row gap-2.5">
-            <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, setLiters, 'liters')} returnKeyType="done" />
+            <Field className="flex-1" label={t('expenses.liters')} {...numField(liters, (v) => { setLitersTyped(true); setLiters(v); }, 'liters')} returnKeyType="done" />
             {showOdo || tooLow || tooHigh ? <Field className="flex-1" label={t('expenses.reading')} {...numField(odo, setOdo)} returnKeyType="done" autoFocus={showOdo && !odo} error={tooLow ? t('errors.lowerReading') : tooHigh ? t('errors.farReading', { value: vehicle?.current_odometer.toLocaleString('en-US') }) : undefined} /> : null}
           </View>
+          {litersEstimated ? <Text variant="caption" className="px-1 text-muted">{t('expenses.litersEstimate', { price: fuelPrice })}</Text> : null}
           <ToggleRow value={fullTank} onChange={setFullTank} label={t('expenses.fullTank')} className="gap-3 px-1">
             <View className="flex-1 gap-0.5">
               <Text variant="label">{t('expenses.fullTank')}</Text>
