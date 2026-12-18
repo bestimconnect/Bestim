@@ -1,3 +1,4 @@
+import { recordLocation } from './location';
 import { supabase } from './supabase';
 
 // Saving a visit (flow 14) is a TanStack mutation default, like saveLog: written offline it is paused, kept on the phone
@@ -50,5 +51,6 @@ export async function saveVisit(d: SaveVisitInput): Promise<string> {
     if (error.code === '23505' && d.client_id) return d.client_id; // two tries raced and the other one saved it
     throw error;
   }
+  if (!d.id) recordLocation('visit', id); // a new visit only; not awaited
   return id;
 }

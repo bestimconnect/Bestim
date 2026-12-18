@@ -1115,7 +1115,11 @@
       "unitsValue": "Kilometres · EGP"
     },
     "recent": "Recently deleted",
-    "refund": "Refund policy"
+    "refund": "Refund policy",
+    "location": {
+      "title": "Add the place to my records",
+      "body": "When you save a record, Bestim keeps its approximate place (about 100 m). Only used to show where records are made; deleted with your account."
+    }
   },
   "notifPrefs": {
     "title": "Notification settings",

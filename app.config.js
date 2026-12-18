@@ -62,7 +62,7 @@ module.exports = ({ config }) => {
   const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
   const personal = process.env.PERSONAL_TEAM === '1';
   // First in the list = runs last, after expo-notifications has added the entitlement.
-  const plugins = [...(personal ? [withoutPush] : []), withoutWorkKtx, ...config.plugins, ['react-native-android-widget', { widgets: androidWidgets }]];
+  const plugins = [...(personal ? [withoutPush] : []), withoutWorkKtx, ...config.plugins, ['expo-location', { locationWhenInUsePermission: 'Bestim keeps the approximate place of each record you save, if you turn it on in Account.' }], ['react-native-android-widget', { widgets: androidWidgets }]];
   if (!personal) plugins.push(['expo-widgets', { widgets: iosWidgets }], 'expo-apple-authentication'); // Apple sign-in cannot be signed with a free Apple ID either
   if (iosClientId) {
     const iosUrlScheme = `com.googleusercontent.apps.${iosClientId.replace('.apps.googleusercontent.com', '')}`;

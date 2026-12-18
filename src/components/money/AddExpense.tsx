@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { recordLocation } from '@/lib/location';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ar as arLocale, enUS } from 'date-fns/locale';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -188,6 +189,7 @@ export function AddExpense() {
       ).select('id').single();
       if (failed) throw failed;
       refreshRecords(qc);
+      if (!expenseId) recordLocation('expense', data.id); // not awaited: never slows or fails the save
       if (!expenseId && online) {
         pass();
         return router.replace({ pathname: '/expense/[id]', params: { id: data.id, stamp: '1' } }); // the receipt, with the "تم" stamp

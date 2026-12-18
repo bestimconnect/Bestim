@@ -877,6 +877,45 @@ export type Database = {
           },
         ]
       }
+      log_locations: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          lat: number
+          lng: number
+          record_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          lat: number
+          lng: number
+          record_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          lat?: number
+          lng?: number
+          record_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "log_locations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       maintenance_logs: {
         Row: {
           cost: number | null
@@ -2494,6 +2533,15 @@ export type Database = {
           team_name: string
           total: number
           user_id: string
+        }[]
+      }
+      admin_location_areas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          lat: number
+          lng: number
+          people: number
+          records: number
         }[]
       }
       admin_log: {
