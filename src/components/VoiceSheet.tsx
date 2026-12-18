@@ -14,7 +14,8 @@ import { shadows, useColors } from '@/lib/theme';
 export function SheetBody({ children, gap = 16 }: { children: ReactNode; gap?: number }) {
   const bottom = useSheetBottom();
   return (
-    <View className="bg-white px-5 pt-3" style={{ gap, paddingBottom: bottom + 14 }}>
+    // R3-003: the sheet keeps the height it opened with while the content changes (Android), so every state is at least as tall as the tallest one.
+    <View className="bg-white px-5 pt-3" style={{ gap, paddingBottom: bottom + 14, minHeight: 400 }}>
       <View className="h-1 w-[38px] self-center rounded-full bg-tick" />
       {children}
     </View>

@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { LoadingState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { DeadEnd, ErrorState } from '@/components/ErrorState';
 import { PartArt } from '@/components/PartArt';
 import { useRefresh } from '@/components/Refresh';
 import { TabHeader } from '@/components/TabHeader';
@@ -41,7 +41,8 @@ export default function PartScreen() {
   const label = useVisitLabel(i18n.language === 'ar');
   const readings = useOdometerReadings(params.vehicleId).data ?? [];
   const [busy, setBusy] = useState(false);
-  if ((!vehicle && !vehiclesPending) || (!part && !isPending)) return <ErrorState onRetry={refetchVehicles} retrying={isRefetching} />;
+  if (!vehicle && !vehiclesPending) return <ErrorState onRetry={refetchVehicles} retrying={isRefetching} />;
+  if (vehicle && !part && !isPending) return <DeadEnd />; // R3-007: a part that is not there is not a loading failure
   if (!vehicle || !part) return <SafeAreaView className="flex-1 bg-paper"><LoadingState /></SafeAreaView>;
 
   const arabic = i18n.language === 'ar';
@@ -59,6 +60,10 @@ export default function PartScreen() {
   const perDay = pace(readings);
   const weeks = status ? weeksLeft(status, perDay) : null;
   const used = status.remainingKm != null && km != null ? Math.max(0, km - status.remainingKm) : null; // not capped at the interval: overdue reads 20,100 of 20,000 (BUG-023)
+  // R3-008: when time (not distance) is what makes the part due, the page says so: the date under the number, and a day count instead of "0 km used".
+  const byTime = !!status.dueDate && months != null && lifeFraction(status, km).by === 'days';
+  const daysLeft = byTime ? differenceInCalendarDays(parseISO(status.dueDate!), new Date()) : 0;
+  const daysTotal = byTime ? Math.round(months! * 30.4) : 0;
   const word = { ok: t('tl.good'), soon: t('tl.dueSoon'), late: t('tl.overdueWord') }[tone];
   const wordTone = { ok: 'bg-okTint text-ok', soon: 'bg-soonTint text-soon', late: 'bg-lateTint text-late' }[tone];
 
@@ -91,7 +96,7 @@ export default function PartScreen() {
             <Ticks n={14} on={Math.round(life * 14)} tone={tone} height={46} />
             <View className="flex-row items-center justify-between">
               <Text variant="label" className="font-normal">
-                {status.remainingKm != null ? (status.remainingKm >= 0 ? t('tl.kmLeft', { n: n(status.remainingKm), u: unit }) : t('tl.overBy', { n: n(-status.remainingKm), u: unit }))
+                {byTime ? t('tl.dueBy', { date: format(parseISO(status.dueDate!), 'd MMM yyyy', { locale }) }) : status.remainingKm != null ? (status.remainingKm >= 0 ? t('tl.kmLeft', { n: n(status.remainingKm), u: unit }) : t('tl.overBy', { n: n(-status.remainingKm), u: unit }))
                   : status.dueDate ? format(parseISO(status.dueDate), 'd MMM yyyy', { locale }) : ''}
               </Text>
               <View className={`rounded-full px-2.5 py-1 ${wordTone.split(' ')[0]}`}>
@@ -116,7 +121,9 @@ export default function PartScreen() {
             ))}
           </View>
         ) : null}
-        {used != null && km != null ? (
+        {byTime ? (
+          <Text variant="caption" className="mx-1 mt-1 text-muted" style={{ fontSize: 12, lineHeight: 19 }}>{t('tl.howTime', { used: Math.min(Math.max(daysTotal - daysLeft, 0), Math.max(daysTotal, daysTotal - daysLeft)), total: daysTotal })}</Text>
+        ) : used != null && km != null ? (
           <Text variant="caption" className="mx-1 mt-1 text-muted" style={{ fontSize: 12, lineHeight: 19 }}>{t('tl.how', { used: n(used), total: n(km), u: unit })}</Text>
         ) : months != null && km == null ? (
           <Text variant="caption" className="mx-1 mt-1 text-muted">{t('parts.every')}: {t('parts.months', { m: months })}</Text>

@@ -12,7 +12,7 @@ export type Hit = { kind: 'job'; row: CatalogJob; alias?: string } | { kind: 'it
 export type Boost = { due?: Set<string>; recent?: Map<string, number> };
 
 const labels = (r: { name_en: string; name_ar: string; aliases: string[] }) => [r.name_ar, r.name_en, ...r.aliases];
-const words = (q: string) => q.split(/\s+/).map(fold).filter(Boolean);
+const words = (q: string) => q.split(/\s+/).map((x) => fold(x).replace(/(.{3,})s$/, '$1')).filter(Boolean); // R3-005: brakes = brake
 
 export function searchCatalog(q: string, jobs: CatalogJob[], parts: CatalogPart[], fuel?: string | null, boost: Boost = {}, limit = 30): Hit[] {
   const w = words(q);

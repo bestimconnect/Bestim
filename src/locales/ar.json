@@ -616,7 +616,9 @@
     "retry": "جرّب تاني",
     "discard": "امسحه",
     "useKm": "التذكير بالمسافة",
-    "useMonths": "التذكير بالوقت"
+    "useMonths": "التذكير بالوقت",
+    "dueBy": "موعده {{date}}",
+    "howTime": "إزاي نحسبها: الوقت هو الأقرب، {{used}} يوم مستخدمين من {{total}}."
   },
   "parts": {
     "months": "{{m}} شهراً",
@@ -1631,7 +1633,8 @@
     "sameDayTitle": "سجّلت {{job}} النهارده؟",
     "sameDayBody": "إنت سجّلت {{job}} للعربية دي في نفس اليوم. تحفظه تاني؟",
     "sameDaySave": "احفظ تاني",
-    "sameDayCancel": "إلغاء"
+    "sameDayCancel": "إلغاء",
+    "photoNeedsNet": "صور الفواتير محتاجة إنترنت. احفظ السجل دلوقتي وضيف الصورة بعدين."
   },
   "receipt": {
     "total": "الإجمالي",
@@ -1651,7 +1654,9 @@
     "monthSpent": "صرفت {{amount}} ج.م على {{category}} الشهر ده",
     "done": "تمام",
     "edit": "تعديل",
-    "delete": "حذف"
+    "delete": "حذف",
+    "deleteExpenseTitle": "تحذف المصروف ده؟",
+    "deleteExpenseBody": "هيتشال من مصاريفك. تقدر ترجّعه لثواني قليلة بس."
   },
   "expenseFlow": {
     "what": "صرفت على إيه؟",

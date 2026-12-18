@@ -4,8 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Car, Check } from 'lucide-react-native';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { useState } from 'react';
-import { I18nManager, KeyboardAvoidingView, ScrollView, Share, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { I18nManager, Keyboard, KeyboardAvoidingView, ScrollView, Share, View } from 'react-native';
 
 import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -48,6 +48,11 @@ export default function ShareScreen() {
   const [pasted, setPasted] = useState('');
   const [receiving, setReceiving] = useState(false); // the paste field has focus
   const ent = useEntitlements().data;
+  // R3-011: Android Back closes the keyboard but the field keeps focus: the keyboard closing ends "receiving" too.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => setReceiving(false));
+    return () => sub.remove();
+  }, []);
 
   const name = vehicle ? vehicleName(vehicle) : '';
   const count = logs.data?.length ?? 0;

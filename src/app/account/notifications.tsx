@@ -2,7 +2,7 @@ import { useRefresh } from '@/components/Refresh';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { I18nManager, Linking, Pressable, ScrollView, View } from 'react-native';
+import { AppState, I18nManager, Linking, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -36,8 +36,11 @@ export default function NotificationsScreen() {
 
   const { data: profile } = useProfile();
 
+  // R3-014: the person may allow notifications in the phone's settings and come back: ask again whenever the app returns to the front.
   useEffect(() => {
     notificationsAllowed().then(setAllowed);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && notificationsAllowed().then(setAllowed));
+    return () => sub.remove();
   }, []);
 
 

@@ -15,7 +15,7 @@ import { AppleIcon, Button, GoogleIcon, Text } from '@/components/ui';
 // v2 sign in (design-v2 flow 8 "Wrong password" is this screen with `wrong` set).
 const schema = (t: (k: string) => string) =>
   z.object({
-    email: z.string().email(t('auth.common.errors.email')),
+    email: z.string().trim().email(t('auth.common.errors.email')),
     password: z.string().min(1, t('auth.common.errors.passwordRequired')) // only required: the server judges (old accounts may have shorter passwords),
   });
 
@@ -60,6 +60,7 @@ export default function LoginScreen() {
 
   return (
     <AuthScreen
+      lang
       back={false}
       footer={
         <>

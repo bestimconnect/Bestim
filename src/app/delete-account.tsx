@@ -30,8 +30,9 @@ export default function DeleteAccount() {
     if (error) throw error;
     // #166: land on Sign in with a lasting note (a toast was lost in the jump to the intro). Sign in is a signed-out screen,
     // so the root gate leaves it there once the sign-out lands.
-    router.replace({ pathname: '/login', params: { notice: 'accountDeleted' } });
+    // R3-030: sign out FIRST (as the password reset does), then open Sign in: the other way round the gate saw a signed-in account on /login and sent it Home, then to the intro.
     await signOut();
+    router.replace({ pathname: '/login', params: { notice: 'accountDeleted' } });
   };
 
   const run = async () => {

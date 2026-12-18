@@ -585,7 +585,9 @@
     "retry": "Try again",
     "discard": "Discard",
     "useKm": "Remind by distance",
-    "useMonths": "Remind by time"
+    "useMonths": "Remind by time",
+    "dueBy": "Due by {{date}}",
+    "howTime": "How we count: time is the closer limit, {{used}} of {{total}} days used."
   },
   "parts": {
     "months": "{{m}} months",
@@ -1592,7 +1594,8 @@
     "sameDayTitle": "Already logged {{job}}?",
     "sameDayBody": "You already logged {{job}} for this car on the same day. Save again?",
     "sameDaySave": "Save again",
-    "sameDayCancel": "Cancel"
+    "sameDayCancel": "Cancel",
+    "photoNeedsNet": "Receipt photos need a connection. Save the record now and add the photo later."
   },
   "receipt": {
     "total": "Total",
@@ -1612,7 +1615,9 @@
     "monthSpent": "You spent {{amount}} EGP on {{category}} this month",
     "done": "Done",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "deleteExpenseTitle": "Delete this expense?",
+    "deleteExpenseBody": "It will be removed from your costs. You can undo for a few seconds only."
   },
   "expenseFlow": {
     "what": "What did you spend on?",

@@ -548,7 +548,7 @@ export default function AddRecordScreen() {
           <>
             <Field label={t('add.phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={30} error={phone.length >= 30 ? t('add.phoneMax', { n: 30 }) : undefined} {...noAutofill} />
             <Field label={t('add.notes')} value={notes} onChangeText={setNotes} multiline maxLength={2000} />
-            <Chip icon={Camera} label={photoUri ? t('add.receiptDone') : t('add.receipt')} selected={!!photoUri} onPress={async () => { const u = await pickPhoto(); if (u) setPhotoUri(u); }} />
+            <Chip icon={Camera} label={photoUri ? t('add.receiptDone') : t('add.receipt')} selected={!!photoUri} onPress={async () => { if (!onlineManager.isOnline()) return toastError(t('add.photoNeedsNet')); /* R3-022 */ const u = await pickPhoto(); if (u) setPhotoUri(u); }} />
             {jobs.map((job, i) => {
               const suggested = (nameOfJob(job.jobTypeId ?? null)?.suggested_items ?? []).map((id) => partById.get(id)).filter(Boolean) as CatalogPart[];
               const d = toDetailed(job); // the fields show the total split; touching one keeps it (BUG-004)

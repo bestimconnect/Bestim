@@ -18,7 +18,7 @@ import { AppleIcon, Button, GoogleIcon, Text } from '@/components/ui';
 const schema = (t: (k: string) => string) =>
   z
     .object({
-      email: z.string().email(t('auth.common.errors.email')),
+      email: z.string().trim().email(t('auth.common.errors.email')),
       password: z.string().min(8, t('auth.common.errors.passwordMin')),
       confirmPassword: z.string(),
     })
@@ -81,6 +81,7 @@ export default function RegisterScreen() {
 
   return (
     <AuthScreen
+      lang
       footer={
         <>
           <TextLink title={t('auth.v2.have')} onPress={() => router.replace('/login')} />

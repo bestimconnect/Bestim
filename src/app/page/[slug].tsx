@@ -75,10 +75,10 @@ export default function SitePageScreen() {
             ),
           )}
         </ScrollView>
-      ) : page.isPending ? (
+      ) : page.isPending && page.fetchStatus !== 'paused' ? ( // R3-015: offline the request is paused, not loading
         <LoadingState />
       ) : (
-        <EmptyState icon={CloudOff} tone="sky" title={t('feedback.error.title')} body={t('errors.generic')} action={t('feedback.error.retry')} onAction={() => page.refetch()} />
+        <EmptyState icon={CloudOff} tone="sky" title={t('feedback.error.title')} body={page.fetchStatus === 'paused' ? t('errors.network') : t('errors.generic')} action={t('feedback.error.retry')} onAction={() => page.refetch()} />
       )}
     </SafeAreaView>
   );

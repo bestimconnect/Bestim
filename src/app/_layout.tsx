@@ -169,6 +169,11 @@ function App() {
     }
   }, [ready, language, userId, profile.data, session?.user.is_anonymous]);
 
+  // R3-029: the account keeps the language the person uses (profiles.language started at 'ar' and only the Appearance page wrote it): dashboard push texts and widget records follow it.
+  useEffect(() => {
+    const saved = profile.data?.language;
+    if (userId && language && saved && saved !== language) supabase.from('profiles').update({ language }).eq('id', userId).then(() => {});
+  }, [userId, language, profile.data?.language]);
   // BUG-058: a link (or Back) can open any route. A set-up account on a sign-in, intro or set-up screen goes Home; restore and
   // delete-for-good open only for a soft-deleted account, which can't leave them. Runs on every navigation, unlike the gate above.
   const deleted = !!profile.data?.deleted_at;

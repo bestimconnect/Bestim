@@ -18,6 +18,7 @@ import { Button, Card, Text } from '@/components/ui';
 import { partArt } from '@/lib/partArt';
 import { useExpense, useExpenses, useRecordCategories, useVehicle, vehicleName } from '@/lib/queries';
 import { removeRecord } from '@/lib/removeRecord';
+import { sheet } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 
 // A plain expense (no visit) as a receipt (Phase 6B "Opening an old record" d3): category, fuel litres and price, date,
@@ -71,6 +72,13 @@ export default function ExpenseScreen() {
     removeRecord(qc, 'expenses', e.id); // "Deleted · Undo"
   };
 
+  // R3-016: an expense cannot be restored after the short Undo (it is not in Recently deleted), so ask first, like a visit.
+  const confirm = () =>
+    sheet(t('recordView.deleteExpenseTitle'), t('recordView.deleteExpenseBody'), [
+      { text: t('account.cancel'), style: 'cancel' },
+      { text: t('recordView.delete'), style: 'destructive', onPress: remove },
+    ]);
+
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       {stamp ? <Stack.Screen options={{ gestureEnabled: false }} /> : null}
@@ -102,7 +110,7 @@ export default function ExpenseScreen() {
         ) : (
           <View className="gap-3">
             <Button title={t('recordView.edit')} variant="secondary" onPress={() => router.push({ pathname: '/capture', params: { expenseId: e.id, fromPage: '1' } })} />
-            <Button title={t('recordView.delete')} variant="danger" onPress={remove} />
+            <Button title={t('recordView.delete')} variant="danger" onPress={confirm} />
           </View>
         )}
       </ScrollView>
