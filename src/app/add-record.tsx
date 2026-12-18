@@ -462,7 +462,8 @@ export default function AddRecordScreen() {
           </Card>
         ) : jobs[0] && (laborOpen || jobs[0].labor) ? (
           <>
-            <Field label={t('flow.ofLabor')} {...numField(jobs[0].labor, (v) => patch(0, { labor: v }), 'money')} editable={!jobs[0].detailed} />
+            {/* R3-002: the labour box takes the keyboard when it opens, otherwise the amount keeps it and typing lands in the total. */}
+            <Field label={t('flow.ofLabor')} {...numField(jobs[0].labor, (v) => patch(0, { labor: v }), 'money')} editable={!jobs[0].detailed} autoFocus={laborOpen && !jobs[0].labor} />
             {/* BUG-004: labour above the amount makes the total (Q146 quick form); say so here, not only in the review's line sheet. */}
             {!jobs[0].detailed && num(jobs[0].labor) > num(jobs[0].cost) ? <Text variant="caption" className="px-1 text-muted">{t('add.laborAbove', { n: n(num(jobs[0].labor)) })}</Text> : null}
           </>

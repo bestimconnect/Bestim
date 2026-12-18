@@ -2352,6 +2352,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      fix_visit_reading: {
+        Args: { p_km: number; p_visit_id: string }
+        Returns: undefined
+      }
       get_share: {
         Args: { token: string }
         Returns: {
@@ -2471,6 +2475,7 @@ export type Database = {
         Args: { min_version: string; required_after: string }
         Returns: undefined
       }
+      set_business_card: { Args: { card: Json }; Returns: undefined }
       set_store_links: {
         Args: { android: string; gallery: string; ios: string }
         Returns: undefined

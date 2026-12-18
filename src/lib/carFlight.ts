@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { RefObject } from 'react';
-import { Dimensions, type View } from 'react-native';
+import { Dimensions, Platform, type View } from 'react-native';
 import { create } from 'zustand';
 
 // The tapped car's card grows into the car page and shrinks back (decisions Q108, Q143). CarPhoto registers its picture under
@@ -43,7 +43,8 @@ const measureSource = (id: string, slot: Slot) => Promise.all([measure(views.get
 
 /** Open the car's details (`tab` picks the segment). With `fly` and a measured picture the card grows; otherwise the page just fades in. */
 export async function openDetails(car: Car, slot: Slot, { tab, fly = true }: { tab?: string; fly?: boolean } = {}) {
-  const [photo, card] = fly ? await measureSource(car.id, slot) : [null, null];
+  // R3-001: on Android the flying card made React Native's view clipping crash ("child already has a parent") and left a white screen. Android just fades.
+  const [photo, card] = fly && Platform.OS !== 'android' ? await measureSource(car.id, slot) : [null, null];
   origin.set(car.id, slot);
   useFlight.setState({
     // Only the page's own picture hides: the growing card covers the original, so it never blinks.
@@ -54,6 +55,7 @@ export async function openDetails(car: Car, slot: Slot, { tab, fly = true }: { t
 
 /** Back from the details: the same animation in reverse, when the card it came from is still there. */
 export async function closeDetails(car?: Car) {
+  if (Platform.OS === 'android') return router.back();
   const slot = car && origin.get(car.id);
   let next: Flight | null = null;
   if (car && slot) {

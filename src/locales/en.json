@@ -481,7 +481,8 @@
       "partsHint": "Parts with records are lit. Tap any part to see or add records."
     },
     "color": {
-      "label": "Colour", "clear": "Clear colour",
+      "label": "Colour",
+      "clear": "Clear colour",
       "white": "White",
       "black": "Black",
       "silver": "Silver",
@@ -582,7 +583,9 @@
     "visit": "Service visit",
     "sendFailed": "Couldn't send this record. It's still saved on the phone.",
     "retry": "Try again",
-    "discard": "Discard"
+    "discard": "Discard",
+    "useKm": "Remind by distance",
+    "useMonths": "Remind by time"
   },
   "parts": {
     "months": "{{m}} months",
@@ -813,7 +816,9 @@
         "last": "Last record: {{n}} km",
         "right": "The reading is right",
         "mine": "Type it myself",
-        "again": "Photograph again"
+        "again": "Photograph again",
+        "typeLabel": "The correct reading",
+        "saveTyped": "Save this reading"
       }
     },
     "next": "Next maintenance after",
@@ -1224,7 +1229,11 @@
     "message": "I shared the maintenance history of {{vehicle}} on Bestim: {{link}}",
     "received": "Received a link?",
     "paste": "Paste the share link",
-    "continue": "Continue"
+    "continue": "Continue",
+    "ends": "The link ends on {{date}}",
+    "endsNever": "This link has no end date",
+    "stop": "Stop sharing",
+    "stopped": "Sharing stopped"
   },
   "receive": {
     "header": "Receive history",
