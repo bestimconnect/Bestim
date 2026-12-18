@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { SaleLine } from '@/components/SaleLine';
 import { Check, CloudOff, Minus, Star, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -99,6 +100,7 @@ export function PlanCompare({ first }: { first?: boolean }) {
                 <View className="mt-1.5 self-start rounded-full bg-okTint px-2.5 py-0.5">
                   <Text variant="caption" className="text-ok">{isFree(p) ? t('plans.free') : priceText(t, p)}</Text>
                 </View>
+                <SaleLine plan={p} />
               </PressableScale>
             );
           })}

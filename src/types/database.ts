@@ -1016,6 +1016,12 @@ export type Database = {
           name_en: string
           price_monthly: number | null
           price_yearly: number | null
+          sale_ends_at: string | null
+          sale_name_ar: string
+          sale_name_en: string
+          sale_price_monthly: number | null
+          sale_price_yearly: number | null
+          sale_starts_at: string | null
           sort: number
           trial_days: number
         }
@@ -1033,6 +1039,12 @@ export type Database = {
           name_en: string
           price_monthly?: number | null
           price_yearly?: number | null
+          sale_ends_at?: string | null
+          sale_name_ar?: string
+          sale_name_en?: string
+          sale_price_monthly?: number | null
+          sale_price_yearly?: number | null
+          sale_starts_at?: string | null
           sort?: number
           trial_days?: number
         }
@@ -1049,6 +1061,12 @@ export type Database = {
           name_en?: string
           price_monthly?: number | null
           price_yearly?: number | null
+          sale_ends_at?: string | null
+          sale_name_ar?: string
+          sale_name_en?: string
+          sale_price_monthly?: number | null
+          sale_price_yearly?: number | null
+          sale_starts_at?: string | null
           sort?: number
           trial_days?: number
         }
@@ -2254,6 +2272,17 @@ export type Database = {
     }
     Functions: {
       accept_share: { Args: { token: string }; Returns: string }
+      active_sales: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          plan_id: string
+          sale_ends_at: string
+          sale_name_ar: string
+          sale_name_en: string
+          sale_price_monthly: number
+          sale_price_yearly: number
+        }[]
+      }
       admin_ai_settings_save: {
         Args: { p_billing: string; p_budget: number; p_prices: Json }
         Returns: undefined
@@ -2475,6 +2504,10 @@ export type Database = {
       owns_log: { Args: { l: string }; Returns: boolean }
       owns_vehicle: { Args: { v: string }; Returns: boolean }
       plan_entitlements: { Args: { p_user: string }; Returns: Json }
+      plan_price: {
+        Args: { p_plan: string; p_yearly?: boolean }
+        Returns: number
+      }
       purge_soft_deleted: { Args: Record<PropertyKey, never>; Returns: Json }
       recompute_tracked: { Args: { p_vehicle_id: string }; Returns: undefined }
       register_push_token: {

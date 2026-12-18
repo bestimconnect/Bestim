@@ -1013,7 +1013,12 @@
     "unlimitedCars": "Unlimited cars",
     "carCount_one": "1 car",
     "carCount_other": "{{count}} cars",
-    "until": "Your {{plan}} plan stays until {{date}}."
+    "until": "Your {{plan}} plan stays until {{date}}.",
+    "sale": {
+      "off": "{{pct}}% off",
+      "until": "until {{date}}",
+      "a11y": "{{price}} pounds instead of {{was}}"
+    }
   },
   "notify": {
     "soonTitle": "{{part}} is coming up",

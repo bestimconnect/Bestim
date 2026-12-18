@@ -1052,7 +1052,12 @@
     "carCount_few": "{{count}} سيارات",
     "carCount_many": "{{count}} سيارة",
     "carCount_other": "{{count}} سيارة",
-    "until": "باقة {{plan}} معاك لحد {{date}}."
+    "until": "باقة {{plan}} معاك لحد {{date}}.",
+    "sale": {
+      "off": "خصم {{pct}}٪",
+      "until": "حتى {{date}}",
+      "a11y": "{{price}} جنيه بدل {{was}}"
+    }
   },
   "notify": {
     "soonTitle": "موعد {{part}} يقترب",

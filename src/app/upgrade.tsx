@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { SaleLine } from '@/components/SaleLine';
 import { Check, Lock, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -85,6 +86,7 @@ export default function Upgrade() {
         </View>
       ) : null}
       {target ? <Text variant="heading">{priceText(t, target)}</Text> : null}
+      {target ? <SaleLine plan={target} /> : null}
       <View className="gap-2 pt-1">
         {target ? <Button title={ctaText(t, target, ent, true)} loading={busy} onPress={go} /> : null}
         <Button title={t(target ? 'plans.seeAll' : 'plans.close')} variant="secondary" onPress={target ? seeAll : router.back} />

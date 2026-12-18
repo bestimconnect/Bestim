@@ -4,11 +4,11 @@ import type { TFunction } from 'i18next';
 
 import { toast, toastError } from '@/components/Toast';
 import i18n from './i18n';
-import { can, limit, planWith, trialPlan } from './planRules';
+import { can, limit, planWith, priceNow, trialPlan } from './planRules';
 import { useSession } from './session';
 import { supabase } from './supabase';
 
-export { can, limit, planRaising, planWith, plansAbove, trialPlan } from './planRules';
+export { can, limit, planRaising, planWith, plansAbove, priceNow, trialPlan } from './planRules';
 
 // Subscription plans (migration 20261030090000_plans.sql). The database enforces every limit; this file only lets the app
 // explain it first. No data (offline, still loading, no plan rows) = never block the user.
@@ -26,7 +26,9 @@ export type Entitlements = {
 export type Plan = {
   id: string; name_ar: string; name_en: string; desc_ar: string; desc_en: string; sort: number; is_active: boolean; is_default: boolean;
   entitlements: PlanEntitlements; is_popular: boolean; price_monthly: number | null; price_yearly: number | null; trial_days: number;
+  sale?: Sale | null; // a sale that is on right now (the server decides: active_sales())
 };
+export type Sale = { monthly: number | null; yearly: number | null; ends_at: string; name_ar: string; name_en: string };
 /** How a locked feature looks: hidden entirely, or shown locked with this message (empty = the standard text). */
 export type FeatureLock = { id: string; hidden: boolean; msg_ar: string; msg_en: string };
 
@@ -63,7 +65,13 @@ export function usePlans() {
     queryFn: async (): Promise<Plan[]> => {
       const { data, error } = await supabase.from('plans' as never).select('*').eq('is_active', true).order('sort');
       if (error) throw error;
-      return data as unknown as Plan[];
+      const plans = data as unknown as Plan[];
+      // Sales: the database says which are on now; a failure here only means no sale is shown.
+      const sales = (await supabase.rpc('active_sales')).data ?? [];
+      return plans.map((p) => {
+        const s = sales.find((x) => x.plan_id === p.id);
+        return s ? { ...p, sale: { monthly: s.sale_price_monthly, yearly: s.sale_price_yearly, ends_at: s.sale_ends_at, name_ar: s.sale_name_ar, name_en: s.sale_name_en } } : p;
+      });
     },
   });
 }
@@ -99,7 +107,7 @@ const num = (n: number) => n.toLocaleString('en-US');
 /** "99 EGP / month", "Free", or "Coming soon" when the plan has no price yet. */
 export function priceText(t: TFunction, p: Plan, yearly = false) {
   if (isFree(p)) return t('plans.free');
-  const v = yearly ? p.price_yearly : p.price_monthly;
+  const v = priceNow(p, yearly).price;
   return v == null ? t('plans.priceSoon') : `${num(v)} ${t('home.currency')} / ${t(yearly ? 'plans.year' : 'plans.month')}`;
 }
 /** The main button's wording for a plan: trial, subscribe, or "tell me when it opens". */
