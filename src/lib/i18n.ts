@@ -4,8 +4,8 @@ import '@formatjs/intl-pluralrules/locale-data/ar.js';
 import '@formatjs/intl-pluralrules/locale-data/en.js';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { DevSettings, I18nManager, Platform } from 'react-native';
-import * as Updates from 'expo-updates';
+import { reloadAppAsync } from 'expo';
+import { I18nManager, Platform } from 'react-native';
 
 import ar from '@/locales/ar.json';
 import en from '@/locales/en.json';
@@ -36,9 +36,8 @@ export function applyLanguage(lng: Language) {
     const { name, storage, version } = useSettings.persist.getOptions();
     Promise.resolve(storage?.setItem(name!, { state: useSettings.getState(), version: version ?? 0 }))
       .catch(() => {})
-      // reloadAsync can fail in dev-client builds; DevSettings.reload is the dev fallback.
-      .then(() => Updates.reloadAsync())
-      .catch(() => DevSettings.reload());
+      // R4-B-01: the native restart, not Updates.reloadAsync: expo-updates is off in our builds, so that call failed and left a blank screen.
+      .then(() => reloadAppAsync());
   }
 }
 
