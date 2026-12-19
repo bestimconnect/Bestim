@@ -1260,7 +1260,9 @@
     "ends": "The link ends on {{date}}",
     "endsNever": "This link has no end date",
     "stop": "Stop sharing",
-    "stopped": "Sharing stopped"
+    "stopped": "Sharing stopped",
+    "stopTitle": "Stop sharing?",
+    "stopBody": "The link you sent will stop working."
   },
   "receive": {
     "header": "Receive history",
