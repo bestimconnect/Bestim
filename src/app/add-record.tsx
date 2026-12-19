@@ -34,6 +34,7 @@ import { newLogId } from '@/lib/saveLog';
 import { SAVE_VISIT_KEY, saveVisit, type SaveVisitInput } from '@/lib/saveVisit';
 import { bilingual, useSpecialists, useVisits } from '@/lib/services';
 import { readingCheck } from '@/lib/odometerFacts';
+import { reportError } from '@/lib/monitoring';
 import { pickOption, sheet, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
 import { buildJobs, fromVoiceCard, jobTotal, toDetailed, type DraftJob } from '@/lib/visitDraft';
 import { useVoiceBatch } from '@/stores/voiceBatch';
@@ -315,6 +316,7 @@ export default function AddRecordScreen() {
     } catch (e) {
       setBusy(false);
       if (String((e as { message?: string })?.message).includes('needs_reason')) return setNeedsReason(true);
+      reportError(e, 'edit-visit'); // R4-B-03: cause unknown, so keep the real error
       setError(t('add.failed'));
     }
   };
