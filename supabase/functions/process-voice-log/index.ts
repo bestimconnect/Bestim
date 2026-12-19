@@ -35,10 +35,11 @@ Deno.serve(async (req) => {
 
   // Then everything that does not depend on anything else, at once: what they sent, their cars, our service names.
   // The reads use the user's own token, so RLS decides what they may see.
-  const [body, vehicles, services] = await Promise.all([
+  const [body, vehicles, services, shared] = await Promise.all([
     req.json().catch(() => null),
     supabase.from('vehicles').select('id, user_id, make, model, year, nickname, vehicle_type, odometer_unit, current_odometer'),
     supabase.from('service_types').select('name_en').not('category_id', 'is', null), // retired services are not offered
+    supabase.from('vehicle_members').select('vehicle_id').eq('user_id', user.id), // family cars this person drives
   ]);
 
   const audio = typeof body?.audio_base64 === 'string' ? body.audio_base64 : '';
@@ -48,8 +49,9 @@ Deno.serve(async (req) => {
   if (audio.length > MAX_AUDIO_B64) return json({ error: 'too_large' }, 413);
   if (audio && !Object.hasOwn(AUDIO_MIME, body.mime)) return json({ error: 'bad_request' }, 400);
 
-  if (vehicles.error || services.error) return json({ error: 'server' }, 500);
-  const own = vehicles.data.filter((v) => v.user_id === user.id); // own cars only (not ones shared with them)
+  if (vehicles.error || services.error || shared.error) return json({ error: 'server' }, 500);
+  // Own cars and family cars they drive (Q200: drivers add their own records). Filtered here: an admin's RLS shows every car.
+  const own = vehicles.data.filter((v) => v.user_id === user.id || shared.data.some((m) => m.vehicle_id === v.id));
   if (!own.some((v) => v.id === vehicleId)) return json({ error: 'bad_request' }, 400);
 
   // BUG-008: the phone's recognizer heard next to nothing (old builds send no text with a recording, so they skip this).
