@@ -16,6 +16,7 @@ export type QueuedVoice = {
   createdAt: string;
   status: 'waiting' | 'sending' | 'ready' | 'failed';
   reason?: 'limit' | 'ai'; // failed
+  failedOn?: string; // Cairo day of that failure
   transcript?: string; // ready
   records?: unknown; // ready: the raw answer, cleaned with normalizeRecords() when the owner opens it
 };

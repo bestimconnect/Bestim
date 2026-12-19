@@ -1118,7 +1118,8 @@
     "refund": "Refund policy",
     "location": {
       "title": "Add the place to my records",
-      "body": "When you save a record, Bestim keeps its approximate place (about 100 m). Only used to show where records are made; deleted with your account."
+      "body": "When you save a record, Bestim keeps its approximate place (about 100 m). Only used to show where records are made; deleted with your account.",
+      "denied": "Location is not allowed. You can allow it in the phone settings."
     }
   },
   "notifPrefs": {
@@ -1430,7 +1431,8 @@
     "waitingBody": "It will be sent as soon as the phone is online.",
     "manageTitle": "Saved recording",
     "retry": "Try again",
-    "delete": "Delete recording"
+    "delete": "Delete recording",
+    "morePro": "See Pro"
   },
   "common": {
     "done": "Done",
@@ -1510,7 +1512,9 @@
     "ex2": "Fuel 350 EGP",
     "u3": "Try again",
     "u4": "Type it in",
-    "done": "Done"
+    "done": "Done",
+    "left_one": "{{count}} voice record left today",
+    "left_other": "{{count}} voice records left today"
   },
   "restore": {
     "title": "Welcome back",

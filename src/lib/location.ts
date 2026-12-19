@@ -21,7 +21,7 @@ export async function recordLocation(kind: 'visit' | 'expense', recordId: string
   try {
     if (!useSettings.getState().shareLocation || !(await Location.getForegroundPermissionsAsync()).granted) return;
     const pos = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }),
       new Promise<null>((r) => setTimeout(() => r(null), 5000)),
     ]);
     const userId = (await supabase.auth.getSession()).data.session?.user.id;

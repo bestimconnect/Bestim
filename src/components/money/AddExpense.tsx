@@ -316,7 +316,8 @@ export function AddExpense() {
         </PressableScale>
       )}
 
-      {error ? <Note tone="warning" text={error} /> : null}
+      {/* R4-B-17: the offline message goes by itself when the network is back */}
+      {error && !(online && error === t('errors.network')) ? <Note tone="warning" text={error} /> : null}
       <Button title={t('capture.quick.save')} onPress={() => once(save)} disabled={!valid} loading={busy} />
       {expenseId && filled ? (
         <PressableScale accessibilityRole="button" onPress={remove} className="h-[48px] items-center justify-center">

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/PageHeader';
 import { Segment } from '@/components/money/Segment';
 import { PressableScale, Text, ToggleRow } from '@/components/ui';
+import { toastError } from '@/components/Toast';
 import { askLocation } from '@/lib/location';
 import { applyLanguage } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -19,7 +20,11 @@ export default function AppearanceScreen() {
   const userId = useSession()?.user.id;
   const { language, setLanguage, theme, setTheme, shareLocation } = useSettings();
   // Turning it on asks the phone once; if the person says no, it stays off.
-  const turnLocation = async (on: boolean) => useSettings.getState().set({ shareLocation: on ? await askLocation() : false });
+  const turnLocation = async (on: boolean) => {
+    const allowed = on && (await askLocation());
+    useSettings.getState().set({ shareLocation: allowed });
+    if (on && !allowed) toastError(t('account.location.denied')); // R4-B-12
+  };
 
   // The language change restarts the app, so it is confirmed first (same flow as before).
   const pickLanguage = (next: Language) => {
