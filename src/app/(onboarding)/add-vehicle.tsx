@@ -277,6 +277,7 @@ export default function AddVehicleInfoScreen() {
                   icon={<Arrow size={18} color={c.onbtn} strokeWidth={2} />}
                 />
                 {missing ? <Text variant="caption" className="mt-2 text-center text-muted">{t('onboarding.addVehicle.missing', { what: missing })}</Text> : null}
+                {extra ? null : <Button title={t('family.haveCode')} variant="ghost" onPress={() => router.push('/family')} />}
               </View>
             </>
           ) : (

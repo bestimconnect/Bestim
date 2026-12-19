@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Car } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,12 +8,14 @@ import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/PageHeader';
 import { toast, toastError } from '@/components/Toast';
-import { Button, Card, Field, Text } from '@/components/ui';
+import { Button, Card, Field, Item, Text } from '@/components/ui';
 import { can, useEntitlements } from '@/lib/entitlements';
 import { showUpgrade } from '@/lib/entitlements';
 import { useIsOwner } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { useCurrentVehicle, useVehicle, vehicleName } from '@/lib/queries';
+import { useCurrentVehicle, useProfile, useVehicle, useVehicles, vehicleName } from '@/lib/queries';
+import { sheet } from '@/lib/sheet';
+import { useSettings } from '@/stores/settingsStore';
 
 // A family car (round 1.3). With a car (vehicleId): who is on it, invite someone, remove / leave.
 // Without: join a car with a code someone sent you. The code is shown once, works once, ends in 48 hours.
@@ -24,6 +27,8 @@ export default function Family() {
   // Opened from Account or the welcome screen (no car): an owner gets a way to their current car, not only the join box.
   const current = useCurrentVehicle().vehicle;
   const mine = useIsOwner(current);
+  const profile = useProfile().data;
+  const cars = useVehicles().data ?? [];
   const ent = useEntitlements().data;
   const qc = useQueryClient();
   const [code, setCode] = useState('');
@@ -53,6 +58,14 @@ export default function Family() {
     if (error) return fail(error);
     await qc.invalidateQueries({ queryKey: ['vehicles'] });
     toast(t('family.joined'));
+    // R4-B-04: joining during sign-up finishes the setup: a driver needs no car of their own.
+    if (profile && !profile.onboarding_completed) {
+      await supabase.from('profiles').update({ onboarding_completed: true }).eq('id', profile.id);
+      useSettings.getState().setCurrentVehicle(data);
+      await qc.invalidateQueries({ queryKey: ['profile'] });
+      router.dismissAll();
+      return router.replace('/');
+    }
     router.replace({ pathname: '/vehicle/[id]', params: { id: data } });
   };
   const remove = async (user: string, self: boolean) => {
@@ -64,6 +77,12 @@ export default function Family() {
     if (self) return router.dismissTo('/');
     people.refetch();
   };
+  const confirmRemove = (user: string, self: boolean) =>
+    sheet(t(self ? 'family.leaveTitle' : 'family.removeTitle'), t(self ? 'family.leaveBody' : 'family.removeBody'), [
+      { text: t('account.cancel'), style: 'cancel' },
+      { text: t(self ? 'family.leave' : 'family.remove'), style: 'destructive', onPress: () => remove(user, self) },
+    ]);
+  const shared = cars.filter((x) => me.data && x.user_id !== me.data);
 
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
@@ -76,7 +95,7 @@ export default function Family() {
               {(people.data ?? []).map((p) => (
                 <View key={p.user_id} className="min-h-[52px] flex-row items-center justify-between gap-3">
                   <Text variant="label">{p.name || t('family.someone')}{p.is_owner ? ` · ${t('family.owner')}` : ''}{p.user_id === me.data ? ` · ${t('family.you')}` : ''}</Text>
-                  {!p.is_owner && (owner || p.user_id === me.data) ? <Button title={t(p.user_id === me.data ? 'family.leave' : 'family.remove')} variant="secondary" disabled={busy} onPress={() => remove(p.user_id, p.user_id === me.data)} /> : null}
+                  {!p.is_owner && (owner || p.user_id === me.data) ? <Button title={t(p.user_id === me.data ? 'family.leave' : 'family.remove')} variant="secondary" disabled={busy} onPress={() => confirmRemove(p.user_id, p.user_id === me.data)} /> : null}
                 </View>
               ))}
             </Card>
@@ -94,6 +113,7 @@ export default function Family() {
           </>
         ) : (
           <>
+            {shared.map((x) => <Item key={x.id} icon={Car} title={vehicleName(x)} subtitle={t('family.shared')} onPress={() => router.setParams({ vehicleId: x.id })} />)}
             {current && mine ? <Button title={t('family.inviteTo', { car: vehicleName(current) })} onPress={() => router.setParams({ vehicleId: current.id })} /> : null}
             <Text className="text-muted">{t('family.joinBody')}</Text>
             <Field label={t('family.code')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} />

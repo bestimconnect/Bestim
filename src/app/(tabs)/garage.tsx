@@ -19,6 +19,7 @@ import { carHealth, STATE_COLOR } from '@/lib/health';
 import { blockLimit, useEntitlements } from '@/lib/entitlements';
 import { LockedCarRows } from '@/components/CarLockGate';
 import { useCarParts, useLockedVehicles, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
+import { useIsOwner } from '@/lib/session';
 import { useColors } from '@/lib/theme';
 import { hasReading } from '@/lib/reading';
 
@@ -28,6 +29,7 @@ function CarCard({ vehicle: v }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const c = useColors();
   const { parts } = useCarParts(v);
+  const owner = useIsOwner(v);
   const health = carHealth(parts);
   const color = health.score == null ? c.line : health.late ? STATE_COLOR.overdue : health.soon ? STATE_COLOR.soon : STATE_COLOR.ok;
   const unit = t(`vehicles.unit.${v.odometer_unit}`);
@@ -40,7 +42,7 @@ function CarCard({ vehicle: v }: { vehicle: Vehicle }) {
         <View className="gap-0.5">
           <Text variant="heading" numberOfLines={2}>{vehicleName(v)}</Text>
           <Text variant="caption" className="text-muted" numberOfLines={1}>
-            {v.year}{hasReading(v) ? ` · ${v.current_odometer.toLocaleString('en-US')} ${unit}` : ''}
+            {owner ? '' : `${t('family.shared')} · `}{v.year}{hasReading(v) ? ` · ${v.current_odometer.toLocaleString('en-US')} ${unit}` : ''}
           </Text>
         </View>
         <View className="flex-row items-center gap-3">

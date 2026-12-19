@@ -25,6 +25,7 @@ import { systemArt } from '@/lib/partArt';
 import { useCarParts, useVehicle, useVisit, vehicleName } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
 import { bilingual, useJobTypes, useSpecialists, visitTotals } from '@/lib/services';
+import { useIsOwner } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { CloudOff } from 'lucide-react-native';
 
@@ -44,6 +45,7 @@ export default function VisitScreen() {
   const qc = useQueryClient();
   const visit = useVisit(id);
   const v = visit.data;
+  const mine = useIsOwner(v); // R4-B-05: on a family car, only the person who added a record can change it
   const { vehicle } = useVehicle(v?.vehicle_id);
   const parts = useCarParts(vehicle).parts;
   const jobTypes = useJobTypes().data ?? [];
@@ -158,7 +160,7 @@ export default function VisitScreen() {
               <Trust kind={trustOf(v)} />
               {corrections.length ? <Text variant="caption" className="text-teal">{t('history.corrected')}</Text> : null}
             </View>
-            {v.needs_review ? (
+            {v.needs_review && mine ? (
               <Card className="flex-row items-center gap-3 p-4" onPress={() => router.push({ pathname: '/visit/review-reading', params: { id } })}>
                 <Text variant="label" className="flex-1 text-soon">{t('log.checkReading')}</Text>
               </Card>
@@ -182,8 +184,12 @@ export default function VisitScreen() {
                 <Text variant="caption" className="mx-1 text-muted" style={{ fontSize: 12.5, lineHeight: 20 }}>{t('tl.keep')}</Text>
               </View>
             ) : null}
-            <Button title={t('tl.fix')} variant="secondary" onPress={() => router.push({ pathname: '/add-record', params: { visitId: id } })} />
-            <Button title={t('services.deleteVisit')} variant="danger" onPress={confirm} />
+            {mine ? (
+              <>
+                <Button title={t('tl.fix')} variant="secondary" onPress={() => router.push({ pathname: '/add-record', params: { visitId: id } })} />
+                <Button title={t('services.deleteVisit')} variant="danger" onPress={confirm} />
+              </>
+            ) : null}
           </>
         )}
       </ScrollView>

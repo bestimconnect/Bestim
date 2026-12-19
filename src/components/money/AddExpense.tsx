@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { recordLocation } from '@/lib/location';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { ar as arLocale, enUS } from 'date-fns/locale';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Calendar, Camera, Gauge, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, TextInput, View } from 'react-native';
@@ -26,6 +26,7 @@ import { newLogId } from '@/lib/saveLog';
 import { useCurrentVehicle, useExpenses, useVehicle } from '@/lib/queries';
 import { refreshRecords, removeRecord } from '@/lib/removeRecord';
 import { pickOption, useAskBeforeLeaving, useEdited } from '@/lib/sheet';
+import { useIsOwner } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { shadows, useColors } from '@/lib/theme';
 import { useVoiceBatch } from '@/stores/voiceBatch';
@@ -56,6 +57,7 @@ export function AddExpense() {
   const ent = useEntitlements().data;
   const online = useOnline();
   const editing = !!(expenseId || card);
+  const mine = useIsOwner(expense);
   const [amount, setAmount] = useState('');
   const [cat, setCat] = useState(preset ?? 'fuel');
   const [litersRaw, setLiters] = useState('');
@@ -209,6 +211,8 @@ export function AddExpense() {
     }
   };
 
+  // R4-B-05: someone else's cost (family car) opens as its receipt, without edit or delete.
+  if (expenseId && !mine) return <Redirect href={{ pathname: '/expense/[id]', params: { id: expenseId } }} />;
   return (
     // A formSheet lays out one scroll view as its root; a header or footer beside it gets hidden under it.
     <ScrollView showsVerticalScrollIndicator={false} className="flex-1 bg-white" contentContainerClassName="gap-3 px-5 pt-3" contentContainerStyle={{ paddingBottom: bottom + 16 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>

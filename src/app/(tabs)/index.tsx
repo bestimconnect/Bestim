@@ -15,6 +15,7 @@ import { PartArt } from '@/components/PartArt';
 import { OfflineHome } from '@/components/OfflineHome';
 import { usePlanTour } from '@/components/PlanStrip';
 import { VoiceQueueCard } from '@/components/VoiceQueueCard';
+import { useSession } from '@/lib/session';
 import { BellButton, Button, Card, Chip, PressableScale, Rise, Text } from '@/components/ui';
 import { CarPhoto } from '@/components/CarPhoto';
 import { CarPill } from '@/components/CarPill';
@@ -55,7 +56,8 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const insets = useSafeAreaInsets();
   const refresh = useRefresh(insets.top, c.muted);
   const { started, empty } = useFirstRun();
-  usePlanTour(started);
+  const me = useSession()?.user.id;
+  usePlanTour(started && vehicle.user_id === me); // R4-B-08: a family car already has records; a driver was shown Plans
   const odometerTarget = useTourTarget('odometer');
   const priorityTarget = useTourTarget('priority');
   const space = useTabBarSpace();

@@ -1737,7 +1737,7 @@
     "remove": "Remove",
     "invite": "Invite someone",
     "codeHint": "Send this code. It works once, for 48 hours.",
-    "shareText": "Join my car on Bestim. In the app open Account, Family car, and type this code: {{code}}",
+    "shareText": "Join my car on Bestim. In the app open Menu, Family car, and type this code: {{code}}",
     "joinBody": "Type the code the car's owner sent you.",
     "code": "Code",
     "join": "Join the car",
@@ -1746,7 +1746,13 @@
     "tooMany": "Too many tries. Try again in an hour.",
     "full": "A car can have 5 people at most.",
     "notInPlan": "Your plan does not include a family car.",
-    "inviteTo": "Invite someone to {{car}}"
+    "inviteTo": "Invite someone to {{car}}",
+    "leaveTitle": "Leave this car?",
+    "leaveBody": "You will no longer see it. The records you added stay with the owner.",
+    "removeTitle": "Remove this person?",
+    "removeBody": "They will no longer see the car. The records they added stay with you.",
+    "shared": "Shared with you",
+    "haveCode": "I have a family car code"
   },
   "proWelcome": {
     "title": "Welcome to {{plan}}! 🎉",
