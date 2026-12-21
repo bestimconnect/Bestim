@@ -5,6 +5,9 @@ import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
+import { Segment } from '@/components/money/Segment';
+import { useSession } from '@/lib/session';
 
 import { PageHeader } from '@/components/PageHeader';
 import { signOut } from '@/lib/auth';
@@ -25,7 +28,24 @@ export default function DeleteAccount() {
 
   // Soft delete: the account is kept 30 days; signing in again offers "restore" (restore-account).
   // ponytail: Apple's token is revoked only when the account is deleted for good (purgeAccount), so the 30-day purge job must call it too.
+  // L-07: each car others drive stays with them unless the owner says to delete it too.
+  const me = useSession()?.user.id;
+  const family = useQuery({
+    queryKey: ['family-cars'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('vehicle_members').select('vehicle_id, vehicles!inner(user_id, make, model, nickname, deleted_at)');
+      if (error) throw error;
+      const mine = data.filter((m) => m.vehicles.user_id === me && !m.vehicles.deleted_at);
+      return [...new Map(mine.map((m) => [m.vehicle_id, m.vehicles.nickname?.trim() || `${m.vehicles.make} ${m.vehicles.model}`]))];
+    },
+  });
+  const [drop, setDrop] = useState<Record<string, boolean>>({});
   const remove = async () => {
+    for (const [id] of family.data ?? []) {
+      if (!drop[id]) continue;
+      const { error } = await supabase.rpc('soft_delete_vehicle', { p_vehicle_id: id });
+      if (error) throw error;
+    }
     const { error } = await supabase.rpc('soft_delete_my_account');
     if (error) throw error;
     // #166: land on Sign in with a lasting note (a toast was lost in the jump to the intro). Sign in is a signed-out screen,
@@ -36,7 +56,7 @@ export default function DeleteAccount() {
   };
 
   const run = async () => {
-    if (!match) return;
+    if (!match || !family.data) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -67,6 +87,13 @@ export default function DeleteAccount() {
             </View>
           ))}
         </View>
+        {family.data?.map(([id, name]) => (
+          <View key={id} className="gap-2 rounded-[24px] bg-white p-4" style={{ boxShadow: shadows.ring }}>
+            <Text variant="label" style={{ fontSize: 14 }}>{t('feedback.deleteAccount.familyTitle', { car: name })}</Text>
+            <Segment<'keep' | 'drop'> value={drop[id] ? 'drop' : 'keep'} onChange={(v) => setDrop((d) => ({ ...d, [id]: v === 'drop' }))} options={[{ value: 'keep', label: t('feedback.deleteAccount.familyKeep') }, { value: 'drop', label: t('feedback.deleteAccount.familyDrop') }]} />
+            <Text variant="caption" className="text-muted">{t(drop[id] ? 'feedback.deleteAccount.familyDropHint' : 'feedback.deleteAccount.familyKeepHint')}</Text>
+          </View>
+        ))}
         <PressableScale accessibilityRole="button" onPress={() => (exp.locked ? showUpgrade('feature', exp.ent, null, 'export') : router.push('/account/export'))} className="flex-row items-center gap-[13px] rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
           <View className="h-11 w-11 items-center justify-center rounded-full bg-paper"><Download size={20} color={c.muted} strokeWidth={1.7} /></View>
           <Text variant="label" style={{ fontSize: 14 }}>{t('feedback.delete.export')}</Text>

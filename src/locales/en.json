@@ -1350,7 +1350,12 @@
       "l2": "Expenses and receipts",
       "l3": "The car passport and shared links",
       "confirmLabel": "Type “delete” to confirm",
-      "word": "delete"
+      "word": "delete",
+      "familyTitle": "{{car}} is shared with your family",
+      "familyKeep": "Leave it to them",
+      "familyDrop": "Delete it too",
+      "familyKeepHint": "The car and all its records stay with the driver who joined first.",
+      "familyDropHint": "The car and every record on it, theirs included, are deleted."
     }
   },
   "toast": {
@@ -1372,7 +1377,8 @@
     "farReading": "That's far above the car's reading ({{value}}). Check the number.",
     "needsReason": "This record is over a day old. Add a reason for the change.",
     "vehicleLocked": "This car is locked until you subscribe again. Its data is kept.",
-    "suspended": "Your account is suspended. Contact us at info@bestim-eg.com."
+    "suspended": "Your account is suspended. Contact us at info@bestim-eg.com.",
+    "correctionClosed": "A reading can only be fixed within 24 hours."
   },
   "errorScreen": {
     "title": "Something went wrong",
@@ -1754,7 +1760,10 @@
     "removeTitle": "Remove this person?",
     "removeBody": "They will no longer see the car. The records they added stay with you.",
     "shared": "Shared with you",
-    "haveCode": "I have a family car code"
+    "haveCode": "I have a family car code",
+    "ownerNotInPlan": "The owner's Pro has ended, so this car can't be joined right now.",
+    "pausedMine": "{{car}} is paused: a family car needs Pro. Subscribe to use it again.",
+    "pausedOwner": "{{car}} is paused until its owner renews Pro. Your records stay with the car."
   },
   "proWelcome": {
     "title": "Welcome to {{plan}}! 🎉",

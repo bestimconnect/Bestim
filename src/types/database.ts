@@ -2429,6 +2429,7 @@ export type Database = {
       }
       visits: {
         Row: {
+          copied: boolean
           created_at: string
           deleted_at: string | null
           id: string
@@ -2447,6 +2448,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          copied?: boolean
           created_at?: string
           deleted_at?: string | null
           id?: string
@@ -2464,6 +2466,7 @@ export type Database = {
           workshop_phone?: string | null
         }
         Update: {
+          copied?: boolean
           created_at?: string
           deleted_at?: string | null
           id?: string
@@ -2813,6 +2816,7 @@ export type Database = {
         Args: { p_user: string; p_vehicle?: string }
         Returns: undefined
       }
+      has_family: { Args: { p_user: string }; Returns: boolean }
       has_role: { Args: { roles: string[] }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_vehicle_owner: { Args: { v: string }; Returns: boolean }
@@ -2879,9 +2883,21 @@ export type Database = {
           sale: boolean
         }[]
       }
+      my_receipts_to_keep: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       normalize_ar: { Args: { t: string }; Returns: string }
       owns_log: { Args: { l: string }; Returns: boolean }
       owns_vehicle: { Args: { v: string }; Returns: boolean }
+      paused_family_cars: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          mine: boolean
+          name: string
+          vehicle_id: string
+        }[]
+      }
       payment_config: {
         Args: { p_platform: string }
         Returns: {
@@ -2913,6 +2929,7 @@ export type Database = {
         }[]
       }
       purge_soft_deleted: { Args: Record<PropertyKey, never>; Returns: Json }
+      receipt_on_my_car: { Args: { p_name: string }; Returns: boolean }
       recompute_tracked: { Args: { p_vehicle_id: string }; Returns: undefined }
       register_push_token: {
         Args: { p_platform: string; p_token: string }

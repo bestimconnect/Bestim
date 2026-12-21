@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { upgradeOnLimitError } from '@/lib/entitlements';
 
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
@@ -48,7 +49,9 @@ export default function DeletedScreen() {
       syncNotifications(); // the restored car's or visit's reminders come back (UX #123)
       toast(t('restore.restored'));
     },
-    onError: (e) => toastError(errorText(e) || t('restore.failed')),
+    onError: (e, it) => {
+      if (!upgradeOnLimitError(e, it.kind === 'vehicle' ? 'max_cars' : 'max_logs')) toastError(errorText(e) || t('restore.failed')); // L-17
+    },
   });
   const items = list.data ?? [];
   if (list.isError && !list.data) return <ErrorState onRetry={list.refetch} retrying={list.isRefetching} />; // not "nothing deleted"

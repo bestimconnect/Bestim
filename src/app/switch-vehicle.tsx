@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { Car, Check, Plus } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSession } from '@/lib/session';
 
 import { LockedCarRows } from '@/components/CarLockGate';
 import { Item, PressableScale, Rise, Text, useSheetBottom } from '@/components/ui';
@@ -52,7 +53,8 @@ export default function SwitchVehicle() {
   const c = useColors();
   const bottom = useSheetBottom();
   const vehicles = useVehicles().data ?? [];
-  const lockedCount = useLockedVehicles().data?.length ?? 0;
+  const me = useSession()?.user.id; // L-14: only my own cars count
+  const lockedCount = useLockedVehicles().data?.filter((v) => v.user_id === me).length ?? 0;
   const ent = useEntitlements().data;
   const { currentId, onPick, all } = useVehiclePick();
 
@@ -65,7 +67,7 @@ export default function SwitchVehicle() {
   const add = () => {
     // replace() from a formSheet only closes the sheet on iOS, so close it, then push the full screen.
     router.back();
-    if (blockLimit(ent, 'max_cars', vehicles.length + lockedCount)) return; // locked cars still count (Q184)
+    if (blockLimit(ent, 'max_cars', vehicles.filter((v) => v.user_id === me).length + lockedCount)) return; // locked cars still count (Q184)
     router.push({ pathname: '/add-vehicle', params: { mode: 'extra' } });
   };
 

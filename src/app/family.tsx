@@ -55,7 +55,9 @@ export default function Family() {
     setBusy(true);
     const { data, error } = await supabase.rpc('accept_vehicle_invite', { p_code: code });
     setBusy(false);
-    if (error) return fail(error);
+    // L-08: the joiner needs Pro too (checked before the code is used up); the owner's lapsed plan is not theirs to fix.
+    if (error?.message === 'not_in_plan') return showUpgrade('feature', ent, null, 'family_garage' as never);
+    if (error) return error.message.includes('owner_not_in_plan') ? toastError(t('family.ownerNotInPlan')) : fail(error);
     await qc.invalidateQueries({ queryKey: ['vehicles'] });
     toast(t('family.joined'));
     // R4-B-04: joining during sign-up finishes the setup: a driver needs no car of their own.
