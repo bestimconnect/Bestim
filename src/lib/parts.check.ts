@@ -74,3 +74,9 @@ assert.equal(built[1].art, null);
 assert.equal(built[1].snoozedUntil, '2026-10-05');
 
 console.log('parts ok');
+
+// L-24: 0 on the car = not by this, even when the catalog has a default.
+console.assert(
+  buildParts({ current_odometer: 140000, odometer_unit: 'km' }, [row({ interval_km: 0, job_types: job({ default_interval_km: 5000, default_interval_months: 6 }) })])[0]?.intervalKm === null,
+  'interval 0 switches km off',
+);

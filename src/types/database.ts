@@ -2689,6 +2689,10 @@ export type Database = {
         Args: { p_grade: number; p_price: number }
         Returns: undefined
       }
+      admin_set_job_interval: {
+        Args: { p_job: string; p_km: number; p_months: number }
+        Returns: undefined
+      }
       admin_set_manual_note: {
         Args: { p_ar: string; p_en: string }
         Returns: undefined

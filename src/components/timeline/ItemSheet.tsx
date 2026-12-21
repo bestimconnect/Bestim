@@ -102,8 +102,8 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
     const changes: { interval_km?: number | null; interval_months?: number | null } = {};
     const nextKm = kmOn ? km : null;
     const nextMonths = monthsOn ? months : null;
-    if (nextKm !== cur.km) changes.interval_km = nextKm;
-    if (nextMonths !== cur.months) changes.interval_months = nextMonths;
+    if (nextKm !== cur.km) changes.interval_km = nextKm ?? 0; // 0, not null: null would bring the catalog default back
+    if (nextMonths !== cur.months) changes.interval_months = nextMonths ?? 0;
     // This car's interval for the part lives on its tracked item (no 24-hour rule: a schedule is a setting, not history).
     let error: { message: string } | null = null;
     if (Object.keys(changes).length) error = (await supabase.from('tracked_items').update(changes).eq('id', part.id)).error;
