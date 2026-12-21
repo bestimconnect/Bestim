@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/PageHeader';
 import { Segment } from '@/components/money/Segment';
-import { PressableScale, Text, ToggleRow } from '@/components/ui';
-import { toastError } from '@/components/Toast';
-import { askLocation } from '@/lib/location';
+import { PressableScale, Text } from '@/components/ui';
 import { applyLanguage } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { sheet } from '@/lib/sheet';
@@ -18,14 +16,7 @@ import { useSettings, type Language } from '@/stores/settingsStore';
 export default function AppearanceScreen() {
   const { t } = useTranslation();
   const userId = useSession()?.user.id;
-  const { language, setLanguage, theme, setTheme, shareLocation } = useSettings();
-  // Turning it on asks the phone once; if the person says no, it stays off.
-  const turnLocation = async (on: boolean) => {
-    const allowed = on && (await askLocation());
-    useSettings.getState().set({ shareLocation: allowed });
-    if (on && !allowed) toastError(t('account.location.denied')); // R4-B-12
-  };
-
+  const { language, setLanguage, theme, setTheme } = useSettings();
   // The language change restarts the app, so it is confirmed first (same flow as before).
   const pickLanguage = (next: Language) => {
     if (next === language) return;
@@ -61,12 +52,6 @@ export default function AppearanceScreen() {
 
         <Text variant="body" className="mt-[22px] text-muted" style={{ fontSize: 14 }}>{t('account.appearance.units')}</Text>
         <Text variant="label" className="mt-1" style={{ fontSize: 14.5 }}>{t('account.appearance.unitsValue')}</Text>
-        <ToggleRow value={shareLocation} onChange={turnLocation} label={t('account.location.title')} className="mt-[22px] gap-[13px] rounded-[22px] bg-white px-3.5 py-[13px]" style={{ boxShadow: shadows.ring }}>
-          <View className="flex-1 gap-0.5">
-            <Text variant="label">{t('account.location.title')}</Text>
-            <Text variant="caption" className="text-muted">{t('account.location.body')}</Text>
-          </View>
-        </ToggleRow>
       </ScrollView>
     </SafeAreaView>
   );

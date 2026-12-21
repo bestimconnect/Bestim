@@ -8,7 +8,6 @@ export type Theme = 'light' | 'dark';
 type Settings = {
   language: Language | null; // null until the user picks on the language screen
   theme: Theme; // chosen in Account settings; first-run flows are always light
-  shareLocation: boolean; // Account > Appearance: add the place to each saved record (off until the person turns it on)
   skipSplash: boolean; // one-shot: set just before the language reload so the splash animation does not replay
   currentVehicleId: string | null; // Home's vehicle + the one new logs go to; null = the primary vehicle
   langPicked: boolean; // the language screen (first run) was passed once
@@ -21,7 +20,7 @@ type Settings = {
   setLanguage: (l: Language) => void;
   setTheme: (t: Theme) => void;
   setCurrentVehicle: (id: string | null) => void;
-  set: (patch: Partial<Pick<Settings, 'langPicked' | 'notifyAsked' | 'pendingShareToken' | 'skipSplash' | 'shareLocation' | 'planTourSeen' | 'tourSeen' | 'expensesAll' | 'resume'>>) => void;
+  set: (patch: Partial<Pick<Settings, 'langPicked' | 'notifyAsked' | 'pendingShareToken' | 'skipSplash' | 'planTourSeen' | 'tourSeen' | 'expensesAll' | 'resume'>>) => void;
 };
 
 export const useSettings = create<Settings>()(
@@ -30,7 +29,6 @@ export const useSettings = create<Settings>()(
       language: null,
       theme: 'light',
       skipSplash: false,
-      shareLocation: false,
       currentVehicleId: null,
       langPicked: false,
       notifyAsked: false,
