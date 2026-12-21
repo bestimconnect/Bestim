@@ -17,7 +17,7 @@ import { errorText } from '@/lib/errors';
 import { useAskBeforeLeaving } from '@/lib/sheet';
 import { noAutofill } from '@/lib/numberInput';
 import { easeOut } from '@/lib/motion';
-import { dailyAverage, nextServiceIn } from '@/lib/odometerFacts';
+import { dailyAverage, nextService } from '@/lib/odometerFacts';
 import { maxJump } from '@/lib/odometerScan';
 import { useCurrentVehicle, useOdometerReadings, useVehicle, useCarParts, type Vehicle } from '@/lib/queries';
 import { hasReading, resumeRecord } from '@/lib/reading';
@@ -64,7 +64,9 @@ function Form({ vehicle, onSaved }: { vehicle: Vehicle; onSaved?: () => void }) 
   const same = !first && delta === 0; // SC-19: nothing to save yet, and the line under the dial says so
   const blank = typing === ''; // the field was tapped and is still empty: nothing to save (BUG-025)
   const avg = dailyAverage(useOdometerReadings(vehicle.id).data ?? []);
-  const next = nextServiceIn(useCarParts(vehicle).parts, Math.max(0, delta));
+  const soonest = nextService(useCarParts(vehicle).parts.filter((p) => !p.snoozedUntil), Math.max(0, delta));
+  const nextDue = !!soonest && ('km' in soonest ? soonest.km : soonest.days) <= 0;
+  const nextText = !soonest ? '—' : 'km' in soonest ? `${soonest.km.toLocaleString('en-US')} ${shortUnit}` : t('tl.inDays', { count: soonest.days });
   const days = vehicle.odometer_updated_at ? differenceInCalendarDays(new Date(), parseISO(vehicle.odometer_updated_at)) : 0;
   // Q170: within 24 hours of the last reading it can be corrected (the server keeps it at or above the highest saved record).
   const canFix = !first && !!vehicle.odometer_updated_at && differenceInMinutes(new Date(), parseISO(vehicle.odometer_updated_at)) < 24 * 60;
@@ -93,7 +95,7 @@ function Form({ vehicle, onSaved }: { vehicle: Vehicle; onSaved?: () => void }) 
   const rows = [
     [t('odometer.facts.since'), fact(Math.max(0, delta))],
     [t('odometer.facts.avg'), avg == null ? '—' : `${avg.toLocaleString('en-US')} ${shortUnit}`],
-    [t(next === 0 ? 'odometer.facts.dueLabel' : 'odometer.facts.next'), next === 0 ? t('odometer.facts.due') : fact(next)],
+    [t(nextDue ? 'odometer.facts.dueLabel' : 'odometer.facts.next'), nextDue ? t('odometer.facts.due') : nextText],
   ];
 
   return (
