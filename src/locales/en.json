@@ -1731,7 +1731,9 @@
     "sent": "Received. We will switch Pro on after we confirm your transfer.",
     "referenceNeeded": "Type the transfer reference.",
     "tooMany": "You already have transfers waiting for approval.",
-    "done": "Done"
+    "done": "Done",
+    "notFinished": "Payment not finished. You can try again.",
+    "priceChanged": "The price has changed. Check it and tap Pay again."
   },
   "family": {
     "title": "Family car",

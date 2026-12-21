@@ -2760,6 +2760,7 @@ export type Database = {
       bump_voice_usage: { Args: Record<PropertyKey, never>; Returns: number }
       can_edit_catalog: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_use_vehicle: { Args: { v: string }; Returns: boolean }
+      cancel_my_payment: { Args: { p_payment: string }; Returns: undefined }
       cancel_vehicle_invite: { Args: { p_invite: string }; Returns: undefined }
       car_health: { Args: { p_vehicle_id: string }; Returns: Json }
       confirm_visit_reading: {
