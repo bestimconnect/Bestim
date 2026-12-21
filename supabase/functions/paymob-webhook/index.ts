@@ -19,8 +19,9 @@ const ok = (body: unknown = { ok: true }, status = 200) => new Response(JSON.str
 
 Deno.serve(async (req) => {
   // The payer's browser coming back from Paymob: bounce into the app. Fixed list of schemes, nothing else is read or changed.
-  const back = req.method === 'GET' && new URL(req.url).pathname.match(/\/back\/(bestim|bestim-dev)$/);
-  if (back) return new Response(null, { status: 302, headers: { Location: `${back[1]}://pay-done` } });
+  // Android (R4-B-02): Chrome ignores a redirect into an app without a tap, so it goes to the website's page with a button.
+  const back = req.method === 'GET' && new URL(req.url).pathname.match(/\/back\/(bestim|bestim-dev)(\/android)?$/);
+  if (back) return new Response(null, { status: 302, headers: { Location: back[2] ? `https://bestim-eg.com/ar/pay-done?app=${back[1]}` : `${back[1]}://pay-done` } });
   if (req.method !== 'POST') return ok({ error: 'method' }, 405);
   const given = new URL(req.url).searchParams.get('hmac') ?? '';
   const body = await req.json().catch(() => null);

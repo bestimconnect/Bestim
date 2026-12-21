@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Button, Note, PressableScale, Text, ToggleRow } from '@/components/ui';
 import { notificationsAllowed, requestNotifications, syncNotifications } from '@/lib/notifications';
 import { useProfile } from '@/lib/queries';
+import { registerPushToken } from '@/lib/pushToken';
 import { DEFAULT_PREFS, type Prefs } from '@/lib/reminderPlan.ts';
 import { useSession } from '@/lib/session';
 import { sheet } from '@/lib/sheet';
@@ -33,6 +34,10 @@ export default function NotificationsScreen() {
   const [open, setOpen] = useState(false);
   const scroll = useRef<ScrollView>(null);
   const [allowed, setAllowed] = useState(true);
+  const [registered, setRegistered] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (allowed) registerPushToken().then(setRegistered);
+  }, [allowed]);
 
   const { data: profile } = useProfile();
 
@@ -119,6 +124,9 @@ export default function NotificationsScreen() {
             : null}
         </PressableScale>
         <Text variant="caption" className="mx-1.5 mt-2 text-muted" style={{ fontSize: 12.5, lineHeight: 20 }}>{t('notifPrefs.footnote')}</Text>
+        {allowed && registered !== null ? (
+          <Text variant="caption" className="mx-1.5 text-muted" style={{ fontSize: 12.5, lineHeight: 20 }}>{t(registered ? 'notifPrefs.pushReady' : 'notifPrefs.pushNotReady')}</Text>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

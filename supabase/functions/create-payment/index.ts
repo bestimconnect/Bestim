@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
       special_reference: pay.id, // comes back on the webhook as order.merchant_order_id
       notification_url: `${url}/functions/v1/paymob-webhook`,
       // The app comes back into itself (the webhook function bounces to its link); the website has its own page.
-      redirection_url: app === 'bestim' || app === 'bestim-dev' ? `${url}/functions/v1/paymob-webhook/back/${app}` : 'https://bestim-eg.com/ar/pay-done',
+      redirection_url: app === 'bestim' || app === 'bestim-dev' ? `${url}/functions/v1/paymob-webhook/back/${app}${platform === 'android' ? '/android' : ''}` : 'https://bestim-eg.com/ar/pay-done',
     }),
   });
   const out = await res.json().catch(() => null);

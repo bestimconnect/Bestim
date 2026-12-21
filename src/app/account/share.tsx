@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Button, Card, Chip, Choice, Field, FooterBar, Item, Note, Section, Text } from '@/components/ui';
 import { blockFeature, useEntitlements } from '@/lib/entitlements';
 import { SITE } from '@/lib/links';
+import { sheet, useAskBeforeLeaving } from '@/lib/sheet';
 import { useCurrentVehicle, useCarParts, useVehicles, vehicleName } from '@/lib/queries';
 import { useAllVisits } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
@@ -48,6 +49,7 @@ export default function ShareScreen() {
   const [pasted, setPasted] = useState('');
   const [receiving, setReceiving] = useState(false); // the paste field has focus
   const ent = useEntitlements().data;
+  useAskBeforeLeaving(!!pasted.trim()); // R4-B-07: Back with the keyboard open must not silently drop a pasted link
   // R3-011: Android Back closes the keyboard but the field keeps focus: the keyboard closing ends "receiving" too.
   useEffect(() => {
     const sub = Keyboard.addListener('keyboardDidHide', () => setReceiving(false));
@@ -81,6 +83,11 @@ export default function ShareScreen() {
     setEnds(null);
     toast(t('share.stopped'));
   };
+  const confirmStop = () =>
+    sheet(t('share.stopTitle'), t('share.stopBody'), [
+      { text: t('account.cancel'), style: 'cancel' },
+      { text: t('share.stop'), style: 'destructive', onPress: stop },
+    ]);
   const send = () => link && Share.share({ message: t('share.message', { vehicle: name, link }) });
 
   if (logs.isError && !logs.data) return <ErrorState onRetry={logs.refetch} retrying={logs.isRefetching} />;
@@ -119,7 +126,7 @@ export default function ShareScreen() {
           {link ? (
             <View className="items-center gap-1">
               <Text variant="caption" className="text-muted">{ends ? t('share.ends', { date: format(parseISO(ends), 'd MMM yyyy', { locale: dateLocale() }) }) : t('share.endsNever')}</Text>
-              <Button title={t('share.stop')} variant="secondary" onPress={stop} />
+              <Button title={t('share.stop')} variant="secondary" onPress={confirmStop} />
             </View>
           ) : null}
           <Card className="gap-2.5 p-4">

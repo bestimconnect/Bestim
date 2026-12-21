@@ -18,6 +18,7 @@ import { Button, Card, Text } from '@/components/ui';
 import { partArt } from '@/lib/partArt';
 import { useExpense, useExpenses, useRecordCategories, useVehicle, vehicleName } from '@/lib/queries';
 import { removeRecord } from '@/lib/removeRecord';
+import { useIsOwner } from '@/lib/session';
 import { sheet } from '@/lib/sheet';
 import { supabase } from '@/lib/supabase';
 
@@ -34,6 +35,7 @@ export default function ExpenseScreen() {
   const qc = useQueryClient();
   const query = useExpense(p.id);
   const e = query.data;
+  const mine = useIsOwner(e); // R4-B-05
   const { vehicle } = useVehicle(e?.vehicle_id);
   const tree = useRecordCategories().data ?? [];
   const all = useExpenses().data ?? [];
@@ -107,12 +109,12 @@ export default function ExpenseScreen() {
             ) : null}
             <Button title={t('recordView.done')} onPress={done} />
           </Animated.View>
-        ) : (
+        ) : mine ? (
           <View className="gap-3">
             <Button title={t('recordView.edit')} variant="secondary" onPress={() => router.push({ pathname: '/capture', params: { expenseId: e.id, fromPage: '1' } })} />
             <Button title={t('recordView.delete')} variant="danger" onPress={confirm} />
           </View>
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

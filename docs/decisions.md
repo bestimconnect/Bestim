@@ -1668,3 +1668,10 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 **Spec for dev:** migrations `20261219140000..0100`, `/family` screen. Tested with three accounts on dev.
 
 - **Q201 (2026-12-18, Shady):** after paying, the user comes back into the app (Paymob redirects to the `paymob-webhook/back/<scheme>` address, which opens the app) and sees "Welcome to Pro" with the unlocked features to try. The website page `/ar/pay-done` stays for website payments only.
+
+### Push "sent 0" root cause (2026-12-18)
+- `service_role` had no SELECT on `profiles` / `admins`; fixed by `20261220090000_push_service_grants.sql`. New server-side reads need an explicit grant too.
+
+### QA round 4 (2026-12-19)
+- Family car keeps showing first names only (B-10, privacy by design).
+- Android returns from Paymob through the website `pay-done` page with a "Back to Bestim" button, because Chrome blocks an automatic jump into the app (B-02).

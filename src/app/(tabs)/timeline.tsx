@@ -24,6 +24,7 @@ import { DEFAULT_PREF, prefKey, useSchedulePrefs } from '@/components/timeline/s
 import { useOnline } from '@/lib/online';
 import { Button, Card, Chip, Choice, FooterBar, PressableScale, Text } from '@/components/ui';
 import { openCapture } from '@/lib/reading';
+import { useSession } from '@/lib/session';
 import { carLog, scopeOf, type Kind } from '@/lib/carLog';
 import { consumption } from '@/lib/fuel';
 import { useCarParts, useCurrentVehicle, useExpenses, useFuelFills, useOdometerReadings, useRecordCategories, useServiceJobMap, type Part } from '@/lib/queries';
@@ -49,6 +50,7 @@ export default function TimelineScreen() {
   const p = useLocalSearchParams<{ vehicleId?: string; filter?: string; item?: string; seg?: 'up' }>(); // filter: a category, subcategory or service id; seg=up: Home's "View all" (BUG-042)
   const { vehicle: current } = useCurrentVehicle();
   const vehicleId = p.vehicleId ?? current?.id;
+  const me = useSession()?.user.id; // R4-B-05: only the person who added a record can review it
   const logs = useVisits(vehicleId);
   const corrected = useCorrectedVisits().data ?? [];
   const label = useVisitLabel(i18n.language === 'ar');
@@ -129,7 +131,7 @@ export default function TimelineScreen() {
     else groups.push({ month, items: [e] });
   }
   const empty = logs.isSuccess && !carLog(logs.data, costs, readings, 'all', null).length && !queued.length;
-  const review = (logs.data ?? []).find((l) => l.needs_review);
+  const review = (logs.data ?? []).find((l) => l.needs_review && l.user_id === me);
 
   // Coming up: overdue, due soon (this month), the rest. Flow 8 "all clear": nothing overdue or soon.
   // Q178: a snoozed part sits in its own "مؤجّلة" group, not under overdue.

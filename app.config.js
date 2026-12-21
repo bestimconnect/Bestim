@@ -40,16 +40,19 @@ const iosWidgets = [
   { name: 'BestimLock', displayName: 'شاشة القفل · Lock screen', description: 'Car health and next service on the lock screen. صحة السيارة والصيانة القادمة.', ios: { supportedFamilies: ['accessoryCircular', 'accessoryRectangular', 'accessoryInline'] } },
 ];
 const androidWidgets = [
-  { name: 'BestimNext', label: 'الصيانة القادمة', description: 'أقرب قطعة تحتاج صيانة', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'none', widgetCategory: 'home_screen|keyguard' },
-  { name: 'BestimKm', label: 'العداد', description: 'العداد مع تأكيد أو تعديل', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'none', widgetCategory: 'home_screen|keyguard' },
-  { name: 'BestimDashboard', label: 'لوحة السيارة', description: 'صحة السيارة وأهم ٣ قطع', minWidth: '250dp', minHeight: '110dp', targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'none' },
-  { name: 'BestimQuick', label: 'اختصارات سريعة', description: 'سجّل بصوتك، صوّر العداد، بنزين، مصروف', minWidth: '250dp', minHeight: '250dp', targetCellWidth: 4, targetCellHeight: 4, resizeMode: 'none' },
-  { name: 'BestimSpend', label: 'مصاريف الشهر', description: 'مصاريف هذا الشهر', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'none' },
+  { name: 'BestimNext', label: 'الصيانة القادمة · Next service', description: 'أقرب قطعة تحتاج صيانة · The next part due', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'none', widgetCategory: 'home_screen|keyguard' },
+  { name: 'BestimKm', label: 'العداد · Odometer', description: 'العداد مع تأكيد أو تعديل · Confirm or edit your km', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'none', widgetCategory: 'home_screen|keyguard' },
+  { name: 'BestimDashboard', label: 'لوحة السيارة · Dashboard', description: 'صحة السيارة وأهم ٣ قطع · Car health and top 3 parts', minWidth: '250dp', minHeight: '110dp', targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'none' },
+  { name: 'BestimQuick', label: 'اختصارات سريعة · Quick actions', description: 'سجّل بصوتك، صوّر العداد، بنزين، مصروف · Voice, odometer, fuel, expense', minWidth: '250dp', minHeight: '250dp', targetCellWidth: 4, targetCellHeight: 4, resizeMode: 'none' },
+  { name: 'BestimSpend', label: 'مصاريف الشهر · Month spend', description: 'مصاريف هذا الشهر · This month spending', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'none' },
 ];
 
 // APP_VARIANT=development (eas.json development/preview, local .env): a separate "Bestim Dev" app that installs
 // next to the store app and talks to the dev database. Anything else = the production app.
 module.exports = ({ config }) => {
+  // An Android build without Firebase installs fine and silently never gets a push: stop a store build instead.
+  if (process.env.EAS_BUILD_PROFILE === 'production' && process.env.EAS_BUILD_PLATFORM === 'android' && !process.env.GOOGLE_SERVICES_JSON)
+    throw new Error('GOOGLE_SERVICES_JSON is not set in EAS: this Android build could never receive push notifications.');
   if (process.env.APP_VARIANT === 'development') {
     config = {
       ...config,
