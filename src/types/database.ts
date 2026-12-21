@@ -203,6 +203,7 @@ export type Database = {
           id: string
           push_failed: number
           push_sent: number
+          schedule_id: string | null
           sent_by: string | null
           title_ar: string
           title_en: string | null
@@ -218,6 +219,7 @@ export type Database = {
           id?: string
           push_failed?: number
           push_sent?: number
+          schedule_id?: string | null
           sent_by?: string | null
           title_ar: string
           title_en?: string | null
@@ -232,11 +234,20 @@ export type Database = {
           id?: string
           push_failed?: number
           push_sent?: number
+          schedule_id?: string | null
           sent_by?: string | null
           title_ar?: string
           title_en?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "announcements_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "scheduled_notifications"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       app_config: {
         Row: {
@@ -1489,6 +1500,82 @@ export type Database = {
           },
         ]
       }
+      scheduled_notifications: {
+        Row: {
+          action: string
+          action_value: string | null
+          at_time: string
+          audience: string
+          body_ar: string
+          body_en: string | null
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          every_n: number | null
+          id: string
+          max_count: number | null
+          month_day: number | null
+          next_run_at: string | null
+          repeat: string
+          sent_count: number
+          start_date: string
+          status: string
+          title_ar: string
+          title_en: string | null
+          user_ids: string[]
+          week_days: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          action?: string
+          action_value?: string | null
+          at_time: string
+          audience: string
+          body_ar: string
+          body_en?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          every_n?: number | null
+          id?: string
+          max_count?: number | null
+          month_day?: number | null
+          next_run_at?: string | null
+          repeat: string
+          sent_count?: number
+          start_date: string
+          status?: string
+          title_ar: string
+          title_en?: string | null
+          user_ids?: string[]
+          week_days?: number[]
+        }
+        Update: {
+          action?: string
+          action_value?: string | null
+          at_time?: string
+          audience?: string
+          body_ar?: string
+          body_en?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          every_n?: number | null
+          id?: string
+          max_count?: number | null
+          month_day?: number | null
+          next_run_at?: string | null
+          repeat?: string
+          sent_count?: number
+          start_date?: string
+          status?: string
+          title_ar?: string
+          title_en?: string | null
+          user_ids?: string[]
+          week_days?: number[]
+        }
+        Relationships: []
+      }
       service_type_job_map: {
         Row: {
           job_type_id: string
@@ -2662,6 +2749,19 @@ export type Database = {
           records: number
         }[]
       }
+      admin_location_people: {
+        Args: { p_days?: number; p_kind?: string; p_points: Json }
+        Returns: number
+      }
+      admin_location_points: {
+        Args: { p_days?: number; p_kind?: string }
+        Returns: {
+          day: string
+          kind: string
+          lat: number
+          lng: number
+        }[]
+      }
       admin_log: {
         Args: { p_action: string; p_detail?: Json; p_target: string }
         Returns: undefined
@@ -2767,6 +2867,39 @@ export type Database = {
       cancel_my_payment: { Args: { p_payment: string }; Returns: undefined }
       cancel_vehicle_invite: { Args: { p_invite: string }; Returns: undefined }
       car_health: { Args: { p_vehicle_id: string }; Returns: Json }
+      claim_due_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action: string
+          action_value: string | null
+          at_time: string
+          audience: string
+          body_ar: string
+          body_en: string | null
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          every_n: number | null
+          id: string
+          max_count: number | null
+          month_day: number | null
+          next_run_at: string | null
+          repeat: string
+          sent_count: number
+          start_date: string
+          status: string
+          title_ar: string
+          title_en: string | null
+          user_ids: string[]
+          week_days: number[]
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "scheduled_notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       confirm_visit_reading: {
         Args: { p_visit_id: string }
         Returns: undefined
@@ -2962,6 +3095,16 @@ export type Database = {
       }
       save_visit: { Args: { p: Json }; Returns: string }
       scan_usage_month: { Args: Record<PropertyKey, never>; Returns: number }
+      schedule_next: {
+        Args: {
+          p_after: string
+          s: Omit<
+            Database["public"]["Tables"]["scheduled_notifications"]["Row"],
+            Database["public"]["Tables"]["scheduled_notifications"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       search_catalog: {
         Args: { max_rows?: number; p_vehicle_id?: string; q: string }
         Returns: {
