@@ -6,6 +6,7 @@ import { ArrowRight, Banknote, CalendarDays, Gauge, Mic, Settings2, X, type Luci
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { hasReading } from '@/lib/reading';
 
 import { EmptyState } from '@/components/EmptyState';
 import { categoryArtName } from '@/components/money/categoryArt';
@@ -16,6 +17,7 @@ import { useCatalog } from '@/lib/catalog';
 import { useAskBeforeLeaving } from '@/lib/sheet';
 import { numField } from '@/lib/numberInput';
 import { useOnce } from '@/lib/useOnce';
+import { upgradeOnLimitError } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useServiceJobMap, useServiceTypes, useVehicles, vehicleName } from '@/lib/queries';
@@ -52,6 +54,11 @@ export default function ReviewAll() {
   const arabic = i18n.language === 'ar';
 
   const vehicleOf = (r: BatchRecord) => vehicles.find((v) => v.id === r.vehicleId);
+  // L-22: a job said today without a reading takes the car's own (shown on the card, changeable), or its km reminder stops.
+  const withKm = <T extends BatchRecord>(r: T): T => {
+    const car = vehicleOf(r);
+    return r.kind === 'maintenance' && r.odometer == null && (r.date ?? today) === today && car && hasReading(car) ? { ...r, odometer: car.current_odometer } : r;
+  };
   const carName = (id: string) => { const v = vehicles.find((x) => x.id === id); return v ? vehicleName(v) : ''; };
   const typeOf = (r: BatchRecord) => (r.kind === 'maintenance' ? types.find((s) => s.name_en === r.serviceType) : undefined);
   const typeName = (r: BatchRecord) => {
@@ -107,7 +114,7 @@ export default function ReviewAll() {
       let review = false;
       // Maintenance cards → visits (Q152: one per car, day and workshop), each through save_visit.
       const visitIds: string[] = [];
-      const cards = all.filter((r): r is Extract<BatchRecord, { kind: 'maintenance' }> => r.kind === 'maintenance');
+      const cards = all.filter((r): r is Extract<BatchRecord, { kind: 'maintenance' }> => r.kind === 'maintenance').map(withKm);
       for (const group of groupCards(cards, today)) {
         const keys = group.map((r) => r.key).join(',');
         const client_id = clientIds.current.get(keys) ?? newLogId();
@@ -131,6 +138,7 @@ export default function ReviewAll() {
           saved.push(...group.map((r) => r.key));
         } catch (e) {
           // The database's own refusal (an odometer lower than the car's) says what to fix; anything else is "try again".
+          upgradeOnLimitError(e, 'max_logs'); // L-04
           const why = errorText(e, 'capture.batch.cardFailed');
           group.forEach((r) => update(r.key, { error: why }));
         }
@@ -205,7 +213,7 @@ export default function ReviewAll() {
             <EmptyState icon={Mic} tone={understood ? 'mint' : 'amber'} title={t('capture.batch.emptyTitle')} body={t(understood ? 'capture.batch.emptyBody' : 'capture.batch.nothingUnderstood')} />
           </View>
         ) : null}
-        {records.map((r) => {
+        {records.map(withKm).map((r) => {
           const vehicle = vehicleOf(r);
           const issue = problem(r);
           return (

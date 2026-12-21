@@ -5,6 +5,7 @@ import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
 import { toastError } from '@/components/Toast';
+import { upgradeOnLimitError } from './entitlements';
 import i18n from './i18n';
 import { syncNotifications } from './notifications';
 import { SAVE_LOG_KEY, saveLog } from './saveLog';
@@ -15,7 +16,7 @@ import { supabase } from './supabase';
 // from NetInfo, and a log saved offline is a paused mutation that resumes on reconnect or after a restart.
 export const DAY = 24 * 60 * 60 * 1000;
 // A rule the database enforces (lower reading, plan limit, constraint, bad input): sending it again won't help. Anything else (no answer) is retried.
-const ruleError = (e: unknown) => /^(P0|22|23|42|PGRST)/.test((e as { code?: string })?.code ?? '');
+const ruleError = (e: unknown) => /^(P0|22|23|42|54|PGRST)/.test((e as { code?: string })?.code ?? '');
 // A rule or bad-input error (a link with a bad id: 22P02, no row: PGRST116) won't change on a retry: fail at once, not after ~30 s (BUG-057).
 export const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: 7 * DAY, retry: (n, e) => n < 3 && !ruleError(e) } } });
 
@@ -32,8 +33,10 @@ export function forgetSave(vars: object) {
 const keepFailed = {
   gcTime: Infinity,
   retry: (n: number, e: unknown) => n < 3 && !ruleError(e),
-  onError: (_e: unknown, vars: unknown) => {
-    if (!watchedSaves.has(vars as object)) toastError(i18n.t('tl.sendFailed'));
+  onError: (e: unknown, vars: unknown) => {
+    if (watchedSaves.has(vars as object)) return; // the form that waits for it shows its own error
+    toastError(i18n.t('tl.sendFailed'));
+    upgradeOnLimitError(e, 'max_logs'); // L-04
   },
 };
 export const SAVE_KEYS = new Set<string>([SAVE_LOG_KEY[0], SAVE_VISIT_KEY[0]]);
@@ -65,11 +68,15 @@ export const dehydrateOptions = {
 };
 // Cached data belongs to one user: drop it whenever the signed-in user changes (sign out, an expired session,
 // another account), so the next person on this phone never sees it. The first event only restores the session.
-/** Queued voice recordings, the notifications list, the "already notified" memory and per-user choices belong to one account. */
+/** Recordings belong to the account that made them: like waiting saves, they go only when another account signs in (L-05). */
+async function dropQueuedVoice() {
+  const [{ useVoiceQueue }, { dropVoice }] = await Promise.all([import('@/stores/voiceQueue'), import('./voiceSend')]);
+  useVoiceQueue.getState().items.forEach((i) => dropVoice(i.id));
+}
+/** The notifications list, the "already notified" memory and per-user choices belong to one account. */
 async function wipeLocalUserData() {
   try {
-    const [{ useVoiceQueue }, { dropVoice }, { useInbox }, { useSettings }] = await Promise.all([import('@/stores/voiceQueue'), import('./voiceSend'), import('@/stores/notifyInbox'), import('@/stores/settingsStore')]);
-    useVoiceQueue.getState().items.forEach((i) => dropVoice(i.id));
+    const [{ useInbox }, { useSettings }] = await Promise.all([import('@/stores/notifyInbox'), import('@/stores/settingsStore')]);
     useInbox.getState().clear();
     await AsyncStorage.removeItem('notifySent');
     useSettings.getState().setCurrentVehicle(null);
@@ -91,7 +98,10 @@ supabase.auth.onAuthStateChange((e, s) => {
   }
   cacheOwner = id;
   if (id) AsyncStorage.getItem('queueOwner').then((owner) => {
-    if (owner && owner !== id) queryClient.getMutationCache().clear();
+    if (owner && owner !== id) {
+      queryClient.getMutationCache().clear();
+      dropQueuedVoice().catch(() => {});
+    }
     // First event is another account (the last one's session expired for good, no sign-out ran): drop the last one's data too.
     if (owner && owner !== id && first) {
       queryClient.getQueryCache().clear();

@@ -9,6 +9,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react
 import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { upgradeOnLimitError } from '@/lib/entitlements';
 
 import { IosDatePicker, openDatePicker } from '@/components/DatePick';
 import { PageHeader } from '@/components/PageHeader';
@@ -296,6 +297,7 @@ export default function AddRecordScreen() {
     } catch (e) {
       forgetSave(input); // the error is on this form; it shouldn't also wait on Timeline
       setBusy(false);
+      if (upgradeOnLimitError(e, 'max_logs')) return; // L-04: the Pro offer instead of "couldn't save"
       setError(String((e as { message?: string })?.message).includes('lower_reading') ? t('add.lowerReading') : t('add.failed'));
       toastError(t('add.failed'));
     }

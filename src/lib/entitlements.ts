@@ -175,8 +175,8 @@ export function blockLimit(ent: Entitlements | null | undefined, k: Limit, count
 }
 
 /** The database's "limit reached" (sqlstate 54000) from a failed insert -> the sheet. Returns whether it was one. */
-export function upgradeOnLimitError(e: unknown) {
+export function upgradeOnLimitError(e: unknown, key?: Limit) {
   if ((e as { code?: string } | null)?.code !== '54000') return false;
-  showUpgrade('limit');
+  showUpgrade('limit', null, null, key);
   return true;
 }

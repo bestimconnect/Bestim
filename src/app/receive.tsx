@@ -5,6 +5,7 @@ import { CloudOff } from 'lucide-react-native';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { upgradeOnLimitError } from '@/lib/entitlements';
 
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
@@ -50,13 +51,15 @@ export default function ReceiveScreen() {
       useSettings.getState().setCurrentVehicle(id);
       router.dismissTo('/');
     },
+    onError: (e) => upgradeOnLimitError(e, 'max_cars'), // L-03: Basic already has its one car
   });
   const home = () => router.dismissTo('/');
   const s = share.data;
   // Invalid / expired / used (no row), own share, or accept said so: the 48-style state.
   // Any other accept error (network, server) is worth another try, not "invalid link" (BUG-026).
   const gone = accept.isError && /share not found|own share/.test(accept.error.message);
-  const retry = share.isError || (accept.isError && !gone);
+  const full = (accept.error as { code?: string } | null)?.code === '54000'; // the plan sheet explains; the car stays on screen
+  const retry = share.isError || (accept.isError && !gone && !full);
   const bad = !token || (share.isSuccess && (!s || s.own)) || gone;
   if (bad || retry)
     return (

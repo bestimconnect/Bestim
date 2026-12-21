@@ -15,5 +15,7 @@ export async function purgeAccount(userId: string) {
   }
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw error;
+  const [{ useVoiceQueue }, { dropVoice }] = await Promise.all([import('@/stores/voiceQueue'), import('./voiceSend')]);
+  useVoiceQueue.getState().items.forEach((i) => dropVoice(i.id)); // the account is gone, so are its recordings
   await signOut();
 }
