@@ -135,7 +135,7 @@ export default function ExportScreen() {
       </ScrollView>
       <FooterBar>
         {empty ? (
-          <Button title={t('history.emptyCta')} onPress={() => openCapture()} />
+          <Button title={t('history.emptyCta')} onPress={() => openCapture({ vehicleId: vehicle?.id })} />
         ) : (
           <Button title={t('export.now')} icon={<Download size={18} color={c.onbtn} />} loading={busy} disabled={!vehicle || !logs.isSuccess || emptyPeriod} onPress={prepare} />
         )}

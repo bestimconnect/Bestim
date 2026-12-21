@@ -6,12 +6,25 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { PressableScale, Text } from '@/components/ui';
+import { applyLanguage } from '@/lib/i18n';
 import { shadows, useColors } from '@/lib/theme';
+import { useSettings } from '@/stores/settingsStore';
 
 // v2 auth pieces (design-v2 flows 8 and 9): back circle, big title, rounded fields with a small label, strength bar, banners.
 
 /** Page shell: paper canvas, back circle on top, scrolling body, `footer` pinned to the bottom (flow 9 `BOT`). */
-export function AuthScreen({ children, footer, back = true, right }: { children: ReactNode; footer?: ReactNode; back?: boolean; right?: ReactNode }) {
+/** R3-020: the language can be changed before signing in (it is the only place until the menu exists). Switching may restart the app, as in Appearance. */
+function LangSwitch() {
+  const lang = useSettings((s) => s.language);
+  const next = lang === 'ar' ? 'en' : 'ar';
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={next === 'en' ? 'English' : 'العربية'} onPress={() => { useSettings.getState().setLanguage(next); applyLanguage(next); }} className="h-[40px] items-center justify-center rounded-full bg-white px-4" style={{ boxShadow: shadows.ring }}>
+      <Text variant="label">{next === 'en' ? 'English' : 'العربية'}</Text>
+    </PressableScale>
+  );
+}
+
+export function AuthScreen({ children, footer, back = true, right, lang }: { children: ReactNode; footer?: ReactNode; back?: boolean; right?: ReactNode; lang?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const Back = I18nManager.isRTL ? ChevronRight : ChevronLeft;
@@ -19,14 +32,14 @@ export function AuthScreen({ children, footer, back = true, right }: { children:
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       {/* iOS: the scroll view's own keyboard insets. Android is edge-to-edge (the window no longer shrinks for the keyboard), so pad it up or the footer button stays under the keyboard (BUG-025). */}
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'android' ? 'padding' : undefined}>
-      <ScrollView className="flex-1" contentContainerClassName="grow px-[18px] pb-3 pt-3.5" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="grow px-[18px] pb-3 pt-3.5" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View className="h-[50px] flex-row items-center justify-between">
           {back && router.canGoBack() ? (
             <PressableScale accessibilityRole="button" accessibilityLabel={t('back')} onPress={router.back} className="h-[50px] w-[50px] items-center justify-center rounded-full bg-white" style={{ boxShadow: shadows.ring }}>
               <Back size={22} color={c.ink} />
             </PressableScale>
           ) : <View className="h-[50px] w-[50px]" />}
-          {right ?? <View className="w-[50px]" />}
+          {right ?? (lang ? <LangSwitch /> : <View className="w-[50px]" />)}
         </View>
         {children}
         {footer ? <View className="mt-auto gap-2.5 pb-2.5 pt-4">{footer}</View> : null}

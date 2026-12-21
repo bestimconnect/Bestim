@@ -3,9 +3,13 @@ import { Check, Mic, MicOff, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 
 import { Button, PressableScale, Text, useSheetBottom } from '@/components/ui';
+import { useEntitlements } from '@/lib/entitlements';
+import { supabase } from '@/lib/supabase';
 import { shadows, useColors } from '@/lib/theme';
+import { useVoiceQueue } from '@/stores/voiceQueue';
 
 // The pieces of the v2 voice sheet (design-v2 flow 4, flow 8 failed states, flow 13). capture/voice.tsx picks one per state.
 // All flat: a card-colour sheet, paper tiles inside it, one primary button.
@@ -14,11 +18,22 @@ import { shadows, useColors } from '@/lib/theme';
 export function SheetBody({ children, gap = 16 }: { children: ReactNode; gap?: number }) {
   const bottom = useSheetBottom();
   return (
-    <View className="bg-white px-5 pt-3" style={{ gap, paddingBottom: bottom + 14 }}>
+    // R3-003: the sheet keeps the height it opened with while the content changes (Android), so every state is at least as tall as the tallest one.
+    <View className="bg-white px-5 pt-3" style={{ gap, paddingBottom: bottom + 14, minHeight: 480 }}>
       <View className="h-1 w-[38px] self-center rounded-full bg-tick" />
       {children}
     </View>
   );
+}
+
+/** R4-B-19: recordings left this month. Offline it uses the last count the phone saw, less what is waiting to be sent. */
+function VoiceLeft() {
+  const { t } = useTranslation();
+  const limit = useEntitlements().data?.entitlements?.voice_per_month;
+  const waiting = useVoiceQueue((q) => q.items.filter((i) => i.status === 'waiting' || i.status === 'sending').length);
+  const used = useQuery({ queryKey: ['voice_usage_month'], staleTime: 0, queryFn: async () => (await supabase.rpc('voice_usage_month')).data ?? 0 }).data;
+  if (typeof limit !== 'number' || used == null) return null;
+  return <Text variant="caption" className="text-center text-muted">{t('logv2.left', { count: Math.max(0, limit - used - waiting) })}</Text>;
 }
 
 /** A quiet text-only action under the main button. */
@@ -86,6 +101,7 @@ export function VoiceIdle({ onStart, onType }: { onStart: () => void; onType: ()
       </View>
       <FlatWave height={104} bars={17} opacity={0.5} />
       <Text className="px-2.5 text-center text-ink">{t('logv2.readyBody')}</Text>
+      <VoiceLeft />
       <RecordButton onPress={onStart} label={t('logv2.tap')} />
       <PaperButton title={t('logv2.typeInstead')} onPress={onType} />
     </SheetBody>

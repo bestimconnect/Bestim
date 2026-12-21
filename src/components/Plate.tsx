@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/ui';
 
@@ -41,17 +43,20 @@ export function PlateView({ plate, size = 'md' }: { plate?: string | null; size?
 
 /** The same plate, editable: letters on the right, digits on the left (like the real one). */
 export function PlateField({ letters, digits, onChange }: { letters: string; digits: string; onChange: (letters: string, digits: string) => void }) {
+  const { t } = useTranslation();
+  const [latin, setLatin] = useState(false); // Latin letters are dropped: say so instead of ignoring the keys (BUG-029)
   const input = { ...font, fontSize: 28, height: 52, padding: 0, color: '#222E29' };
   return (
+    <View className="gap-1.5">
     <View className="self-center overflow-hidden rounded-xl border-2 bg-white" style={{ direction: 'rtl', borderColor: '#222E29' }}>
       <View className="items-center py-0.5" style={{ backgroundColor: '#08736F' }}>
         <Text style={{ ...font, fontSize: 11, lineHeight: 14, color: '#FFFFFF' }}>مصر · EGYPT</Text>
       </View>
       <View className="flex-row items-center gap-3 px-4">
         <TextInput
-          accessibilityLabel="Plate letters"
+          accessibilityLabel={t('plate.letters')}
           value={letters.split('').join(' ')}
-          onChangeText={(v) => onChange(cleanLetters(v), digits)}
+          onChangeText={(v) => { setLatin(/[A-Za-z]/.test(v)); onChange(cleanLetters(v), digits); }}
           placeholder="أ ب ج"
           placeholderTextColor="#DEE5DF"
           autoCorrect={false}
@@ -59,7 +64,7 @@ export function PlateField({ letters, digits, onChange }: { letters: string; dig
         />
         <View className="h-9 w-px bg-line" />
         <TextInput
-          accessibilityLabel="Plate digits"
+          accessibilityLabel={t('plate.digits')}
           value={toIndic(digits)}
           onChangeText={(v) => onChange(letters, cleanDigits(v))}
           placeholder="١٢٣٤"
@@ -71,6 +76,8 @@ export function PlateField({ letters, digits, onChange }: { letters: string; dig
           style={{ ...input, width: 96 }}
         />
       </View>
+    </View>
+    {latin ? <Text variant="caption" className="text-center text-danger">{t('plate.arabicOnly')}</Text> : null}
     </View>
   );
 }

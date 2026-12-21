@@ -11,8 +11,9 @@ export function pace(readings: { reading: number; created_at: string }[]): numbe
   return days >= 7 && km > 0 ? km / days : null;
 }
 
-/** Whole weeks until a part is due: by distance at the owner's pace when known, else by the calendar. null = unknown. */
+/** Whole weeks until a part is due: by distance at the owner's pace when known, else by the calendar. null = unknown. Due by either = 0 (BUG-046). */
 export function weeksLeft(s: { remainingKm: number | null; remainingDays: number | null }, perDay: number | null): number | null {
+  if ((s.remainingKm ?? 1) <= 0 || (s.remainingDays ?? 1) <= 0) return 0;
   const days = s.remainingKm != null && perDay ? s.remainingKm / perDay : s.remainingDays;
   return days == null ? null : Math.max(0, Math.round(days / 7));
 }

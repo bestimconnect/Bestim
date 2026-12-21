@@ -117,7 +117,7 @@ export default function ServicesScreen() {
                 </ScrollView>
               ) : null}
               {shown.length === 0 ? (
-                <EmptyState icon={Wrench} title={t('services.emptyVisits')} />
+                <EmptyState icon={Wrench} title={t(visits.data?.length ? 'services.emptyFiltered' : 'services.emptyVisits')} />
               ) : (
                 shown.map((v) => (
                   <Card key={v.id} onPress={() => router.push({ pathname: '/visit/[id]', params: { id: v.id } })} className="gap-1 p-3.5">

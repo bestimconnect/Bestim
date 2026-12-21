@@ -6,6 +6,7 @@ import { ArrowRight, Banknote, CalendarDays, Gauge, Mic, Settings2, X, type Luci
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { hasReading } from '@/lib/reading';
 
 import { EmptyState } from '@/components/EmptyState';
 import { categoryArtName } from '@/components/money/categoryArt';
@@ -16,6 +17,7 @@ import { useCatalog } from '@/lib/catalog';
 import { useAskBeforeLeaving } from '@/lib/sheet';
 import { numField } from '@/lib/numberInput';
 import { useOnce } from '@/lib/useOnce';
+import { upgradeOnLimitError } from '@/lib/entitlements';
 import { errorText } from '@/lib/errors';
 import { afterRecordSaved } from '@/lib/notifications';
 import { useServiceJobMap, useServiceTypes, useVehicles, vehicleName } from '@/lib/queries';
@@ -52,6 +54,12 @@ export default function ReviewAll() {
   const arabic = i18n.language === 'ar';
 
   const vehicleOf = (r: BatchRecord) => vehicles.find((v) => v.id === r.vehicleId);
+  // L-22: a job said today without a reading takes the car's own (shown on the card, changeable), or its km reminder stops.
+  const withKm = <T extends BatchRecord>(r: T): T => {
+    const car = vehicleOf(r);
+    return r.kind === 'maintenance' && r.odometer == null && (r.date ?? today) === today && car && hasReading(car) ? { ...r, odometer: car.current_odometer } : r;
+  };
+  const carName = (id: string) => { const v = vehicles.find((x) => x.id === id); return v ? vehicleName(v) : ''; };
   const typeOf = (r: BatchRecord) => (r.kind === 'maintenance' ? types.find((s) => s.name_en === r.serviceType) : undefined);
   const typeName = (r: BatchRecord) => {
     const s = typeOf(r);
@@ -106,7 +114,7 @@ export default function ReviewAll() {
       let review = false;
       // Maintenance cards → visits (Q152: one per car, day and workshop), each through save_visit.
       const visitIds: string[] = [];
-      const cards = all.filter((r): r is Extract<BatchRecord, { kind: 'maintenance' }> => r.kind === 'maintenance');
+      const cards = all.filter((r): r is Extract<BatchRecord, { kind: 'maintenance' }> => r.kind === 'maintenance').map(withKm);
       for (const group of groupCards(cards, today)) {
         const keys = group.map((r) => r.key).join(',');
         const client_id = clientIds.current.get(keys) ?? newLogId();
@@ -130,6 +138,7 @@ export default function ReviewAll() {
           saved.push(...group.map((r) => r.key));
         } catch (e) {
           // The database's own refusal (an odometer lower than the car's) says what to fix; anything else is "try again".
+          upgradeOnLimitError(e, 'max_logs'); // L-04
           const why = errorText(e, 'capture.batch.cardFailed');
           group.forEach((r) => update(r.key, { error: why }));
         }
@@ -168,13 +177,14 @@ export default function ReviewAll() {
       }
       // The success receipt (UX-6B-2): one line per saved record, from the cards as they were saved.
       const all = useVoiceBatch.getState().records;
-      const lines = all.map((r) => ({
+      // Item 6: a reading is not a payment. Readings never print on the receipt; they are said under it, or alone on the odometer page.
+      const odos = all.flatMap((r) => (r.kind === 'odometer' ? [{ car: carName(r.vehicleId), reading: r.reading }] : []));
+      const lines = all.filter((r) => r.kind !== 'odometer').map((r) => ({
         name: title(r),
         amount: r.kind === 'maintenance' ? r.cost : r.kind === 'expense' ? r.amount : null,
         art: artName(r) ?? (r.kind === 'maintenance' ? 'General Repair' : null),
-        sub: r.kind === 'odometer' ? reading(r, r.reading) : undefined,
       }));
-      const params = { kind: 'batch', vehicleId, count: String(total), date: all.map((r) => ('date' in r ? r.date : null)).find(Boolean) ?? today, lines: JSON.stringify(lines), ...(review ? { review: '1' } : {}) };
+      const params = { kind: lines.length ? 'batch' : 'odometer', odos: JSON.stringify(odos), vehicleId, count: String(lines.length), date: all.map((r) => ('date' in r ? r.date : null)).find(Boolean) ?? today, lines: JSON.stringify(lines), ...(review ? { review: '1' } : {}) };
       pass();
       router.dismissAll();
       afterRecordSaved(params, () => router.push({ pathname: '/success', params })); // Q151: asked once, after the first saved record
@@ -194,7 +204,7 @@ export default function ReviewAll() {
     <View className="flex-1 bg-white">
       {/* The grabber stays first: iOS sheets resize a ScrollView that is the sheet's first view, which left this one blank. */}
       <View className="mt-3 h-1 w-[38px] self-center rounded-full bg-tick" />
-      <ScrollView contentContainerClassName="gap-2.5 px-5 pb-4 pt-3" keyboardShouldPersistTaps="handled" className="flex-1">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-2.5 px-5 pb-4 pt-3" keyboardShouldPersistTaps="handled" className="flex-1">
         {records.length ? <Text variant="heading" className="mb-0.5 mt-0.5">{t(foundKey, { count: records.length })}</Text> : null}
         {transcript ? <Text variant="caption" className="text-muted">«{transcript}»</Text> : null}
         {partial ? <Note tone="warning" text={t('capture.batch.partialFail', partial)} /> : null}
@@ -203,7 +213,7 @@ export default function ReviewAll() {
             <EmptyState icon={Mic} tone={understood ? 'mint' : 'amber'} title={t('capture.batch.emptyTitle')} body={t(understood ? 'capture.batch.emptyBody' : 'capture.batch.nothingUnderstood')} />
           </View>
         ) : null}
-        {records.map((r) => {
+        {records.map(withKm).map((r) => {
           const vehicle = vehicleOf(r);
           const issue = problem(r);
           return (

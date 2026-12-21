@@ -10,7 +10,7 @@ export const AUDIO_MIME: Record<string, string> = { 'audio/wav': 'audio/wav', 'a
 // (.aac) that Android phones recording directly send (Q79), so index.ts gives those recordings to Gemini.
 export const OPENAI_FILE: Record<string, string> = { 'audio/wav': 'audio.wav', 'audio/mp4': 'audio.m4a', 'audio/mpeg': 'audio.mp3' };
 
-export const GEMINI_MODEL = 'gemini-3.5-flash-lite'; // Shady 2026-12-04: best of 8 in the model test (47/47, 0.8 s typical)
+export const GEMINI_MODEL = 'gemini-3.8-flash'; // Ahmed 2026-12-11 (Q183): 3.5 Flash-Lite made things up; 3.8 Flash 47/47, 2.8 s typical
 export const OPENAI_MODEL = 'gpt-6-luna';
 const TIMEOUT = 45_000; // a stuck call must not hold the owner on the listening screen
 
@@ -224,6 +224,7 @@ export function grounded(heard: string, phone: string) {
   // The phone's recognizer listens in the app's language. Arabic said to an English app comes back as English-looking
   // words (and the other way round), so no word can match: the check only means something when both share an alphabet.
   const ar = (s: string) => /\p{Script=Arabic}/u.test(s);
+  if (!words(heard).length) return false;
   if (ar(heard) !== ar(phone)) return true;
   const p = new Set(words(phone));
   return words(heard).some((w) => p.has(w));

@@ -83,7 +83,8 @@ export default function EditProfileScreen() {
           <Field label={t('account.edit.name')} value={draft ?? profile?.full_name ?? ''} onChangeText={setDraft} maxLength={60} autoCapitalize="words" textContentType="name" />
           <View className="gap-1.5">
             <View>
-              <Field label={t('account.card.email')} value={session?.user.email ?? ''} editable={false} style={{ opacity: 0.65, textAlign: 'left', writingDirection: 'ltr' }} />
+              {/* UX-12: the input leaves room for the lock, which sits at its end side */}
+              <Field label={t('account.card.email')} value={session?.user.email ?? ''} editable={false} style={{ opacity: 0.65, textAlign: 'left', writingDirection: 'ltr', paddingEnd: 24 }} />
               <View pointerEvents="none" className="absolute bottom-0 end-4 top-0 justify-center">
                 <Lock size={16} color={c.muted} />
               </View>

@@ -12,7 +12,7 @@ export type Hit = { kind: 'job'; row: CatalogJob; alias?: string } | { kind: 'it
 export type Boost = { due?: Set<string>; recent?: Map<string, number> };
 
 const labels = (r: { name_en: string; name_ar: string; aliases: string[] }) => [r.name_ar, r.name_en, ...r.aliases];
-const words = (q: string) => q.split(/\s+/).map(fold).filter(Boolean);
+const words = (q: string) => q.split(/\s+/).map((x) => fold(x).replace(/(.{3,})s$/, '$1')).filter(Boolean); // R3-005: brakes = brake
 
 export function searchCatalog(q: string, jobs: CatalogJob[], parts: CatalogPart[], fuel?: string | null, boost: Boost = {}, limit = 30): Hit[] {
   const w = words(q);
@@ -32,5 +32,13 @@ export function searchCatalog(q: string, jobs: CatalogJob[], parts: CatalogPart[
   };
   for (const j of jobs) if (ok(j)) consider({ kind: 'job', row: j });
   for (const p of parts) if (ok(p)) consider({ kind: 'item', row: p });
-  return scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, limit).map((s) => s.hit);
+  const seen = new Set<string>();
+  return scored
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    .map((s) => s.hit)
+    .filter((h) => !seen.has(sameName(h)) && !!seen.add(sameName(h)))
+    .slice(0, limit);
 }
+
+/** The catalog holds a few parts twice under one Arabic name (Air filter, Air Filter, Engine air filter = "فلتر هوا"): search lists the best-ranked one only (BUG-028). */
+export const sameName = (h: { kind: string; name_ar?: string; row?: { name_ar: string } }) => `${h.kind}:${fold(h.row?.name_ar ?? h.name_ar ?? '')}`;

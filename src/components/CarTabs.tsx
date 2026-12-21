@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
+import { useIsOwner } from '@/lib/session';
 import { router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -33,6 +34,7 @@ export function OverviewTab({ vehicle, parts, unit }: { vehicle: Vehicle; parts:
   const { t } = useTranslation();
   const c = useColors();
   const fills = useFuelFills(vehicle.id).data ?? [];
+  const owner = useIsOwner(vehicle);
   const fuel = consumption(fills);
   const health = carHealth(parts);
   const hColor = health.score == null ? c.line : health.late ? STATE_COLOR.overdue : health.soon ? STATE_COLOR.soon : STATE_COLOR.ok;
@@ -56,6 +58,10 @@ export function OverviewTab({ vehicle, parts, unit }: { vehicle: Vehicle; parts:
         </Tile>
       </View>
       <View className="flex-row gap-3">
+        <Tile label={t('vehicles.fuel.label')} value={vehicle.fuel_type === 'petrol' && vehicle.fuel_grade ? t('vehicles.fuel.grade', { n: vehicle.fuel_grade }) : t(`vehicles.fuel.${vehicle.fuel_type as 'diesel'}`, { n: vehicle.fuel_grade })} />
+        <Tile label={t('vehicles.gearbox.label')} value={vehicle.transmission ? t(`vehicles.gearbox.${vehicle.transmission as 'manual'}`) : '—'} />
+      </View>
+      <View className="flex-row gap-3">
         <Tile label={t('fuel.title')} value={fuel ? fuel.average.lPer100.toLocaleString('en-US', { maximumFractionDigits: 1 }) : undefined} unit={fuel ? t('fuel.lPer100') : undefined}>
           {fuel ? null : <Text variant="caption" className="text-muted">{t('vehicles.facts.fuelSoon')}</Text>}
         </Tile>
@@ -75,8 +81,13 @@ export function OverviewTab({ vehicle, parts, unit }: { vehicle: Vehicle; parts:
         <Item icon={ShieldCheck} title={t('passport.title')} subtitle={t('passport.sub')} onPress={() => router.push({ pathname: '/passport' as never, params: { id: vehicle.id } })} />
       </Group>
       {/* Q177: a quiet red text button at the end of the page, never a big button where "add" usually sits. */}
-      <PressableScale accessibilityRole="button" onPress={() => router.push({ pathname: '/delete-vehicle', params: { vehicleId: vehicle.id } })} className="min-h-[48px] items-center justify-center">
-        <Text variant="label" className="text-danger">{t('vehicles.deleteCar')}</Text>
+      {owner ? (
+        <PressableScale accessibilityRole="button" onPress={() => router.push({ pathname: '/delete-vehicle', params: { vehicleId: vehicle.id } })} className="min-h-[48px] items-center justify-center">
+          <Text variant="label" className="text-danger">{t('vehicles.deleteCar')}</Text>
+        </PressableScale>
+      ) : null}
+      <PressableScale accessibilityRole="button" onPress={() => router.push({ pathname: '/family' as never, params: { vehicleId: vehicle.id } })} className="min-h-[48px] items-center justify-center">
+        <Text variant="label" className="text-teal">{t('family.manage')}</Text>
       </PressableScale>
     </>
   );

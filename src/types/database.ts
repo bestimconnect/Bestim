@@ -203,6 +203,7 @@ export type Database = {
           id: string
           push_failed: number
           push_sent: number
+          schedule_id: string | null
           sent_by: string | null
           title_ar: string
           title_en: string | null
@@ -218,6 +219,7 @@ export type Database = {
           id?: string
           push_failed?: number
           push_sent?: number
+          schedule_id?: string | null
           sent_by?: string | null
           title_ar: string
           title_en?: string | null
@@ -232,11 +234,20 @@ export type Database = {
           id?: string
           push_failed?: number
           push_sent?: number
+          schedule_id?: string | null
           sent_by?: string | null
           title_ar?: string
           title_en?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "announcements_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "scheduled_notifications"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       app_config: {
         Row: {
@@ -450,6 +461,51 @@ export type Database = {
         }
         Relationships: []
       }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          ends_at: string | null
+          is_active: boolean
+          max_uses: number | null
+          percent: number
+          plan_id: string | null
+          starts_at: string | null
+          used_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          ends_at?: string | null
+          is_active?: boolean
+          max_uses?: number | null
+          percent: number
+          plan_id?: string | null
+          starts_at?: string | null
+          used_count?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          ends_at?: string | null
+          is_active?: boolean
+          max_uses?: number | null
+          percent?: number
+          plan_id?: string | null
+          starts_at?: string | null
+          used_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupons_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expenses: {
         Row: {
           amount: number
@@ -561,6 +617,55 @@ export type Database = {
           msg_en?: string
         }
         Relationships: []
+      }
+      fuel_prices: {
+        Row: {
+          changed_by: string | null
+          grade: number
+          id: number
+          price: number
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          grade: number
+          id?: never
+          price: number
+          starts_at?: string
+        }
+        Update: {
+          changed_by?: string | null
+          grade?: number
+          id?: never
+          price?: number
+          starts_at?: string
+        }
+        Relationships: []
+      }
+      invite_failures: {
+        Row: {
+          at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          user_id: string
+        }
+        Update: {
+          at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_failures_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       job_types: {
         Row: {
@@ -807,6 +912,45 @@ export type Database = {
           },
         ]
       }
+      log_locations: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          lat: number
+          lng: number
+          record_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          lat: number
+          lng: number
+          record_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          lat?: number
+          lng?: number
+          record_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "log_locations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       maintenance_logs: {
         Row: {
           cost: number | null
@@ -943,6 +1087,126 @@ export type Database = {
           },
         ]
       }
+      payment_manual: {
+        Row: {
+          id: boolean
+          note_ar: string
+          note_en: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          note_ar?: string
+          note_en?: string
+        }
+        Update: {
+          id?: boolean
+          note_ar?: string
+          note_en?: string
+        }
+        Relationships: []
+      }
+      payment_settings: {
+        Row: {
+          methods: string[]
+          mode: string
+          platform: string
+          provider: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          methods?: string[]
+          mode?: string
+          platform: string
+          provider?: string
+          updated_at?: string
+        }
+        Update: {
+          methods?: string[]
+          mode?: string
+          platform?: string
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number
+          coupon: string | null
+          created_at: string
+          id: string
+          list_amount: number
+          mode: string
+          paid_at: string | null
+          paymob_order_id: string | null
+          paymob_txn_id: string | null
+          period: string
+          plan_id: string
+          platform: string
+          provider: string
+          reference: string | null
+          sale: boolean
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          coupon?: string | null
+          created_at?: string
+          id?: string
+          list_amount: number
+          mode: string
+          paid_at?: string | null
+          paymob_order_id?: string | null
+          paymob_txn_id?: string | null
+          period: string
+          plan_id: string
+          platform: string
+          provider: string
+          reference?: string | null
+          sale?: boolean
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          coupon?: string | null
+          created_at?: string
+          id?: string
+          list_amount?: number
+          mode?: string
+          paid_at?: string | null
+          paymob_order_id?: string | null
+          paymob_txn_id?: string | null
+          period?: string
+          plan_id?: string
+          platform?: string
+          provider?: string
+          reference?: string | null
+          sale?: boolean
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plan_interest: {
         Row: {
           created_at: string
@@ -991,6 +1255,12 @@ export type Database = {
           name_en: string
           price_monthly: number | null
           price_yearly: number | null
+          sale_ends_at: string | null
+          sale_name_ar: string
+          sale_name_en: string
+          sale_price_monthly: number | null
+          sale_price_yearly: number | null
+          sale_starts_at: string | null
           sort: number
           trial_days: number
         }
@@ -1008,6 +1278,12 @@ export type Database = {
           name_en: string
           price_monthly?: number | null
           price_yearly?: number | null
+          sale_ends_at?: string | null
+          sale_name_ar?: string
+          sale_name_en?: string
+          sale_price_monthly?: number | null
+          sale_price_yearly?: number | null
+          sale_starts_at?: string | null
           sort?: number
           trial_days?: number
         }
@@ -1024,6 +1300,12 @@ export type Database = {
           name_en?: string
           price_monthly?: number | null
           price_yearly?: number | null
+          sale_ends_at?: string | null
+          sale_name_ar?: string
+          sale_name_en?: string
+          sale_price_monthly?: number | null
+          sale_price_yearly?: number | null
+          sale_starts_at?: string | null
           sort?: number
           trial_days?: number
         }
@@ -1217,6 +1499,82 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      scheduled_notifications: {
+        Row: {
+          action: string
+          action_value: string | null
+          at_time: string
+          audience: string
+          body_ar: string
+          body_en: string | null
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          every_n: number | null
+          id: string
+          max_count: number | null
+          month_day: number | null
+          next_run_at: string | null
+          repeat: string
+          sent_count: number
+          start_date: string
+          status: string
+          title_ar: string
+          title_en: string | null
+          user_ids: string[]
+          week_days: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          action?: string
+          action_value?: string | null
+          at_time: string
+          audience: string
+          body_ar: string
+          body_en?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          every_n?: number | null
+          id?: string
+          max_count?: number | null
+          month_day?: number | null
+          next_run_at?: string | null
+          repeat: string
+          sent_count?: number
+          start_date: string
+          status?: string
+          title_ar: string
+          title_en?: string | null
+          user_ids?: string[]
+          week_days?: number[]
+        }
+        Update: {
+          action?: string
+          action_value?: string | null
+          at_time?: string
+          audience?: string
+          body_ar?: string
+          body_en?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          every_n?: number | null
+          id?: string
+          max_count?: number | null
+          month_day?: number | null
+          next_run_at?: string | null
+          repeat?: string
+          sent_count?: number
+          start_date?: string
+          status?: string
+          title_ar?: string
+          title_en?: string | null
+          user_ids?: string[]
+          week_days?: number[]
+        }
+        Relationships: []
       }
       service_type_job_map: {
         Row: {
@@ -1837,6 +2195,96 @@ export type Database = {
           },
         ]
       }
+      vehicle_invites: {
+        Row: {
+          code_hash: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          used_by: string | null
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+          vehicle_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_invites_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_invites_used_by_fkey"
+            columns: ["used_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_invites_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vehicle_members: {
+        Row: {
+          added_at: string
+          user_id: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          user_id: string
+          vehicle_id: string
+        }
+        Update: {
+          added_at?: string
+          user_id?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_members_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_shares: {
         Row: {
           created_at: string
@@ -1925,9 +2373,11 @@ export type Database = {
           current_odometer: number
           daily_km_hint: number | null
           deleted_at: string | null
+          fuel_grade: number | null
           fuel_type: string
           id: string
           is_primary: boolean
+          locked_at: string | null
           make: string
           model: string
           nickname: string | null
@@ -1936,6 +2386,7 @@ export type Database = {
           photo_url: string | null
           plate_number: string | null
           removed_records: number
+          transmission: string | null
           updated_at: string
           user_id: string
           vehicle_type: string
@@ -1950,9 +2401,11 @@ export type Database = {
           current_odometer?: number
           daily_km_hint?: number | null
           deleted_at?: string | null
+          fuel_grade?: number | null
           fuel_type?: string
           id?: string
           is_primary?: boolean
+          locked_at?: string | null
           make: string
           model: string
           nickname?: string | null
@@ -1961,6 +2414,7 @@ export type Database = {
           photo_url?: string | null
           plate_number?: string | null
           removed_records?: number
+          transmission?: string | null
           updated_at?: string
           user_id?: string
           vehicle_type?: string
@@ -1974,9 +2428,11 @@ export type Database = {
           current_odometer?: number
           daily_km_hint?: number | null
           deleted_at?: string | null
+          fuel_grade?: number | null
           fuel_type?: string
           id?: string
           is_primary?: boolean
+          locked_at?: string | null
           make?: string
           model?: string
           nickname?: string | null
@@ -1985,6 +2441,7 @@ export type Database = {
           photo_url?: string | null
           plate_number?: string | null
           removed_records?: number
+          transmission?: string | null
           updated_at?: string
           user_id?: string
           vehicle_type?: string
@@ -2059,6 +2516,7 @@ export type Database = {
       }
       visits: {
         Row: {
+          copied: boolean
           created_at: string
           deleted_at: string | null
           id: string
@@ -2077,6 +2535,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          copied?: boolean
           created_at?: string
           deleted_at?: string | null
           id?: string
@@ -2094,6 +2553,7 @@ export type Database = {
           workshop_phone?: string | null
         }
         Update: {
+          copied?: boolean
           created_at?: string
           deleted_at?: string | null
           id?: string
@@ -2208,10 +2668,30 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      fuel_prices_now: {
+        Row: {
+          grade: number | null
+          price: number | null
+          starts_at: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       accept_share: { Args: { token: string }; Returns: string }
+      accept_vehicle_invite: { Args: { p_code: string }; Returns: string }
+      active_sales: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          plan_id: string
+          sale_ends_at: string
+          sale_name_ar: string
+          sale_name_en: string
+          sale_price_monthly: number
+          sale_price_yearly: number
+        }[]
+      }
       admin_ai_settings_save: {
         Args: { p_billing: string; p_budget: number; p_prices: Json }
         Returns: undefined
@@ -2234,6 +2714,7 @@ export type Database = {
           title_en: string
         }[]
       }
+      admin_delete_coupon: { Args: { p_code: string }; Returns: undefined }
       admin_list_admins: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2259,13 +2740,73 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_location_areas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          lat: number
+          lng: number
+          people: number
+          records: number
+        }[]
+      }
+      admin_location_people: {
+        Args: { p_days?: number; p_kind?: string; p_points: Json }
+        Returns: number
+      }
+      admin_location_points: {
+        Args: { p_days?: number; p_kind?: string }
+        Returns: {
+          day: string
+          kind: string
+          lat: number
+          lng: number
+        }[]
+      }
       admin_log: {
         Args: { p_action: string; p_detail?: Json; p_target: string }
         Returns: undefined
       }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_remove_admin: { Args: { p_user: string }; Returns: undefined }
+      admin_review_payment: {
+        Args: { p_action: string; p_payment: string }
+        Returns: undefined
+      }
       admin_role: { Args: Record<PropertyKey, never>; Returns: string }
+      admin_save_coupon: {
+        Args: {
+          p_active: boolean
+          p_code: string
+          p_ends: string
+          p_max: number
+          p_percent: number
+          p_plan: string
+          p_starts: string
+        }
+        Returns: undefined
+      }
+      admin_set_fuel_price: {
+        Args: { p_grade: number; p_price: number }
+        Returns: undefined
+      }
+      admin_set_job_interval: {
+        Args: { p_job: string; p_km: number; p_months: number }
+        Returns: undefined
+      }
+      admin_set_manual_note: {
+        Args: { p_ar: string; p_en: string }
+        Returns: undefined
+      }
+      admin_set_payment_setting: {
+        Args: {
+          p_live_ready?: boolean
+          p_methods: string[]
+          p_mode: string
+          p_platform: string
+          p_provider: string
+        }
+        Returns: undefined
+      }
       admin_set_role: {
         Args: { p_role: string; p_team?: string; p_user: string }
         Returns: undefined
@@ -2322,7 +2863,43 @@ export type Database = {
       bump_scan_usage: { Args: Record<PropertyKey, never>; Returns: number }
       bump_voice_usage: { Args: Record<PropertyKey, never>; Returns: number }
       can_edit_catalog: { Args: Record<PropertyKey, never>; Returns: boolean }
+      can_use_vehicle: { Args: { v: string }; Returns: boolean }
+      cancel_my_payment: { Args: { p_payment: string }; Returns: undefined }
+      cancel_vehicle_invite: { Args: { p_invite: string }; Returns: undefined }
       car_health: { Args: { p_vehicle_id: string }; Returns: Json }
+      claim_due_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action: string
+          action_value: string | null
+          at_time: string
+          audience: string
+          body_ar: string
+          body_en: string | null
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          every_n: number | null
+          id: string
+          max_count: number | null
+          month_day: number | null
+          next_run_at: string | null
+          repeat: string
+          sent_count: number
+          start_date: string
+          status: string
+          title_ar: string
+          title_en: string | null
+          user_ids: string[]
+          week_days: number[]
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "scheduled_notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       confirm_visit_reading: {
         Args: { p_visit_id: string }
         Returns: undefined
@@ -2344,9 +2921,15 @@ export type Database = {
         Args: { p_km: number; p_vehicle: string }
         Returns: undefined
       }
+      create_vehicle_invite: { Args: { p_vehicle: string }; Returns: string }
       create_widget_key: { Args: { p_platform: string }; Returns: string }
       delete_my_account: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      end_refunded_plan: { Args: { p_payment: string }; Returns: undefined }
+      fix_visit_reading: {
+        Args: { p_km: number; p_visit_id: string }
         Returns: undefined
       }
       get_share: {
@@ -2366,8 +2949,15 @@ export type Database = {
           year: number
         }[]
       }
+      grant_paid_plan: { Args: { p_payment: string }; Returns: undefined }
+      hand_records_to_owner: {
+        Args: { p_user: string; p_vehicle?: string }
+        Returns: undefined
+      }
+      has_family: { Args: { p_user: string }; Returns: boolean }
       has_role: { Args: { roles: string[] }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_vehicle_owner: { Args: { v: string }; Returns: boolean }
       item_health: {
         Args: {
           interval_km: number
@@ -2385,6 +2975,7 @@ export type Database = {
           state: string
         }[]
       }
+      keep_vehicles: { Args: { p_keep: string[] }; Returns: undefined }
       log_ai_usage:
         | {
             Args: { p_kind: string; p_ms: number; p_ok: boolean }
@@ -2420,17 +3011,73 @@ export type Database = {
       my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
       my_feature: { Args: { p_key: string }; Returns: boolean }
       my_limit: { Args: { p_key: string }; Returns: number }
+      my_quote: {
+        Args: { p_coupon?: string; p_period: string; p_plan: string }
+        Returns: {
+          amount: number
+          coupon: string
+          error: string
+          list_amount: number
+          sale: boolean
+        }[]
+      }
+      my_receipts_to_keep: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       normalize_ar: { Args: { t: string }; Returns: string }
       owns_log: { Args: { l: string }; Returns: boolean }
       owns_vehicle: { Args: { v: string }; Returns: boolean }
+      paused_family_cars: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          mine: boolean
+          name: string
+          vehicle_id: string
+        }[]
+      }
+      payment_config: {
+        Args: { p_platform: string }
+        Returns: {
+          methods: string[]
+          mode: string
+          note_ar: string
+          note_en: string
+          provider: string
+        }[]
+      }
       plan_entitlements: { Args: { p_user: string }; Returns: Json }
+      plan_price: {
+        Args: { p_plan: string; p_yearly?: boolean }
+        Returns: number
+      }
+      price_quote: {
+        Args: {
+          p_coupon?: string
+          p_period: string
+          p_plan: string
+          p_user: string
+        }
+        Returns: {
+          amount: number
+          coupon: string
+          error: string
+          list_amount: number
+          sale: boolean
+        }[]
+      }
       purge_soft_deleted: { Args: Record<PropertyKey, never>; Returns: Json }
+      receipt_on_my_car: { Args: { p_name: string }; Returns: boolean }
       recompute_tracked: { Args: { p_vehicle_id: string }; Returns: undefined }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
         Returns: undefined
       }
       remove_push_token: { Args: { p_token: string }; Returns: undefined }
+      remove_vehicle_member: {
+        Args: { p_user: string; p_vehicle: string }
+        Returns: undefined
+      }
       require_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
       require_pii_admin: {
         Args: Record<PropertyKey, never>
@@ -2447,6 +3094,17 @@ export type Database = {
         Returns: undefined
       }
       save_visit: { Args: { p: Json }; Returns: string }
+      scan_usage_month: { Args: Record<PropertyKey, never>; Returns: number }
+      schedule_next: {
+        Args: {
+          p_after: string
+          s: Omit<
+            Database["public"]["Tables"]["scheduled_notifications"]["Row"],
+            Database["public"]["Tables"]["scheduled_notifications"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       search_catalog: {
         Args: { max_rows?: number; p_vehicle_id?: string; q: string }
         Returns: {
@@ -2463,7 +3121,17 @@ export type Database = {
         Args: { aliases: string[]; name_ar: string; name_en: string }
         Returns: string
       }
+      set_app_update: {
+        Args: { min_version: string; required_after: string }
+        Returns: undefined
+      }
+      set_business_card: { Args: { card: Json }; Returns: undefined }
+      set_store_links: {
+        Args: { android: string; gallery: string; ios: string }
+        Returns: undefined
+      }
       share_snapshot: { Args: { p: Json; p_costs: boolean }; Returns: Json }
+      shares_a_car_with: { Args: { other: string }; Returns: boolean }
       soft_delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2478,10 +3146,21 @@ export type Database = {
         Args: {
           p_floor: number
           p_from: number
+          p_since?: string
           p_skip: string
           p_vehicle: string
         }
         Returns: undefined
+      }
+      submit_manual_payment: {
+        Args: {
+          p_coupon: string
+          p_period: string
+          p_plan: string
+          p_platform: string
+          p_reference: string
+        }
+        Returns: string
       }
       team_closed: { Args: { s: string }; Returns: boolean }
       team_comment: {
@@ -2550,7 +3229,17 @@ export type Database = {
           weight: number
         }[]
       }
+      vehicle_lock_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      vehicle_people: {
+        Args: { p_vehicle: string }
+        Returns: {
+          is_owner: boolean
+          name: string
+          user_id: string
+        }[]
+      }
       visit_snapshot: { Args: { p_visit_id: string }; Returns: Json }
+      voice_usage_month: { Args: Record<PropertyKey, never>; Returns: number }
       voice_usage_today: { Args: Record<PropertyKey, never>; Returns: number }
       widget_action: {
         Args: {

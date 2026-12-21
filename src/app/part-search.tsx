@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Field, PressableScale, Text } from '@/components/ui';
 import { useOnline } from '@/lib/online';
+import { sameName } from '@/lib/catalogSearch';
 import { bilingual, usePartSearch, type CatalogPick } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 
@@ -18,7 +19,8 @@ type Hit = Awaited<ReturnType<typeof search>>[number];
 async function search(q: string, vehicleId?: string) {
   const { data, error } = await supabase.rpc('search_catalog', { q, p_vehicle_id: vehicleId, max_rows: 40 });
   if (error) throw error;
-  return data ?? [];
+  const seen = new Set<string>(); // one row per Arabic name, the best-ranked (BUG-028)
+  return (data ?? []).filter((h) => !seen.has(sameName(h)) && !!seen.add(sameName(h)));
 }
 
 export default function PartSearchScreen() {
@@ -74,7 +76,7 @@ export default function PartSearchScreen() {
   return (
     <SafeAreaView className="flex-1 bg-paper" edges={['top', 'bottom']}>
       <PageHeader title={t('services.searchTitle')} />
-      <ScrollView className="flex-1" contentContainerClassName="gap-3 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="gap-3 px-6 pb-8 pt-2" keyboardShouldPersistTaps="handled">
         <Field label={t('services.searchHint')} value={q} onChangeText={setQ} autoFocus autoCorrect={false} returnKeyType="search" />
         {!online ? <Text variant="caption" className="text-muted">{t('services.needsConnection')}</Text> : null}
         {busy ? <ActivityIndicator /> : null}

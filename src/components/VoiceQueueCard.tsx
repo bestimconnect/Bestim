@@ -5,6 +5,7 @@ import { CircleAlert, CloudOff, LoaderCircle, Mic } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Group, Item } from './ui';
+import { showUpgrade } from '@/lib/entitlements';
 import { useServiceTypes, useVehicles } from '@/lib/queries';
 import { sheet } from '@/lib/sheet';
 import { normalizeRecords } from '@/lib/voiceRecords';
@@ -40,6 +41,8 @@ export function VoiceQueueCard({ vehicleId }: { vehicleId: string }) {
       ...(item.status === 'failed'
         ? [{ text: t('voiceQueue.retry'), onPress: () => (useVoiceQueue.getState().update(item.id, { status: 'waiting' }), processVoiceQueue()) }]
         : []),
+      // R4-B-21: the same Pro offer the live recorder shows at the limit.
+      ...(item.reason === 'limit' && item.status === 'failed' ? [{ text: t('voiceQueue.morePro'), onPress: () => showUpgrade('limit', null, null, 'voice_per_month') }] : []),
       { text: t('voiceQueue.delete'), style: 'destructive' as const, onPress: () => dropVoice(item.id) },
       { text: t('back'), style: 'cancel' as const },
     ]);

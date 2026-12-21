@@ -14,13 +14,16 @@ import { parseBody } from '@/lib/pageText';
 import { supabase } from '@/lib/supabase';
 import { shadows } from '@/lib/theme';
 
-const PAGES = ['terms', 'privacy', 'support', 'about'] as const;
+const PAGES = ['terms', 'privacy', 'refund', 'delete-account', 'support', 'about'] as const;
 const EMAIL = /([\w.+-]+@[\w-]+\.[\w.]+)/;
 
 /** Page text with every email address tappable (opens a new mail, SC-47.a). */
+// UX-02: the line broke at the hyphen of info@bestim-eg.com: word joiners hold the address together, and an isolate keeps it in order inside Arabic.
+const unbroken = (email: string) => `\u2068${email.replace(/-/g, '\u2060-\u2060')}\u2069`;
+
 function Linked({ text }: { text: string }) {
   return text.split(EMAIL).map((part, i) =>
-    i % 2 ? <Text key={i} className="text-teal" accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${part}`).catch(() => {})}>{part}</Text> : part,
+    i % 2 ? <Text key={i} className="text-teal" accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${part}`).catch(() => {})}>{unbroken(part)}</Text> : part,
   );
 }
 
@@ -47,7 +50,7 @@ export default function SitePageScreen() {
         <View className="flex-row flex-wrap gap-2">
           {PAGES.map((p) => (
             <PressableScale key={p} accessibilityRole="tab" accessibilityState={{ selected: p === slug }} onPress={() => setSlug(p)} className={`min-h-[48px] justify-center rounded-full px-4 ${p === slug ? 'bg-ink' : 'bg-white'}`} style={p === slug ? undefined : { boxShadow: shadows.ring }}>
-              <Text variant="body-sm" className={p === slug ? 'font-medium text-paper' : 'text-ink'}>{t(`account.${p}`)}</Text>
+              <Text variant="body-sm" className={p === slug ? 'font-medium text-paper' : 'text-ink'}>{t(p === 'delete-account' ? 'account.deleteAccount' : `account.${p}`)}</Text>
             </PressableScale>
           ))}
         </View>
@@ -72,10 +75,10 @@ export default function SitePageScreen() {
             ),
           )}
         </ScrollView>
-      ) : page.isPending ? (
+      ) : page.isPending && page.fetchStatus !== 'paused' ? ( // R3-015: offline the request is paused, not loading
         <LoadingState />
       ) : (
-        <EmptyState icon={CloudOff} tone="sky" title={t('feedback.error.title')} body={t('errors.generic')} action={t('feedback.error.retry')} onAction={() => page.refetch()} />
+        <EmptyState icon={CloudOff} tone="sky" title={t('feedback.error.title')} body={page.fetchStatus === 'paused' ? t('errors.network') : t('errors.generic')} action={t('feedback.error.retry')} onAction={() => page.refetch()} />
       )}
     </SafeAreaView>
   );

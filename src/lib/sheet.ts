@@ -27,7 +27,8 @@ export function useAskBeforeLeaving(dirty: boolean) {
   usePreventRemove(dirty, ({ data }) => {
     if (passed.current) return navigation.dispatch(data.action);
     sheet(i18n.t('leave.title'), undefined, [
-      { text: i18n.t('leave.discard'), style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      // BUG-002: the re-sent action fires beforeRemove again, so let it through or the same sheet opens again.
+      { text: i18n.t('leave.discard'), style: 'destructive', onPress: () => { passed.current = true; navigation.dispatch(data.action); } },
       { text: i18n.t('leave.keep'), style: 'cancel' },
     ]);
   });

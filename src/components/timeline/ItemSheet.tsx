@@ -41,6 +41,8 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
   const s = p.status;
   const life = s.state === 'overdue' ? 0 : 1 - lifeFraction(s, km).used;
   const weeks = weeksLeft(s, pref.predict ? perDay : null);
+  const late = s.state === 'overdue';
+  const byKm = s.remainingKm != null && (!late || s.remainingKm < 0 || s.remainingDays == null);
   const fmt = (iso: string) => format(parseISO(iso), 'd MMM', { locale: i18n.language === 'ar' ? ar : enUS });
   return (
     <BottomSheet open={!!part} onClose={close}>
@@ -53,11 +55,13 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
             <Text variant="heading" className="flex-1 font-normal" numberOfLines={1}>{name}</Text>
           </View>
           <View className="rounded-[24px] bg-paper px-4 py-4">
-            <Text variant="caption" className="text-muted">{t('tl.left')}</Text>
+            {/* Overdue: "Overdue" and by how much (km, or days when only the date passed), like the part page (BUG-046). */}
+            <Text variant="caption" className={late ? 'text-late' : 'text-muted'}>{t(late ? 'tl.overdue' : 'tl.left')}</Text>
             <View className="mt-1.5 flex-row items-end justify-between">
-              {s.remainingKm != null ? <Num value={n(Math.max(0, s.remainingKm))} unit={unit} size={44} /> : <Num value={s.remainingDays != null ? n(Math.max(0, s.remainingDays)) : '—'} unit={t('tl.days')} size={44} />}
+              {byKm ? <Num value={n(Math.abs(s.remainingKm!))} unit={unit} size={44} fit={false} /> : <Num value={s.remainingDays != null ? n(Math.abs(s.remainingDays)) : '—'} unit={t('tl.days')} size={44} fit={false} />}
               {weeks != null && weeks > 0 ? <Text variant="caption" className="pb-1.5 text-muted">{t('tl.about', { count: weeks })}</Text> : null}
             </View>
+            {p.snoozedUntil ? <Text variant="caption" className="mt-1 text-muted">{t('tl.snoozedUntil', { date: fmt(p.snoozedUntil) })}</Text> : null}
             <View className="mt-3"><Ticks n={12} on={Math.round(life * 12)} tone={toneOf(s)} height={26} /></View>
           </View>
           <View className="flex-row justify-between px-0.5">
@@ -70,7 +74,7 @@ export function ItemSheet({ part, vehicleId, unit, perDay, onClose }: { part: Pa
           </View>
           <Button title={t('tl.markDone')} onPress={() => { close(); openManual({ vehicleId, trackedId: p.id }); }} />
           <View className="flex-row gap-2.5">
-            <Button className="flex-1" variant="soft" size="sm" title={t('tl.snooze')} loading={busy} onPress={async () => { setBusy(true); if (await snoozePart(p.id, false)) close(); setBusy(false); }} />
+            <Button className="flex-1" variant="soft" size="sm" title={t(p.snoozedUntil ? 'tl.unsnooze' : 'tl.snooze')} loading={busy} onPress={async () => { setBusy(true); if (await snoozePart(p.id, false, !!p.snoozedUntil)) close(); setBusy(false); }} />
             <Button className="flex-[1.3]" variant="soft" size="sm" title={t('tl.edit')} onPress={() => setEditing(true)} />
           </View>
         </>
@@ -83,8 +87,11 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
   const { t } = useTranslation();
   const qc = useQueryClient();
   const cur = partIntervals(part);
+  // R3-004: a rule the part does not have stays off until the user turns it on; saving never adds one.
   const [km, setKm] = useState(cur.km ?? 5000);
   const [months, setMonths] = useState(cur.months ?? 6);
+  const [kmOn, setKmOn] = useState(cur.km != null);
+  const [monthsOn, setMonthsOn] = useState(cur.months != null);
   const pref = usePref(vehicleId, part.id);
   const [predict, setPredict] = useState(pref.predict);
   const [remindKm, setRemindKm] = useState(pref.remindKm);
@@ -92,9 +99,11 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
   const save = async () => {
     useSchedulePrefs.getState().save(prefKey(vehicleId, part.id), { predict, remindKm });
     setBusy(true);
-    const changes: { interval_km?: number; interval_months?: number } = {};
-    if (km !== cur.km) changes.interval_km = km;
-    if (months !== cur.months) changes.interval_months = months;
+    const changes: { interval_km?: number | null; interval_months?: number | null } = {};
+    const nextKm = kmOn ? km : null;
+    const nextMonths = monthsOn ? months : null;
+    if (nextKm !== cur.km) changes.interval_km = nextKm ?? 0; // 0, not null: null would bring the catalog default back
+    if (nextMonths !== cur.months) changes.interval_months = nextMonths ?? 0;
     // This car's interval for the part lives on its tracked item (no 24-hour rule: a schedule is a setting, not history).
     let error: { message: string } | null = null;
     if (Object.keys(changes).length) error = (await supabase.from('tracked_items').update(changes).eq('id', part.id)).error;
@@ -106,8 +115,14 @@ function Schedule({ part, vehicleId, name, unit, onDone, onBack }: { part: Part;
   return (
     <>
       <Text variant="heading" className="font-normal" onPress={onBack}>{t('tl.editTitle', { name })}</Text>
-      <Stepper label={t('tl.byKm', { u: unit })} value={km} unit={unit} step={500} min={500} onChange={setKm} />
-      <Stepper label={t('tl.byMonths')} value={months} unit={t('tl.months')} step={1} min={1} onChange={setMonths} />
+      <ToggleRow value={kmOn} onChange={(v) => (v || monthsOn) && setKmOn(v)} label={t('tl.useKm')} className="gap-3 rounded-input bg-paper px-4 py-3">
+        <Text variant="label" className="flex-1 font-normal">{t('tl.useKm')}</Text>
+      </ToggleRow>
+      {kmOn ? <Stepper label={t('tl.byKm', { u: unit })} value={km} unit={unit} step={500} min={500} onChange={setKm} /> : null}
+      <ToggleRow value={monthsOn} onChange={(v) => (v || kmOn) && setMonthsOn(v)} label={t('tl.useMonths')} className="gap-3 rounded-input bg-paper px-4 py-3">
+        <Text variant="label" className="flex-1 font-normal">{t('tl.useMonths')}</Text>
+      </ToggleRow>
+      {monthsOn ? <Stepper label={t('tl.byMonths')} value={months} unit={t('tl.months')} step={1} min={1} onChange={setMonths} /> : null}
       <ToggleRow value={predict} onChange={setPredict} label={t('tl.predict')} className="gap-3 rounded-input bg-paper px-4 py-3">
         <View className="flex-1">
           <Text variant="label" className="font-normal">{t('tl.predict')}</Text>

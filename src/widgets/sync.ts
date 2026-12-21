@@ -120,7 +120,7 @@ async function fromCache(lang: WidgetLang, api: WidgetApi | null): Promise<Widge
     })),
   );
   const current = useSettings.getState().currentVehicleId;
-  return buildSnapshot(cars, lang, api, Math.max(0, vehicles.findIndex((v) => v.id === current)));
+  return buildSnapshot(cars, lang, api, Math.max(0, vehicles.findIndex((v) => v.id === current)), new Date(), useSettings.getState().theme);
 }
 
 let lastSent = '';

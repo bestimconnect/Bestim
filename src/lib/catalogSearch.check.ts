@@ -25,4 +25,6 @@ assert.deepEqual(ids('سخانات', 'petrol'), []); // diesel-only job hidden o
 assert.deepEqual(ids('سخانات', 'diesel'), ['diesel']);
 assert.deepEqual(ids('zzzz'), []);
 assert.equal(searchCatalog('oil', jobs, parts, null, { due: new Set(['pad']) })[0].row.id, 'oil'); // exact/starts beats due boost
+const dup = [part('a1', 'Air filter', 'فلتر هوا'), part('a2', 'Air Filter', 'فلتر هوا'), part('a3', 'Engine air filter', 'فلتر هوا')];
+assert.equal(searchCatalog('فلتر', [], dup).length, 1); // one "فلتر هوا", not three (BUG-028)
 console.log('catalogSearch ok');

@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types src/lib/expensePeriods.check.ts
 import assert from 'node:assert/strict';
 
-import { changePct, earliest, hasOlder, keyOf, periodTotal, series, shift, stats, sumCats } from './expensePeriods.ts';
+import { changePct, earliest, fmt, hasOlder, keyOf, periodTotal, series, shift, stats, sumCats } from './expensePeriods.ts';
 
 const e = (expense_date: string, amount: number, category = 'fuel') => ({ expense_date, amount, category });
 const list = [e('2026-10-05', 100), e('2026-10-05', '50' as unknown as number, 'wash'), e('2026-10-20', 30), e('2026-09-30', 200), e('2025-12-31', 400, 'parts')];
@@ -56,3 +56,5 @@ assert.equal(changePct(150, 100), 50);
 assert.equal(changePct(50, 0), null);
 
 console.log('expensePeriods ok');
+assert.equal(fmt(1.5), '1.5'); // UX-09: a 1.5 EGP expense is not shown as 2
+assert.equal(fmt(1234.567), '1,234.57');

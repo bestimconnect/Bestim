@@ -45,6 +45,7 @@ export type WidgetSnapshot = {
   cars: WidgetCar[]; // empty = nothing to show (signed out or no car yet)
   sel: number; // which car the widgets show; the owner flips it on the widget
   api: WidgetApi | null; // null until the app has a widget key
+  theme?: 'light' | 'dark'; // the app's own theme (Account > Appearance), not the phone's: widgets follow it on both systems
   soonKm: number; // a part is "soon" at or below this many km left (parts.ts)
   s: Record<keyof typeof STRINGS.en, string>; // labels
 };
@@ -126,7 +127,7 @@ export function buildCar(i: CarInput, lang: WidgetLang, now: Date): WidgetCar {
   };
 }
 
-export function buildSnapshot(cars: CarInput[], lang: WidgetLang, api: WidgetApi | null, sel = 0, now = new Date()): WidgetSnapshot {
+export function buildSnapshot(cars: CarInput[], lang: WidgetLang, api: WidgetApi | null, sel = 0, now = new Date(), theme: 'light' | 'dark' = 'light'): WidgetSnapshot {
   return {
     v: 2,
     updated: +now,
@@ -134,6 +135,7 @@ export function buildSnapshot(cars: CarInput[], lang: WidgetLang, api: WidgetApi
     cars: cars.map((c) => buildCar(c, lang, now)),
     sel: Math.min(Math.max(sel, 0), Math.max(cars.length - 1, 0)),
     api,
+    theme,
     soonKm: SOON_DISTANCE.km,
     s: STRINGS[lang],
   };

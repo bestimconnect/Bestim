@@ -5,7 +5,7 @@
 // The understanding itself (the instructions and the two AI services) lives in understand.ts.
 // Secrets (supabase secrets set …): VOICE_PROVIDER picks the service, `gemini` (default) or `openai`;
 // GEMINI_API_KEY / OPENAI_API_KEY; optionally GEMINI_MODEL / OPENAI_MODEL to switch models, and
-// VOICE_DAILY_LIMIT to change the daily limit.
+// VOICE_DAILY_LIMIT to change the daily safety cap.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { AUDIO_MIME, gemini, grounded, instructions, nearEmpty, openai, OPENAI_FILE, type Said, type Usage } from './understand.ts';
@@ -35,10 +35,11 @@ Deno.serve(async (req) => {
 
   // Then everything that does not depend on anything else, at once: what they sent, their cars, our service names.
   // The reads use the user's own token, so RLS decides what they may see.
-  const [body, vehicles, services] = await Promise.all([
+  const [body, vehicles, services, shared] = await Promise.all([
     req.json().catch(() => null),
     supabase.from('vehicles').select('id, user_id, make, model, year, nickname, vehicle_type, odometer_unit, current_odometer'),
     supabase.from('service_types').select('name_en').not('category_id', 'is', null), // retired services are not offered
+    supabase.from('vehicle_members').select('vehicle_id').eq('user_id', user.id), // family cars this person drives
   ]);
 
   const audio = typeof body?.audio_base64 === 'string' ? body.audio_base64 : '';
@@ -48,8 +49,9 @@ Deno.serve(async (req) => {
   if (audio.length > MAX_AUDIO_B64) return json({ error: 'too_large' }, 413);
   if (audio && !Object.hasOwn(AUDIO_MIME, body.mime)) return json({ error: 'bad_request' }, 400);
 
-  if (vehicles.error || services.error) return json({ error: 'server' }, 500);
-  const own = vehicles.data.filter((v) => v.user_id === user.id); // own cars only (not ones shared with them)
+  if (vehicles.error || services.error || shared.error) return json({ error: 'server' }, 500);
+  // Own cars and family cars they drive (Q200: drivers add their own records). Filtered here: an admin's RLS shows every car.
+  const own = vehicles.data.filter((v) => v.user_id === user.id || shared.data.some((m) => m.vehicle_id === v.id));
   if (!own.some((v) => v.id === vehicleId)) return json({ error: 'bad_request' }, 400);
 
   // BUG-008: the phone's recognizer heard next to nothing (old builds send no text with a recording, so they skip this).
@@ -59,13 +61,15 @@ Deno.serve(async (req) => {
 
   // NEW-01: check the limit now, charge only for a result with records (below): silence, empty and failed calls are free.
   // ponytail: free failures mean retries can call the AI past the limit; the app's quiet gate (BUG-008) stops most. Add a per-minute cap if the AI bill shows abuse.
-  const [used, plan] = await Promise.all([
+  const [used, month, plan] = await Promise.all([
     supabase.rpc('voice_usage_today'),
-    supabase.rpc('my_limit', { p_key: 'voice_per_day' }), // the plan's own limit, never above the built-in one
+    supabase.rpc('voice_usage_month'),
+    supabase.rpc('my_limit', { p_key: 'voice_per_month' }), // the plan's own limit, per calendar month
   ]);
-  if (used.error) return json({ error: 'server' }, 500);
-  const limit = plan.data == null ? DAILY_LIMIT : Math.min(DAILY_LIMIT, plan.data);
-  if (used.data >= limit) return json({ error: 'limit' }, 429);
+  if (used.error || month.error) return json({ error: 'server' }, 500);
+  // The hidden per-day safety net is not the plan's limit, so it must not show the "month used up" message.
+  if (used.data >= DAILY_LIMIT) return json({ error: 'daily_cap' }, 503);
+  if (plan.data != null && month.data >= plan.data) return json({ error: 'limit' }, 429);
 
   // The phone's own text is the fallback when there is no recording (simulator, older Android).
   const said: Said = audio ? { audio, mime: body.mime } : { text: typed };

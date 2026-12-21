@@ -35,7 +35,7 @@ export default function PartLogs() {
   };
   const total = logs.reduce((s, l) => s + cost(l), 0);
   return (
-    <ScrollView
+    <ScrollView showsVerticalScrollIndicator={false}
       className="flex-1 rounded-t-screen border-t border-line bg-sheet"
       contentContainerClassName="gap-4 px-6 pt-6"
       contentContainerStyle={{ paddingBottom: bottom + 16 }}>

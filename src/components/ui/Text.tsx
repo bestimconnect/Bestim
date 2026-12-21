@@ -29,7 +29,7 @@ const variants = {
 } as const satisfies Record<string, { size: string; w: Weight; latin?: boolean; ar?: string }>;
 
 export type TextVariant = keyof typeof variants;
-type Props = TextProps & { variant?: TextVariant; className?: string };
+type Props = TextProps & { variant?: TextVariant; className?: string; lang?: 'ar' | 'en' }; // lang: this text's language when it differs from the app's (language picker)
 
 const FAMILY = {
   Poppins: { 300: 'Poppins_300Light', 400: 'Poppins_400Regular', 500: 'Poppins_500Medium', 700: 'Poppins_700Bold' },
@@ -42,10 +42,10 @@ const weightClass = /(?:^|\s)!?font-(light|normal|medium|semibold|bold|extrabold
 const colorClass = new RegExp(`(^|\\s)!?text-(${Object.keys(palette.light).join('|')})(?=[\\s/]|$)|(^|\\s)!?text-\\[#`);
 
 /** Tajawal for Arabic, Poppins for English and numbers. Defaults to ink; override colour, weight or size via className. */
-export function Text({ variant = 'body', className = '', style, ...rest }: Props) {
+export function Text({ variant = 'body', className = '', style, lang, ...rest }: Props) {
   const { i18n } = useTranslation();
   const v = variants[variant];
-  const latin = 'latin' in v || i18n.language === 'en';
+  const latin = 'latin' in v || (lang ?? i18n.language) === 'en';
   const w = WEIGHT[className.match(weightClass)?.[1] ?? ''] ?? v.w;
   const size = !latin && 'ar' in v ? v.ar : v.size;
   const color = colorClass.test(className) ? '' : 'text-ink';

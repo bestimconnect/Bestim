@@ -11,7 +11,20 @@
 const MAX_DIGITS = 7;
 
 /** A number seen on the dashboard; `digits` counts leading zeros too ("000001" is a six-digit display). */
-export type Seen = { value: number; digits: number; joined?: boolean };
+export type Seen = { value: number; digits: number; joined?: boolean; gap?: boolean };
+
+/**
+ * Two pieces of one split reading, joined. "134 550": the reader split at the thousands. "2852 18": a narrow LCD "1"
+ * leaves a wide gap, so any split of a 5-7 digit display (one piece of 4+ digits) is joined too, marked `gap`.
+ */
+function join(a: Seen, b: Seen, thousands = true): Seen | null {
+  const digits = a.digits + b.digits;
+  if (digits > MAX_DIGITS) return null;
+  const value = a.value * 10 ** b.digits + b.value;
+  if (digits >= 5 && Math.max(a.digits, b.digits) >= 4) return { value, digits, joined: true, gap: true };
+  if (thousands && a.digits <= 3 && b.digits === 3) return { value, digits, joined: true };
+  return null;
+}
 
 // Letters a segment or LCD digit is often read as.
 const LOOKALIKE: Record<string, string> = { O: '0', o: '0', D: '0', Q: '0', I: '1', l: '1', '|': '1', i: '1', Z: '2', z: '2', S: '5', s: '5', G: '6', b: '6', B: '8', g: '9', q: '9' };
@@ -38,6 +51,7 @@ export function cleanLine(raw: string): string {
 /** Every whole number on the dashboard that could be a reading. */
 export function candidates(lines: string[]): Seen[] {
   const out: Seen[] = [];
+  const perLine: Seen[][] = [];
   for (const raw of lines) {
     // Mechanical wheels are often read as separate digits: "0 3 1 3 0 8". Only single digits are joined;
     // "100 120" stays two speed marks.
@@ -53,16 +67,25 @@ export function candidates(lines: string[]): Seen[] {
       if (token.length <= MAX_DIGITS) found.push({ value: Number(token), digits: token.length });
     }
     out.push(...found);
-    // A reading split in two by the reader ("134 550"): offered joined too, but only on a short line (a speed scale
-    // has many numbers) and only ever matched against the expected range, never offered on its own (`joined`).
+    perLine.push(found);
+    // A reading split in two by the reader ("134 550", "2852 18"): offered joined too, but only on a short line (a
+    // speed scale has many numbers) and only matched against the expected range (`joined`); a `gap` join keeps a
+    // 4+ digit piece, so it may also be offered on its own (pickOutlier).
     if (found.length >= 2 && found.length <= 3) {
       for (let i = 0; i + 1 < found.length; i++) {
-        const [a, b] = [found[i], found[i + 1]];
-        if (a.digits <= 3 && b.digits === 3) {
-          const digits = a.digits + 3;
-          if (digits <= MAX_DIGITS) out.push({ value: a.value * 1000 + b.value, digits, joined: true });
-        }
+        const j = join(found[i], found[i + 1]);
+        if (j) out.push(j);
       }
+    }
+  }
+  // The pieces can also come back as two lines ("2852", "18"), in either order: both orders are offered, only
+  // ever matched against the expected range (never `gap`, so never offered on their own).
+  for (let i = 0; i + 1 < perLine.length; i++) {
+    const [a, b] = [perLine[i], perLine[i + 1]];
+    if (a.length !== 1 || b.length !== 1) continue;
+    for (const [x, y] of [[a[0], b[0]], [b[0], a[0]]]) {
+      const j = join(x, y, false);
+      if (j) out.push({ ...j, gap: false });
     }
   }
   return out;
@@ -83,7 +106,7 @@ export function pickReading(lines: string[], current: number, jump: number): num
  */
 export function pickOutlier(lines: string[]): number | null {
   const long = candidates(lines)
-    .filter((s) => s.digits >= 4 && !s.joined)
+    .filter((s) => s.digits >= 4 && (!s.joined || s.gap))
     .sort((a, b) => b.digits - a.digits || b.value - a.value);
   return long.length ? long[0].value : null;
 }

@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { SaleLine } from '@/components/SaleLine';
 import { Check, Lock, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -6,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, PressableScale, Text, useSheetBottom } from '@/components/ui';
 import {
-  ctaText, FEATURES, LIMITS, planLabel, planLines, planRaising, planWith, priceText, subscribe, useEntitlements, useFeatureLocks, usePlans, type Feature, type Limit,
+  ctaText, payRoute, FEATURES, LIMITS, planLabel, planLines, planRaising, planWith, priceText, subscribe, useEntitlements, useFeatureLocks, usePlans, type Feature, type Limit,
 } from '@/lib/entitlements';
 import { shadows, useColors } from '@/lib/theme';
 
@@ -43,8 +44,9 @@ export default function Upgrade() {
   const go = async () => {
     if (!target) return;
     setBusy(true);
-    await subscribe(target, ent);
+    const paying = await subscribe(target, ent);
     router.back();
+    if (paying) setTimeout(() => router.push(payRoute(target)), 350); // after the sheet has closed
   };
   const seeAll = () => {
     router.back();
@@ -85,6 +87,7 @@ export default function Upgrade() {
         </View>
       ) : null}
       {target ? <Text variant="heading">{priceText(t, target)}</Text> : null}
+      {target ? <SaleLine plan={target} /> : null}
       <View className="gap-2 pt-1">
         {target ? <Button title={ctaText(t, target, ent, true)} loading={busy} onPress={go} /> : null}
         <Button title={t(target ? 'plans.seeAll' : 'plans.close')} variant="secondary" onPress={target ? seeAll : router.back} />

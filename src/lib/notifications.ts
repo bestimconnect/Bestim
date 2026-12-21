@@ -30,7 +30,7 @@ Notifications.addNotificationReceivedListener(() => {
 });
 
 /** Admin messages (Q147) are saved in the database, so they reach the bell even when the phone alert was off or missed. Newest 20, language picked here. */
-async function fetchAnnouncements() {
+export async function fetchAnnouncements() {
   try {
     const joined = (await supabase.auth.getSession()).data.session?.user.created_at ?? '';
     const { data } = await supabase.from('announcements').select('id, title_ar, title_en, body_ar, body_en, action, action_value, created_at').order('created_at', { ascending: false }).limit(20);
@@ -75,7 +75,9 @@ export async function shouldAskNotifications() {
   const { useSettings } = await import('@/stores/settingsStore');
   const { data } = await supabase.auth.getSession();
   if (useSettings.getState().notifyAsked || !data.session) return false;
-  return (await Notifications.getPermissionsAsync()).status === 'undetermined';
+  // R3-027: Android 13+ reports "denied" (not "undetermined") until the first question, but still can ask: canAskAgain tells the two apart.
+  const p = await Notifications.getPermissionsAsync();
+  return p.status === 'undetermined' || (p.status === 'denied' && p.canAskAgain);
 }
 
 /** Q151: every service-record save ends here (the form, Mark done, voice; not costs, not the widget). Asks once, else the caller's exit. */
@@ -103,9 +105,11 @@ export async function syncNotifications() {
   try {
     const { data: auth } = await supabase.auth.getSession();
     const user = auth.session?.user;
-    await Notifications.cancelAllScheduledNotificationsAsync();
     // Notifications page (Q92): what was scheduled and is now past has been shown, so it joins the list.
-    if (!user) return useInbox.getState().clear(); // signed out: the list belongs to that account
+    if (!user) {
+      await Notifications.cancelAllScheduledNotificationsAsync(); // signed out: the reminders and the list belong to that account
+      return useInbox.getState().clear();
+    }
     useInbox.getState().deliver();
     await fetchAnnouncements();
     // Not wiped here: if anything below fails or returns early (offline, no permission) the pending alerts stay and are still
@@ -116,7 +120,7 @@ export async function syncNotifications() {
 
     const [profile, vehicles] = await Promise.all([
       supabase.from('profiles').select('notification_prefs').eq('id', user.id).single(),
-      supabase.from('vehicles').select(`*, ${CATALOG_JOIN}`),
+      supabase.from('vehicles').select(`*, ${CATALOG_JOIN}`).is('locked_at', null), // Q184: no reminders for a locked car
     ]);
     if (profile.error || vehicles.error) return;
     const tracked = await Promise.all(vehicles.data.map((v) => fetchTrackedRows(v.id))); // the same parts as Home (BUG-027: visits, not logs)
@@ -151,6 +155,8 @@ export async function syncNotifications() {
       await Notifications.scheduleNotificationAsync({ identifier: id, content, trigger });
       inbox.push({ id: `${id}@${at.toISOString()}`, kind, title: content.title, body: content.body, url: content.data.url, at: at.toISOString() });
     };
+    // Only now, with the new plan ready, the old alerts go (BUG-071: wiping at the top left none after an offline or failed sync).
+    await Notifications.cancelAllScheduledNotificationsAsync();
     const dated = plan.planned.filter((p) => p.kind !== 'weekly').sort((a, b) => +a.at - +b.at).slice(0, MAX_PENDING);
     for (const p of dated) {
       const trigger = { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at } as const;

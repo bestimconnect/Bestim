@@ -20,9 +20,9 @@ const styles = {
 } as const;
 const sizes = { md: 'h-[58px] rounded-full px-6', sm: 'h-10 rounded-full px-4' };
 
-type Props = PressableProps & { title: string; variant?: keyof typeof styles; size?: keyof typeof sizes; loading?: boolean; icon?: ReactNode; className?: string };
+type Props = PressableProps & { title: string; variant?: keyof typeof styles; size?: keyof typeof sizes; loading?: boolean; icon?: ReactNode; className?: string; lang?: 'ar' | 'en' };
 
-export function Button({ title, variant = 'primary', size = 'md', loading, icon, disabled, className = '', onPress, onPressIn, onPressOut, ...rest }: Props) {
+export function Button({ title, variant = 'primary', size = 'md', loading, icon, disabled, className = '', lang, onPress, onPressIn, onPressOut, ...rest }: Props) {
   const s = styles[variant];
   const c = useColors();
   const [down, setDown] = useState(false);
@@ -32,7 +32,7 @@ export function Button({ title, variant = 'primary', size = 'md', loading, icon,
       accessibilityRole="button"
       disabled={disabled || loading}
       hitSlop={size === 'sm' ? 7 : undefined} // sm is 35 dp tall; 48 dp touch area
-      className={`flex-row items-center justify-center gap-2 overflow-hidden ${sizes[size]} ${off ? 'bg-line' : s.box} ${disabled && !off ? 'opacity-50' : ''} ${className}`}
+      className={`flex-row items-center justify-center gap-2 ${sizes[size]} ${off ? 'bg-line' : s.box} ${disabled && !off ? 'opacity-50' : ''} ${className}`}
       {...rest}
       onPressIn={(e) => { setDown(true); onPressIn?.(e); }}
       onPressOut={(e) => { setDown(false); onPressOut?.(e); }}
@@ -41,13 +41,13 @@ export function Button({ title, variant = 'primary', size = 'md', loading, icon,
         onPress?.(e);
       }}
       style={{ boxShadow: off ? undefined : s.shadow }}>
-      {down && variant !== 'ghost' && variant !== 'link' ? <View pointerEvents="none" className="absolute inset-0 bg-[#0000000F]" /> : null}
+      {down && variant !== 'ghost' && variant !== 'link' ? <View pointerEvents="none" className="absolute inset-0 rounded-full bg-[#0000000F]" /> : null}
       {loading ? (
         <ActivityIndicator color={c[s.spin]} />
       ) : (
         <>
           {icon}
-          <Text variant="label" className={`shrink ${off ? 'text-muted' : s.text}`} numberOfLines={1} adjustsFontSizeToFit={title.length > 18} minimumFontScale={0.8}>{title}</Text>
+          <Text variant="label" lang={lang} className={`shrink ${off ? 'text-muted' : s.text}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{title}</Text>
         </>
       )}
     </PressableScale>

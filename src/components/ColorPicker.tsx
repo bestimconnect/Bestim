@@ -9,7 +9,15 @@ export function ColorPicker({ value, onChange }: { value: string | null; onChang
   const { t } = useTranslation();
   return (
     <View className="gap-2">
-      <Text variant="caption" className="text-muted">{t('vehicles.color.label')}{value ? ` · ${t(`vehicles.color.${value}`, value)}` : ''}</Text>
+      <View className="flex-row items-center justify-between">
+        <Text variant="caption" className="text-muted">{t('vehicles.color.label')}{value ? ` · ${t(`vehicles.color.${value}`, value)}` : ''}</Text>
+        {/* BUG-034: tapping the dot again also clears, but nobody finds that: a visible way back to no colour. */}
+        {value ? (
+          <Pressable accessibilityRole="button" onPress={() => onChange(null)} hitSlop={14}>
+            <Text variant="caption" className="text-teal">{t('vehicles.color.clear')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <View className="flex-row flex-wrap gap-3">
         {CAR_COLORS.map((c) => {
           const on = value === c.id;

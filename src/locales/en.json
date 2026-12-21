@@ -9,7 +9,10 @@
     "edit": "Edit car",
     "save": "Save",
     "label": "License plate (optional)",
-    "details": "Car details"
+    "details": "Car details",
+    "letters": "Plate letters",
+    "digits": "Plate digits",
+    "arabicOnly": "Type the plate letters in Arabic"
   },
   "tabs": {
     "timeline": "Timeline",
@@ -63,7 +66,8 @@
       "signIn": "Sign in",
       "heading": "Start your journey",
       "confirmPassword": "Confirm password",
-      "consent": "I agree to the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>"
+      "consent": "I agree to the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>",
+      "agreeFirst": "Tick the box first to continue"
     },
     "forgotPassword": {
       "title": "Forgot password",
@@ -126,7 +130,7 @@
       "weak": "Weak",
       "good": "Good",
       "strong": "Strong",
-      "rule": "At least 8 characters with a number",
+      "rule": "At least 8 characters. A number makes it stronger",
       "create": "Create account",
       "have": "I already have an account",
       "exists": "You already have an account with this email. Sign in, or reset your password if you forgot it.",
@@ -136,6 +140,7 @@
       "verifyAgain": "Did not arrive? Send again",
       "verifyIn": "in {{time}}",
       "verifyChange": "Change email",
+      "verifyDone": "Confirmed it? Sign in",
       "forgotTitle": "Forgot your password?",
       "forgotSub": "Enter your email and we send you a link to choose a new one.",
       "forgotSend": "Send link",
@@ -226,6 +231,7 @@
         "later": "Don't have it now? You can add it later, before your first record."
       },
       "step": "{{n}} of 2",
+      "stepOf": "{{n}} of {{total}}",
       "car": {
         "title": "Your car",
         "sub": "Pick the type, then the brand"
@@ -361,6 +367,7 @@
     "fix": "Fix last reading",
     "same": "That is the last reading. Move the dial or type the new number.",
     "fixHint": "Type the right reading. It can't go below the highest reading in your records.",
+    "fixLow": "Below the highest reading in your records. Enter a higher number.",
     "label": "New reading",
     "last_one": "Last reading: {{value}} {{unit}} · {{count}} day ago",
     "last_two": "Last reading: {{value}} {{unit}} · {{count}} days ago",
@@ -475,6 +482,7 @@
     },
     "color": {
       "label": "Colour",
+      "clear": "Clear colour",
       "white": "White",
       "black": "Black",
       "silver": "Silver",
@@ -492,13 +500,26 @@
       "label": "Chassis number (VIN)",
       "hint": "17 characters",
       "error": "It has 17 letters and digits"
+    },
+    "fuel": {
+      "label": "Fuel",
+      "grade": "Petrol {{n}}",
+      "diesel": "Diesel",
+      "hybrid": "Hybrid",
+      "ev": "Electric"
+    },
+    "gearbox": {
+      "label": "Gearbox",
+      "manual": "Manual",
+      "automatic": "Automatic (CVT, dual clutch)"
     }
   },
   "pick": {
     "search": "Search",
     "custom": "Not listed: use “{{text}}”",
     "empty": "No matches",
-    "type": "Not on our list yet. Type the name and tap it below."
+    "type": "Not on our list yet. Type the name and tap it below.",
+    "offline": "No connection, so the list can't show. Open it again once you're online, or type the name and tap it below."
   },
   "tl": {
     "snoozed": "Snoozed",
@@ -529,6 +550,7 @@
     "last": "Last done",
     "markDone": "Done, log it",
     "snooze": "Snooze",
+    "unsnooze": "Cancel snooze",
     "edit": "Edit schedule",
     "editTitle": "Edit {{name}} schedule",
     "byKm": "Every {{u}}",
@@ -573,7 +595,11 @@
     "visit": "Service visit",
     "sendFailed": "Couldn't send this record. It's still saved on the phone.",
     "retry": "Try again",
-    "discard": "Discard"
+    "discard": "Discard",
+    "useKm": "Remind by distance",
+    "useMonths": "Remind by time",
+    "dueBy": "Due by {{date}}",
+    "howTime": "How we count: time is the closer limit, {{used}} of {{total}} days used."
   },
   "parts": {
     "months": "{{m}} months",
@@ -643,13 +669,14 @@
       "emptyManual": "Enter manually",
       "nothingUnderstood": "We didn't pick up any record from what you said. Try again with a clearer sentence, or enter it manually.",
       "aiFailed": "We couldn't understand the recording right now. Enter the record manually.",
-      "dailyLimit": "You've reached today's voice recording limit. Enter the record yourself, and voice will be back tomorrow.",
+      "dailyLimit": "You've used this month's voice records. Enter the record yourself; voice is back on the 1st.",
       "longHint": "You're near the time limit. We'll finish the recording automatically.",
       "partialFail": "We saved {{saved}} of {{total}}. The rest couldn't be saved and are still in the list.",
       "successOne": "We saved your record.",
       "successMany": "We saved your records ({{count}}).",
       "successReview": "One reading looked unusual, so it's marked for review.",
-      "liters": "{{value}} L"
+      "liters": "{{value}} L",
+      "odoUpdated": "Odometer updated: {{value}} {{unit}}"
     },
     "manual": {
       "serviceType": "Service type",
@@ -780,7 +807,8 @@
         "service_date": "Date",
         "location": "Workshop",
         "description": "Notes",
-        "interval_km": "Next maintenance after"
+        "interval_km": "Next maintenance after",
+        "details": "Job details"
       }
     },
     "review": {
@@ -791,7 +819,7 @@
       "current": "Current reading",
       "km": "{{n}} km",
       "noteTitle": "The note stays visible",
-      "noteBody": "Confirming doesn't remove the note from the record.",
+      "noteBody": "Confirming the reading removes the \"needs review\" tag from the record. You can still correct the reading later.",
       "correct": "Edit the reading",
       "ok": "The reading is correct",
       "bodyLower": "This reading is {{diff}} km lower than the previous one. We saved the record with a note for you to review.",
@@ -803,7 +831,9 @@
         "last": "Last record: {{n}} km",
         "right": "The reading is right",
         "mine": "Type it myself",
-        "again": "Photograph again"
+        "again": "Photograph again",
+        "typeLabel": "The correct reading",
+        "saveTyped": "Save this reading"
       }
     },
     "next": "Next maintenance after",
@@ -834,12 +864,13 @@
     "snooze": "Snooze a week",
     "snoozeFailed": "Couldn't snooze. Try again.",
     "snoozed": "Snoozed for a week",
+    "unsnoozed": "Snooze cancelled",
     "onSchedule": "All on schedule"
   },
   "expenses": {
     "allCars": "All cars",
-    "allCarsSub": "Every car together",
-    "title": "Expenses",
+    "allCarsSub": "Every car together, in Money only",
+    "title": "Money",
     "where": "Where does the money go?",
     "currency": "EGP",
     "row": {
@@ -854,6 +885,7 @@
     "emptyTitle": "Your expenses are clearer from the start",
     "emptyBody": "Add an expense, or log a service with its cost. You'll see the details here.",
     "emptyCta": "Add your first expense",
+    "add": "Add an expense",
     "chip": {
       "maintenance": "Maintenance",
       "fuel": "Fuel",
@@ -884,6 +916,7 @@
     "topMonth": "Highest month",
     "change": "Change",
     "perKm": "Per km",
+    "perKmAll": "Since the first reading, not this period",
     "periodTotal": "Total",
     "earlier": "Earlier",
     "later": "Later",
@@ -896,7 +929,8 @@
       "reading": "{{n}} km",
       "receipt": "Photo of the receipt",
       "receiptSub": "Raises how well it is verified"
-    }
+    },
+    "litersEstimate": "Estimated at {{price}} EGP per litre. Type your own if you know it."
   },
   "plans": {
     "title": "Plans",
@@ -911,8 +945,8 @@
     "limit": {
       "max_cars": "Cars",
       "max_logs": "Records",
-      "voice_per_day": "Voice records per day",
-      "scans_per_day": "Odometer scans per day"
+      "voice_per_month": "Voice records per month",
+      "scans_per_month": "Odometer scans per month"
     },
     "feature": {
       "receipt_photos": "Receipt photos",
@@ -934,7 +968,7 @@
     "yourPlan": "Your plan",
     "compare": {
       "title": "Pick the plan that fits your car",
-      "sub": "Start free and upgrade whenever you like.",
+      "sub": "Every feature is free for now.",
       "usage": "Usage",
       "features": "Features"
     },
@@ -944,7 +978,7 @@
     "seeAll": "See all plans",
     "notNow": "Not now",
     "limitLifts": "{{plan}} gives you",
-    "sheetLimitTitle": "You reached today's limit",
+    "sheetLimitTitle": "You've reached your plan's limit",
     "trialStarted": "Your {{n}}-day {{plan}} trial has started",
     "interestSaved": "Thanks! We'll tell you the moment subscriptions open.",
     "cta": {
@@ -978,7 +1012,13 @@
     "limitTitleCars": "{{plan}} includes {{n}}",
     "unlimitedCars": "Unlimited cars",
     "carCount_one": "1 car",
-    "carCount_other": "{{count}} cars"
+    "carCount_other": "{{count}} cars",
+    "until": "Your {{plan}} plan stays until {{date}}.",
+    "sale": {
+      "off": "{{pct}}% off",
+      "until": "until {{date}}",
+      "a11y": "{{price}} pounds instead of {{was}}"
+    }
   },
   "notify": {
     "soonTitle": "{{part}} is coming up",
@@ -1074,7 +1114,8 @@
       "units": "Units",
       "unitsValue": "Kilometres · EGP"
     },
-    "recent": "Recently deleted"
+    "recent": "Recently deleted",
+    "refund": "Refund policy"
   },
   "notifPrefs": {
     "title": "Notification settings",
@@ -1094,6 +1135,8 @@
       "12 AM to 12 PM",
       "No quiet hours"
     ],
+    "pushReady": "This phone can receive messages from Bestim.",
+    "pushNotReady": "This phone can’t receive messages from Bestim yet.",
     "footnote": "We alert you when the state changes, with no daily repeat for the same reminder.",
     "save": "Save my preferences",
     "saved": "Preferences saved",
@@ -1209,7 +1252,13 @@
     "message": "I shared the maintenance history of {{vehicle}} on Bestim: {{link}}",
     "received": "Received a link?",
     "paste": "Paste the share link",
-    "continue": "Continue"
+    "continue": "Continue",
+    "ends": "The link ends on {{date}}",
+    "endsNever": "This link has no end date",
+    "stop": "Stop sharing",
+    "stopped": "Sharing stopped",
+    "stopTitle": "Stop sharing?",
+    "stopBody": "The link you sent will stop working."
   },
   "receive": {
     "header": "Receive history",
@@ -1247,7 +1296,7 @@
       "title": "We continue where you are",
       "vehicleSub": "Last data saved on this device",
       "cardLabel": "Last saved reading",
-      "cardNote": "{{unit}} · check your connection to update schedules",
+      "cardNote": "Check your connection to update schedules",
       "write": "Write a new record",
       "voice": "Voice recordings are saved on your phone and written up when you're back online."
     },
@@ -1301,7 +1350,12 @@
       "l2": "Expenses and receipts",
       "l3": "The car passport and shared links",
       "confirmLabel": "Type “delete” to confirm",
-      "word": "delete"
+      "word": "delete",
+      "familyTitle": "{{car}} is shared with your family",
+      "familyKeep": "Leave it to them",
+      "familyDrop": "Delete it too",
+      "familyKeepHint": "The car and all its records stay with the driver who joined first.",
+      "familyDropHint": "The car and every record on it, theirs included, are deleted."
     }
   },
   "toast": {
@@ -1320,7 +1374,11 @@
     "google": "Google sign-in didn't work. Try again or use your email.",
     "apple": "Apple sign-in didn't work. Try again or use your email.",
     "lowerReading": "It can't be lower than the current reading",
-    "needsReason": "This record is over a day old. Add a reason for the change."
+    "farReading": "That's far above the car's reading ({{value}}). Check the number.",
+    "needsReason": "This record is over a day old. Add a reason for the change.",
+    "vehicleLocked": "This car is locked until you subscribe again. Its data is kept.",
+    "suspended": "Your account is suspended. Contact us at info@bestim-eg.com.",
+    "correctionClosed": "A reading can only be fixed within 24 hours."
   },
   "errorScreen": {
     "title": "Something went wrong",
@@ -1369,15 +1427,17 @@
     "failedTitle": "We couldn’t write up this recording",
     "failed": {
       "ai": "Something went wrong while reading it. Try again, or delete it and add the record by hand.",
-      "limit": "You reached today’s voice limit. Try again tomorrow."
+      "limit": "You've used this month's voice records. Voice is back on the 1st."
     },
     "waitingBody": "It will be sent as soon as the phone is online.",
     "manageTitle": "Saved recording",
     "retry": "Try again",
-    "delete": "Delete recording"
+    "delete": "Delete recording",
+    "morePro": "See Pro"
   },
   "common": {
-    "done": "Done"
+    "done": "Done",
+    "cancel": "Cancel"
   },
   "reading": {
     "noCar": {
@@ -1453,7 +1513,9 @@
     "ex2": "Fuel 350 EGP",
     "u3": "Try again",
     "u4": "Type it in",
-    "done": "Done"
+    "done": "Done",
+    "left_one": "{{count}} voice record left this month",
+    "left_other": "{{count}} voice records left this month"
   },
   "restore": {
     "title": "Welcome back",
@@ -1467,7 +1529,8 @@
     "deletedEmpty": "Nothing deleted",
     "failed": "We couldn't restore it. Try again.",
     "restored": "Restored",
-    "daysLeft": "{{n}} days left",
+    "daysLeft_one": "1 day left",
+    "daysLeft_other": "{{count}} days left",
     "restoreItem": "Restore",
     "kindVehicle": "Car",
     "kindVisit": "Visit",
@@ -1487,6 +1550,7 @@
     "search": "Search a part or job",
     "emptyTracked": "Nothing tracked yet. Log a service and it appears here.",
     "emptyVisits": "No visits yet",
+    "emptyFiltered": "No visits match this filter",
     "notDone": "Not done yet",
     "kmLeft": "{{n}} km left",
     "overdueBy": "Overdue by {{n}} km",
@@ -1550,6 +1614,11 @@
     "saved": "Saved",
     "savedOffline": "Saved on this phone. It will sync when you're online.",
     "lowerReading": "The reading can't be lower than the car's current one.",
+    "lowerReadingBody": "The car is at {{value}} {{unit}} now. If the visit was earlier, change the date.",
+    "oddTitle": "This reading looks off",
+    "oddBody": "{{value}} {{unit}} doesn't fit the car's readings before that date. If it's right, we'll save it and mark the record for review.",
+    "oddGo": "It's right, continue",
+    "fixReading": "Fix it",
     "failed": "We couldn't save it. Try again.",
     "runningCost": "Fuel or other running cost",
     "labor": "Labor (included in the total)",
@@ -1558,7 +1627,8 @@
     "sameDayTitle": "Already logged {{job}}?",
     "sameDayBody": "You already logged {{job}} for this car on the same day. Save again?",
     "sameDaySave": "Save again",
-    "sameDayCancel": "Cancel"
+    "sameDayCancel": "Cancel",
+    "photoNeedsNet": "Receipt photos need a connection. Save the record now and add the photo later."
   },
   "receipt": {
     "total": "Total",
@@ -1578,7 +1648,9 @@
     "monthSpent": "You spent {{amount}} EGP on {{category}} this month",
     "done": "Done",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "deleteExpenseTitle": "Delete this expense?",
+    "deleteExpenseBody": "It will be removed from your costs. You can undo for a few seconds only."
   },
   "expenseFlow": {
     "what": "What did you spend on?",
@@ -1627,5 +1699,98 @@
     "amount": "Amount",
     "removeLine": "Remove line",
     "done": "Done"
+  },
+  "carLock": {
+    "title_one": "Pick the car you keep",
+    "title_other": "Pick the {{count}} cars you keep",
+    "body_one": "Your plan now includes one car. Pick the one you keep using; the others are locked until you subscribe again. Their data is kept.",
+    "body_other": "Your plan now includes {{count}} cars. Pick the ones you keep using; the others are locked until you subscribe again. Their data is kept.",
+    "keep_one": "Keep this car",
+    "keep_other": "Keep these cars",
+    "plans": "See plans",
+    "lockedSub": "Locked. Subscribe again to open it; its data is kept"
+  },
+  "pay": {
+    "title": "Subscribe",
+    "off": "Payments are not open yet.",
+    "oneMonth": "One month. No automatic renewal.",
+    "oneYear": "One year. No automatic renewal.",
+    "coupon": "Coupon code",
+    "apply": "Apply",
+    "couponOk": "Coupon {{code}} applied",
+    "badCoupon": "This code is not valid for this plan.",
+    "cantBuy": "This plan cannot be bought right now.",
+    "reference": "Transfer reference number",
+    "manualDefault": "Send the amount, then type the transfer reference below. We will switch Pro on once we confirm it.",
+    "pay": "Pay {{amount}} EGP",
+    "failedStart": "Could not start the payment. Try again.",
+    "checking": "Checking your payment…",
+    "paid": "Payment done. Pro is on. Thank you!",
+    "failed": "The payment did not go through. You were not charged.",
+    "waiting": "Your bank is still confirming. Pro turns on by itself when it does.",
+    "sent": "Received. We will switch Pro on after we confirm your transfer.",
+    "referenceNeeded": "Type the transfer reference.",
+    "tooMany": "You already have transfers waiting for approval.",
+    "done": "Done",
+    "notFinished": "Payment not finished. You can try again.",
+    "priceChanged": "The price has changed. Check it and tap Pay again."
+  },
+  "family": {
+    "title": "Family car",
+    "manage": "Family car and drivers",
+    "ownerBody": "Invite up to 4 people. They see this car and add their own records, but cannot change or delete the car, and you keep every record even if they leave.",
+    "driverBody": "You can see this car and add your own records. Only the owner can change or share it.",
+    "owner": "Owner",
+    "you": "you",
+    "someone": "A family member",
+    "leave": "Leave",
+    "remove": "Remove",
+    "invite": "Invite someone",
+    "codeHint": "Send this code. It works once, for 48 hours.",
+    "shareText": "Join my car on Bestim. In the app open Menu, Family car, and type this code: {{code}}",
+    "joinBody": "Type the code the car's owner sent you.",
+    "code": "Code",
+    "join": "Join the car",
+    "joined": "You joined the car.",
+    "badCode": "This code is not valid or has ended.",
+    "tooMany": "Too many tries. Try again in an hour.",
+    "full": "A car can have 5 people at most.",
+    "notInPlan": "Your plan does not include a family car.",
+    "inviteTo": "Invite someone to {{car}}",
+    "leaveTitle": "Leave this car?",
+    "leaveBody": "You will no longer see it. The records you added stay with the owner.",
+    "removeTitle": "Remove this person?",
+    "removeBody": "They will no longer see the car. The records they added stay with you.",
+    "shared": "Shared with you",
+    "haveCode": "I have a family car code",
+    "ownerNotInPlan": "The owner's Pro has ended, so this car can't be joined right now.",
+    "pausedMine": "{{car}} is paused: a family car needs Pro. Subscribe to use it again.",
+    "pausedOwner": "{{car}} is paused until its owner renews Pro. Your records stay with the car."
+  },
+  "proWelcome": {
+    "title": "Welcome to {{plan}}! 🎉",
+    "until": "Active until {{date}}",
+    "try": "Try what you unlocked",
+    "start": "Start using it",
+    "family_garage": {
+      "title": "Family car and drivers",
+      "body": "Invite up to 4 people to log on the same car."
+    },
+    "receipt_photos": {
+      "title": "Receipt photos",
+      "body": "Attach a photo of the receipt to your next record."
+    },
+    "share_history": {
+      "title": "Share car history",
+      "body": "Send the full service history to a buyer."
+    },
+    "export": {
+      "title": "Export records",
+      "body": "Download your history as a file."
+    },
+    "widgets": {
+      "title": "Home screen widgets",
+      "body": "Long-press your home screen and add the Bestim widget."
+    }
   }
 }

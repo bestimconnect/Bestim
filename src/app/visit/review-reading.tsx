@@ -2,15 +2,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { router, useLocalSearchParams } from 'expo-router';
 import { TriangleAlert } from 'lucide-react-native';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { PageHeader } from '@/components/PageHeader';
 import { LoadingState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { DeadEnd, ErrorState } from '@/components/ErrorState';
 import { Num } from '@/components/timeline/Num';
-import { Button, Card, FooterBar, Text } from '@/components/ui';
+import { Button, Card, Field, FooterBar, Text } from '@/components/ui';
 import { useVehicle, useVisit } from '@/lib/queries';
 import { refreshRecords } from '@/lib/removeRecord';
 import { useVisits } from '@/lib/services';
@@ -42,7 +43,22 @@ export default function ReviewReadingScreen() {
     },
     onError: (e) => toastError(errorText(e)),
   });
-  if ((!log && !logQuery.isPending) || (log && !vehicle && !vehiclesPending))
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState('');
+  // R3-021: the right reading for THIS visit.
+  const fix = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('fix_visit_reading', { p_visit_id: id, p_km: Number(typed.replace(/\D/g, '')) });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refreshRecords(qc);
+      router.back();
+    },
+    onError: (e) => toastError(errorText(e)),
+  });
+  if (!log && !logQuery.isPending) return <DeadEnd />; // a link to a missing visit (BUG-057)
+  if (log && !vehicle && !vehiclesPending)
     return <ErrorState onRetry={() => { logQuery.refetch(); refetchVehicles(); }} retrying={logQuery.isRefetching} />;
   if (!log || !vehicle)
     return (
@@ -81,13 +97,17 @@ export default function ReviewReadingScreen() {
           <Text variant="caption" className="text-muted">{t('log.review.odd.last', { n: previous.toLocaleString('en-US') })}</Text>
         </Card>
         <Text variant="caption" className="px-1 text-muted">{t('log.review.noteBody')}</Text>
+        {typing ? <Field label={t('log.review.odd.typeLabel')} value={typed} onChangeText={(v) => setTyped(v.replace(/\D/g, '').slice(0, 7))} keyboardType="number-pad" autoFocus style={{ writingDirection: 'ltr' }} /> : null}
       </ScrollView>
       <FooterBar inset={false}>
-        <Button title={t('log.review.odd.right')} loading={confirm.isPending} onPress={() => confirm.mutate()} />
-        <View className="flex-row gap-3">
-          <Button className="flex-1" variant="secondary" title={t('log.review.odd.mine')} onPress={() => router.push({ pathname: '/add-record', params: { visitId: id } })} />
-          <Button className="flex-1" variant="secondary" title={t('log.review.odd.again')} onPress={() => router.push({ pathname: '/update-odometer', params: { vehicleId: log.vehicle_id } })} />
-        </View>
+        {typing ? (
+          <Button title={t('log.review.odd.saveTyped')} loading={fix.isPending} disabled={!typed} onPress={() => fix.mutate()} />
+        ) : (
+          <>
+            <Button title={t('log.review.odd.right')} loading={confirm.isPending} onPress={() => confirm.mutate()} />
+            <Button variant="secondary" title={t('log.review.odd.mine')} onPress={() => setTyping(true)} />
+          </>
+        )}
       </FooterBar>
     </SafeAreaView>
   );

@@ -13,7 +13,9 @@ assert.equal(consumption([fill(1000, 40, 400), fill(1400, null, 400), fill(null,
 const c = consumption([fill(1900, 40, 480), fill(1000, 40, 400), fill(1400, 30, 300)])!;
 assert.equal(c.pairs, 2);
 assert.deepEqual(c.latest, { kmPerLiter: 500 / 40, lPer100: 8, costPerKm: 480 / 500 });
-assert.deepEqual(c.average, { kmPerLiter: (400 / 30 + 500 / 40) / 2, lPer100: (7.5 + 8) / 2, costPerKm: (300 / 400 + 480 / 500) / 2 });
+assert.deepEqual(c.average, { kmPerLiter: 900 / 70, lPer100: (70 / 900) * 100, costPerKm: 780 / 900 }); // totals, not a mean of pairs (BUG-074)
+// BUG-074's example: 5 EGP over 10 km and 4 EGP over 90 km is 9 / 100, not the mean 0.27.
+assert.equal(consumption([fill(0, 1, 0), fill(10, 1, 5), fill(100, 1, 4)])!.average.costPerKm, 0.09);
 
 // A partial fill-up adds its litres and money to the next full tank's figure; it never closes a pair itself.
 // 1000 full → 1200 partial (10 L, 100) → 1600 full (20 L, 220): 600 km on 30 L, 320 EGP.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { buildJobs, fromVoiceCard, groupCards, jobTotal, type DraftJob } from './visitDraft.ts';
+import { buildJobs, fromVoiceCard, groupCards, jobTotal, toDetailed, type DraftJob } from './visitDraft.ts';
 import type { MaintenanceRecord } from './voiceRecords.ts';
 
 const base: DraftJob = { key: 'a', jobTypeId: 'j1', nameEn: 'Oil change', nameAr: 'تغيير زيت', specialist: 'oil_filters_station', cost: '450', detailed: false, labor: '', partsAmt: '', consumables: '', chosen: [] };
@@ -58,6 +58,12 @@ const g = groupCards(
   '2026-12-03',
 );
 assert.deepEqual(g.map((x) => x.length), [2, 2, 1]); // same car + day = one visit; a named workshop is its own visit
+// BUG-004: opening the details (a suggested part, a cost field) keeps the total the user entered.
+assert.equal(jobTotal(toDetailed({ ...base, cost: '900' })), 900);
+assert.equal(jobTotal(toDetailed({ ...base, cost: '900', labor: '200' })), 900);
+assert.equal(toDetailed({ ...base, cost: '900', labor: '200' }).partsAmt, '700');
+assert.equal(jobTotal(toDetailed({ ...base, cost: '900', labor: '2000' })), 2000); // labour above the amount makes the total, as on step 2
+assert.equal(toDetailed(det), det);
 // Editing a saved job keeps its lines until a cost is touched.
 const kept = [{ type: 'labor', name: 'L', total: 50 }, { type: 'part', name: 'P', total: 100, brand: 'Bosch' }];
 assert.deepEqual(buildJobs([{ ...base, items: kept, extra: { notes: 'x' } }], false)[0].items, kept);

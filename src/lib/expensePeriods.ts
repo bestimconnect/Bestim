@@ -5,7 +5,7 @@ export type Spend = { expense_date: string; amount: number | string; category: s
 export type Point = { n: number; total: number; future: boolean };
 
 /** Whole number with Latin digits, in Arabic too. */
-export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+export const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 }); // 1.5 stays 1.5, not 2 (UX-09)
 const pad = (n: number) => String(n).padStart(2, '0');
 const sum = (list: Spend[]) => list.reduce((s, e) => s + Number(e.amount), 0);
 

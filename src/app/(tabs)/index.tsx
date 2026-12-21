@@ -15,6 +15,7 @@ import { PartArt } from '@/components/PartArt';
 import { OfflineHome } from '@/components/OfflineHome';
 import { usePlanTour } from '@/components/PlanStrip';
 import { VoiceQueueCard } from '@/components/VoiceQueueCard';
+import { useSession } from '@/lib/session';
 import { BellButton, Button, Card, Chip, PressableScale, Rise, Text } from '@/components/ui';
 import { CarPhoto } from '@/components/CarPhoto';
 import { CarPill } from '@/components/CarPill';
@@ -26,6 +27,7 @@ import { openDetails } from '@/lib/carFlight';
 import { useFirstRun } from '@/lib/firstRun';
 import { hasReading, openCapture, openManual } from '@/lib/reading';
 import { lifeFraction } from '@/lib/parts';
+import { nextService } from '@/lib/odometerFacts';
 import { needsAttention, useCurrentVehicle, useCarParts, useVehicles, type Part, type Vehicle } from '@/lib/queries';
 import { EASE_OUT, POP } from '@/lib/motion';
 import { useOnline, useShowSaved } from '@/lib/online';
@@ -54,8 +56,9 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const refresh = useRefresh(insets.top, c.muted);
-  const { started } = useFirstRun();
-  usePlanTour(started);
+  const { started, empty } = useFirstRun();
+  const me = useSession()?.user.id;
+  usePlanTour(started && vehicle.user_id === me); // R4-B-08: a family car already has records; a driver was shown Plans
   const odometerTarget = useTourTarget('odometer');
   const priorityTarget = useTourTarget('priority');
   const space = useTabBarSpace();
@@ -67,11 +70,13 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const unit = t(`home.${vehicle.odometer_unit}`);
   const partUnit = t(`vehicles.unit.${vehicle.odometer_unit}`);
 
-  // Tiles: the nearest service in km, and the oil's life (when the car has an oil record).
+  // Tiles: the service that comes first (km or days), and the oil's life (when the car has an oil record).
   const live = parts.filter((p) => !p.snoozedUntil);
-  const kms = live.map((p) => p.status.remainingKm).filter((k): k is number => k != null);
-  const nextKm = kms.length ? Math.min(...kms) : null;
-  const oil = parts.find((p) => /oil/i.test(p.art ?? p.name_en));
+  const soonest = nextService(live);
+  const nextKm = soonest && 'km' in soonest ? soonest.km : null;
+  const nextDays = soonest && 'days' in soonest ? soonest.days : null;
+  const nextSoon = (nextKm != null && nextKm <= 1000) || (nextDays != null && nextDays <= 30);
+  const oil = parts.find((p) => p.jobTypeId === CHIP_JOBS.oil); // engine oil by its job id: gearbox or differential oil isn't the oil's life (BUG-041)
   const oilLife = oil ? (oil.status.state === 'overdue' ? 0 : 1 - lifeFraction(oil.status, oil.intervalKm).used) : null;
   const oilColor = !oil ? c.tick : oil.status.state === 'overdue' ? c.late : oil.status.state === 'soon' ? c.soon : c.ok;
   const next = [...live].sort((a, b) => (a.status.remainingKm ?? Infinity) - (b.status.remainingKm ?? Infinity))[0];
@@ -99,7 +104,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   };
 
   return (
-    <ScrollView refreshControl={refresh} className="flex-1 bg-paper" contentContainerClassName="grow" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: space }}>
+    <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} className="flex-1 bg-paper" contentContainerClassName="grow" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: space }}>
       <View className="gap-4">
         <View className="flex-row items-center gap-3 px-5">
           <MenuButton />
@@ -150,11 +155,15 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
           <View className="flex-row gap-3">
             <View className="flex-1 gap-3">
               {parts.length ? (
-                <Card tone={nextKm != null && nextKm <= 1000 ? 'amber' : 'white'} className="flex-1 justify-between gap-3 px-4 py-4">
+                <Card tone={nextSoon ? 'amber' : 'white'} className="flex-1 justify-between gap-3 px-4 py-4">
                   <TileHead icon={Wrench} label={t('home.nextService')} />
                   <View className="flex-row flex-wrap items-baseline gap-x-1.5">
                     {nextKm != null && nextKm < 0 ? <Text variant="label" className="text-late">{t('tl.overdue')}</Text> : null}
-                    <Num value={nextKm != null ? fmt(Math.abs(nextKm)) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
+                    {nextDays != null ? (
+                      <Text variant="title" className={nextDays < 0 ? 'text-late' : undefined}>{nextDays < 0 ? t('tl.late', { count: -nextDays }) : t('tl.inDays', { count: nextDays })}</Text>
+                    ) : (
+                      <Num value={nextKm != null ? fmt(Math.abs(nextKm)) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
+                    )}
                   </View>
                 </Card>
               ) : null}
@@ -195,13 +204,14 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
             {urgent.length || (!partsLoading && parts.length) ? (
               <View className="flex-row items-center justify-between px-1 pt-2">
                 <Text variant="caption" className="text-muted">{t('home.alerts')}</Text>
-                <PressableScale accessibilityRole="button" onPress={() => openDetails(vehicle, 'home', { tab: 'reminders', fly: false })} className="-my-3.5 -me-3 min-h-12 justify-center px-3">
+                <PressableScale accessibilityRole="button" onPress={() => router.navigate({ pathname: '/timeline', params: { seg: 'up' } })} className="-my-3.5 -me-3 min-h-12 justify-center px-3">
                   <Text variant="caption">{t('home.viewAll')}</Text>
                 </PressableScale>
               </View>
             ) : null}
             <Rise key={vehicle.id}>
-              {partsLoading ? (
+              {/* Visits still loading with nothing tracked: wait, so a car with records never flashes "no records" (BUG-008). */}
+              {partsLoading || (!parts.length && !started && !empty) ? (
                 <Card className="min-h-[72px] flex-row items-center gap-3 p-3.5">
                   <View className="flex-1 flex-row items-center gap-3" accessibilityLabel={t('home.loading')}>
                     <View className="h-[50px] w-[50px] rounded-full bg-paper" />
@@ -215,7 +225,8 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                 <View className="gap-2">
                   {urgent.map((p) => <AlertRow key={p.id} part={p} vehicle={vehicle} name={partName(i18n.language, p)} />)}
                 </View>
-              ) : parts.length ? (
+              ) : parts.length || started ? (
+                // BUG-008: records but nothing tracked (a custom or untracked job) is "all clear", not "no records yet".
                 <AllClear next={next} vehicle={vehicle} name={next ? partName(i18n.language, next) : ''} />
               ) : (
                 // Flow 7 (Q168): nothing logged yet. The mic starts voice; each chip opens the form on that job (fuel: the expense sheet).
@@ -230,7 +241,7 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
                       <Chip
                         key={k}
                         label={t(`home.noRecords.${k}`)}
-                        onPress={() => (k === 'fuel' ? router.push({ pathname: '/capture', params: { mode: 'expense', vehicleId: vehicle.id } }) : openManual({ vehicleId: vehicle.id, jobId: CHIP_JOBS[k] }))}
+                        onPress={() => (k === 'fuel' ? router.push({ pathname: '/capture', params: { cat: 'fuel', vehicleId: vehicle.id } }) : openManual({ vehicleId: vehicle.id, jobId: CHIP_JOBS[k] }))}
                       />
                     ))}
                   </View>
@@ -252,7 +263,7 @@ function Empty() {
   const space = useTabBarSpace();
   const { t } = useTranslation();
   return (
-    <ScrollView refreshControl={refresh} className="flex-1 bg-paper" contentContainerClassName="grow gap-4 px-5" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: space }}>
+    <ScrollView showsVerticalScrollIndicator={false} refreshControl={refresh} className="flex-1 bg-paper" contentContainerClassName="grow gap-4 px-5" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: space }}>
       <View className="flex-row items-center gap-3">
         <MenuButton />
         <View className="flex-1" />

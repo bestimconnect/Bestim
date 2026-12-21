@@ -4,10 +4,12 @@ import { Image } from 'expo-image';
 import { Car, Check, Plus } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSession } from '@/lib/session';
 
+import { LockedCarRows } from '@/components/CarLockGate';
 import { Item, PressableScale, Rise, Text, useSheetBottom } from '@/components/ui';
 import { blockLimit, useEntitlements } from '@/lib/entitlements';
-import { needsAttention, useCarParts, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
+import { needsAttention, useCarParts, useLockedVehicles, useVehicles, vehicleName, type Vehicle } from '@/lib/queries';
 import { useVehiclePick } from '@/lib/sheet';
 import { shadows, useColors } from '@/lib/theme';
 import { hasReading } from '@/lib/reading';
@@ -51,6 +53,8 @@ export default function SwitchVehicle() {
   const c = useColors();
   const bottom = useSheetBottom();
   const vehicles = useVehicles().data ?? [];
+  const me = useSession()?.user.id; // L-14: only my own cars count
+  const lockedCount = useLockedVehicles().data?.filter((v) => v.user_id === me).length ?? 0;
   const ent = useEntitlements().data;
   const { currentId, onPick, all } = useVehiclePick();
 
@@ -63,7 +67,7 @@ export default function SwitchVehicle() {
   const add = () => {
     // replace() from a formSheet only closes the sheet on iOS, so close it, then push the full screen.
     router.back();
-    if (blockLimit(ent, 'max_cars', vehicles.length)) return;
+    if (blockLimit(ent, 'max_cars', vehicles.filter((v) => v.user_id === me).length + lockedCount)) return; // locked cars still count (Q184)
     router.push({ pathname: '/add-vehicle', params: { mode: 'extra' } });
   };
 
@@ -96,6 +100,7 @@ export default function SwitchVehicle() {
                 <VehicleRow vehicle={v} current={!all?.active && v.id === currentId} onPress={() => pick(v.id)} />
               </Rise>
             ))}
+            <LockedCarRows onPress={() => router.back()} />
             <Rise index={vehicles.length + 1}>
               <PressableScale accessibilityRole="button" onPress={add} className="h-[54px] flex-row items-center justify-center gap-2 rounded-row border border-dashed border-line">
                 <Text variant="label">{t('vehicles.add')}</Text>

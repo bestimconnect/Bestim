@@ -16,8 +16,12 @@ export const ANDROID_WIDGETS = ['BestimNext', 'BestimKm', 'BestimDashboard', 'Be
 type Name = (typeof ANDROID_WIDGETS)[number];
 type State = WidgetSnapshot & { pend?: number; flash?: 'saved' | 'error' | null }; // pend/flash: widget-side only, like iOS
 
-const C = { bg: '#FFFFFF', ink: '#222E29', muted: '#5B6860', chip: '#F5F7F5', lime: '#D3F53D', ring: '#08736F', track: '#E8EDE8', red: '#F96A83' } as const;
-const DOT = { ok: '#5BBE7B', soon: '#FFC95C', overdue: '#F96A83' } as const;
+// Colours from src/lib/palette.js: bg = white, ink, muted, chip = paper (light) / line (dark), ring = ok, track = line. `C` follows the app's theme (draw() sets it).
+type Pal = Record<'bg' | 'ink' | 'muted' | 'chip' | 'lime' | 'ring' | 'track' | 'red', `#${string}`>;
+const LIGHT: Pal = { bg: '#FFFFFF', ink: '#171B19', muted: '#616A65', chip: '#EBEBE8', lime: '#D3F53D', ring: '#4C9A4A', track: '#E7E8E6', red: '#D6455F' };
+const DARK: Pal = { bg: '#1A211E', ink: '#EEF2EF', muted: '#8B9690', chip: '#252D29', lime: '#D3F53D', ring: '#D3F53D', track: '#252D29', red: '#FF6B86' };
+let C: Pal = LIGHT;
+const DOT = { ok: '#4C9A4A', soon: '#E0A23A', overdue: '#D6455F' } as const;
 const dir = () => new Directory(Paths.document, 'widget');
 
 async function readState(): Promise<State> {
@@ -102,6 +106,7 @@ function switcher(st: State) {
 }
 
 function draw(name: Name, st: State, carPic: string | null, partPics: (string | null)[]) {
+  C = st.theme === 'dark' ? DARK : LIGHT;
   const s = st.s;
   const car = st.cars[st.sel] ?? st.cars[0];
   if (!car) return card(<FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center' }}>{t(s.open, 15, '700')}</FlexWidget>, APP_LINK);

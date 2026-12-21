@@ -78,13 +78,17 @@ function deleteAudio(item?: QueuedVoice) {
   } catch {}
 }
 
+const cairoDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
 let running = false;
 /** Send every waiting recording, one at a time. Called on reconnect and when the app comes back. Never throws. */
 export async function processVoiceQueue() {
   if (running) return;
   running = true;
   try {
-    for (const item of useVoiceQueue.getState().items.filter((i) => i.status === 'waiting')) {
+    // R4-B-20: what the daily limit refused goes again on a later day (the server counts by Cairo's date).
+    const today = cairoDay();
+    for (const item of useVoiceQueue.getState().items.filter((i) => i.status === 'waiting' || (i.status === 'failed' && i.reason === 'limit' && i.failedOn !== today))) {
       if (!onlineManager.isOnline()) break;
       const q = useVoiceQueue.getState();
       q.update(item.id, { status: 'sending' });
@@ -102,7 +106,7 @@ export async function processVoiceQueue() {
           q.update(item.id, { status: 'waiting' });
           break;
         }
-        q.update(item.id, { status: 'failed', reason: res.reason });
+        q.update(item.id, { status: 'failed', reason: res.reason, failedOn: today });
         continue;
       }
       deleteAudio(item); // the recording is never kept once written up (Q70)

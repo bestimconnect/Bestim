@@ -17,7 +17,6 @@ export default function AppearanceScreen() {
   const { t } = useTranslation();
   const userId = useSession()?.user.id;
   const { language, setLanguage, theme, setTheme } = useSettings();
-
   // The language change restarts the app, so it is confirmed first (same flow as before).
   const pickLanguage = (next: Language) => {
     if (next === language) return;

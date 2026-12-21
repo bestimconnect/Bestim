@@ -10,8 +10,9 @@ export function Row({ leading, title, sub, aside, below, onPress }: { leading: R
       <View className="flex-row items-center gap-3">
         <View className="h-[50px] w-[50px] items-center justify-center">{leading}</View>
         <View className="flex-1">
-          <Text variant="label" numberOfLines={1} className="font-normal">{title}</Text>
-          {sub ? <Text variant="caption" numberOfLines={1} className="text-muted">{sub}</Text> : null}
+          {/* Two lines each: at large font sizes a long job name or "1,250 جنيه" was cut (BUG-069). */}
+          <Text variant="label" numberOfLines={2} className="font-normal">{title}</Text>
+          {sub ? <Text variant="caption" numberOfLines={2} className="text-muted">{sub}</Text> : null}
           {below ? <View className="mt-1.5">{below}</View> : null}
         </View>
         {aside ? <View className="self-start">{aside}</View> : null}

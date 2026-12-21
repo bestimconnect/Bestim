@@ -45,7 +45,7 @@ export const useCatalog = create<{ jobs: CatalogJob[]; parts: CatalogPart[]; sys
     if (cache) set({ jobs: cache.jobs, parts: cache.parts, systems: cache.systems, ready: true });
     try {
       const version = await readVersion();
-      const fresh = cache && (version != null ? cache.version === version : Date.now() - cache.at < WEEK);
+      const fresh = cache && cache.jobs.length > 0 && cache.parts.length > 0 && (version != null ? cache.version === version : Date.now() - cache.at < WEEK);
       if (fresh) return;
       const [jobs, parts, systems] = await Promise.all([
         fetchAll<CatalogJob>('job_types', 'id,name_en,name_ar,aliases,specialist_key,system_id,suggested_items,tracked,fuel_types', 'sort'),
@@ -53,6 +53,7 @@ export const useCatalog = create<{ jobs: CatalogJob[]; parts: CatalogPart[]; sys
         fetchAll<CatalogSystem>('systems', 'id,name_en,name_ar,sort', 'sort'),
       ]);
       set({ jobs, parts, systems, ready: true });
+      if (!jobs.length || !parts.length) return; // an empty answer is not kept, so the next start asks again
       await AsyncStorage.setItem(KEY, JSON.stringify({ version, at: Date.now(), jobs, parts, systems } satisfies Cache));
     } catch {
       set({ started: false, ready: get().ready }); // offline or failed: use what we have, try again next time
