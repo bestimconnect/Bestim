@@ -64,7 +64,7 @@ export default function DeletedScreen() {
             t(it.kind === 'vehicle' ? 'restore.kindVehicle' : 'restore.kindVisit'),
             x.item_date ? format(parseISO(x.item_date), 'd MMM yyyy', { locale: isAr ? ar : enUS }) : null,
             x.amount ? `${Number(x.amount).toLocaleString('en-US')} ${t('home.currency')}` : null,
-            t('restore.daysLeft', { n: daysLeft(it.purge_at) }),
+            t('restore.daysLeft', { count: daysLeft(it.purge_at) }),
           ].filter(Boolean);
           return (
           <Card key={`${it.kind}-${it.id}`} className="flex-row items-center gap-3 p-4">
