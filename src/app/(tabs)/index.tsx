@@ -27,6 +27,7 @@ import { openDetails } from '@/lib/carFlight';
 import { useFirstRun } from '@/lib/firstRun';
 import { hasReading, openCapture, openManual } from '@/lib/reading';
 import { lifeFraction } from '@/lib/parts';
+import { nextService } from '@/lib/odometerFacts';
 import { needsAttention, useCurrentVehicle, useCarParts, useVehicles, type Part, type Vehicle } from '@/lib/queries';
 import { EASE_OUT, POP } from '@/lib/motion';
 import { useOnline, useShowSaved } from '@/lib/online';
@@ -69,10 +70,12 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
   const unit = t(`home.${vehicle.odometer_unit}`);
   const partUnit = t(`vehicles.unit.${vehicle.odometer_unit}`);
 
-  // Tiles: the nearest service in km, and the oil's life (when the car has an oil record).
+  // Tiles: the service that comes first (km or days), and the oil's life (when the car has an oil record).
   const live = parts.filter((p) => !p.snoozedUntil);
-  const kms = live.map((p) => p.status.remainingKm).filter((k): k is number => k != null);
-  const nextKm = kms.length ? Math.min(...kms) : null;
+  const soonest = nextService(live);
+  const nextKm = soonest && 'km' in soonest ? soonest.km : null;
+  const nextDays = soonest && 'days' in soonest ? soonest.days : null;
+  const nextSoon = (nextKm != null && nextKm <= 1000) || (nextDays != null && nextDays <= 30);
   const oil = parts.find((p) => p.jobTypeId === CHIP_JOBS.oil); // engine oil by its job id: gearbox or differential oil isn't the oil's life (BUG-041)
   const oilLife = oil ? (oil.status.state === 'overdue' ? 0 : 1 - lifeFraction(oil.status, oil.intervalKm).used) : null;
   const oilColor = !oil ? c.tick : oil.status.state === 'overdue' ? c.late : oil.status.state === 'soon' ? c.soon : c.ok;
@@ -152,11 +155,15 @@ function Today({ vehicle }: { vehicle: Vehicle }) {
           <View className="flex-row gap-3">
             <View className="flex-1 gap-3">
               {parts.length ? (
-                <Card tone={nextKm != null && nextKm <= 1000 ? 'amber' : 'white'} className="flex-1 justify-between gap-3 px-4 py-4">
+                <Card tone={nextSoon ? 'amber' : 'white'} className="flex-1 justify-between gap-3 px-4 py-4">
                   <TileHead icon={Wrench} label={t('home.nextService')} />
                   <View className="flex-row flex-wrap items-baseline gap-x-1.5">
                     {nextKm != null && nextKm < 0 ? <Text variant="label" className="text-late">{t('tl.overdue')}</Text> : null}
-                    <Num value={nextKm != null ? fmt(Math.abs(nextKm)) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
+                    {nextDays != null ? (
+                      <Text variant="title" className={nextDays < 0 ? 'text-late' : undefined}>{nextDays < 0 ? t('tl.late', { count: -nextDays }) : t('tl.inDays', { count: nextDays })}</Text>
+                    ) : (
+                      <Num value={nextKm != null ? fmt(Math.abs(nextKm)) : '—'} unit={nextKm != null ? partUnit : undefined} size={34} />
+                    )}
                   </View>
                 </Card>
               ) : null}

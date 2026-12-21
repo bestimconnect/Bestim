@@ -137,7 +137,7 @@ export default function AddVehicleInfoScreen() {
     });
 
   const save = useMutation({
-    onError: upgradeOnLimitError,
+    onError: (e) => upgradeOnLimitError(e, 'max_cars'),
     mutationFn: async (km: number | null) => {
       if (!created.current) {
         const d = useVehicleDraft.getState();

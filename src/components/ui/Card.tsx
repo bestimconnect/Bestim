@@ -11,9 +11,11 @@ type Props = Omit<PressableProps, 'style' | 'children'> & { tone?: keyof typeof 
 /**
  * The one card, v2 (Q133): a flat soft tile, 24 radius, only a 1px ring (no gradient, no lift). `flat` is kept for API
  * compatibility (every card is flat now). `className` adds layout (padding, gap, radius override). `onPress` makes it tappable.
+ * Never `overflow-hidden` together with a `boxShadow` on one view (react-native#60304): iOS reuses that view with its clipping
+ * box still on it, and the next screen crashes or stacks its children wrong. Clip on an inner view instead.
  */
 export function Card({ tone = 'white', className = '', children, scale = 0.98, flat: _flat, ...press }: Props) {
-  const box = `overflow-hidden rounded-tile ${tones[tone]} ${className}`;
+  const box = `rounded-tile ${tones[tone]} ${className}`;
   return press.onPress ? (
     <PressableScale accessibilityRole="button" scale={scale} {...press} className={box} style={{ boxShadow: shadows.ring }}>{children}</PressableScale>
   ) : (

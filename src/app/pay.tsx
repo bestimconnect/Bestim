@@ -45,9 +45,10 @@ export default function Pay() {
   const quoteError = q?.error === 'bad_coupon' ? t('pay.badCoupon') : q?.error ? t('pay.cantBuy') : '';
 
   // After Paymob's page closes: wait up to ~25 s for the server's confirmation.
-  const waitForServer = async () => {
+  const waitForServer = async (closed: boolean) => {
     setStep('checking');
-    for (let i = 0; i < 12; i++) {
+    // L-12: closed by hand = look twice only (Android can report that for a payment that did go through).
+    for (let i = 0; i < (closed ? 2 : 12); i++) {
       const { data } = await supabase.from('payments').select('status').eq('id', paymentId.current!).single();
       if (data?.status === 'paid') {
         await queryClient.invalidateQueries({ queryKey: ['entitlements'] });
@@ -58,6 +59,11 @@ export default function Pay() {
       if (data && ['failed', 'cancelled', 'rejected'].includes(data.status)) return setStep('failed');
       await new Promise((r) => setTimeout(r, 2000));
     }
+    if (closed) {
+      await supabase.rpc('cancel_my_payment', { p_payment: paymentId.current! });
+      setStep('form');
+      return setError(t('pay.notFinished'));
+    }
     setStep('waiting'); // slow bank: the plan turns on by itself when the confirmation arrives
   };
 
@@ -65,13 +71,19 @@ export default function Pay() {
     setBusy(true);
     setError('');
     try {
+      // L-13: the sale or coupon may have ended while this screen was open: show the new price first.
+      const latest = (await quote.refetch()).data;
+      if (q && latest && Number(latest.amount) !== Number(q.amount)) {
+        setError(t('pay.priceChanged'));
+        return setBusy(false);
+      }
       const back = Linking.createURL('pay-done'); // bestim://pay-done (bestim-dev:// in the dev app)
       const { data, error: e } = await supabase.functions.invoke('create-payment', { body: { plan: planId, period, coupon: applied || undefined, platform, app: back.split(':')[0] } });
       if (e || !data?.url) throw e ?? new Error('no url');
       paymentId.current = data.payment_id;
       // Closes by itself when Paymob redirects back. Ephemeral = no "wants to sign in" question on iPhone.
-      await WebBrowser.openAuthSessionAsync(data.url, back, { preferEphemeralSession: true });
-      await waitForServer();
+      const page = await WebBrowser.openAuthSessionAsync(data.url, back, { preferEphemeralSession: true });
+      await waitForServer(page.type !== 'success');
     } catch {
       setError(t('pay.failedStart'));
     }

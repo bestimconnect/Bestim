@@ -669,7 +669,7 @@
       "emptyManual": "Enter manually",
       "nothingUnderstood": "We didn't pick up any record from what you said. Try again with a clearer sentence, or enter it manually.",
       "aiFailed": "We couldn't understand the recording right now. Enter the record manually.",
-      "dailyLimit": "You've reached today's voice recording limit. Enter the record yourself, and voice will be back tomorrow.",
+      "dailyLimit": "You've used this month's voice records. Enter the record yourself; voice is back on the 1st.",
       "longHint": "You're near the time limit. We'll finish the recording automatically.",
       "partialFail": "We saved {{saved}} of {{total}}. The rest couldn't be saved and are still in the list.",
       "successOne": "We saved your record.",
@@ -945,8 +945,8 @@
     "limit": {
       "max_cars": "Cars",
       "max_logs": "Records",
-      "voice_per_day": "Voice records per day",
-      "scans_per_day": "Odometer scans per day"
+      "voice_per_month": "Voice records per month",
+      "scans_per_month": "Odometer scans per month"
     },
     "feature": {
       "receipt_photos": "Receipt photos",
@@ -978,7 +978,7 @@
     "seeAll": "See all plans",
     "notNow": "Not now",
     "limitLifts": "{{plan}} gives you",
-    "sheetLimitTitle": "You reached today's limit",
+    "sheetLimitTitle": "You've reached your plan's limit",
     "trialStarted": "Your {{n}}-day {{plan}} trial has started",
     "interestSaved": "Thanks! We'll tell you the moment subscriptions open.",
     "cta": {
@@ -1115,12 +1115,7 @@
       "unitsValue": "Kilometres · EGP"
     },
     "recent": "Recently deleted",
-    "refund": "Refund policy",
-    "location": {
-      "title": "Add the place to my records",
-      "body": "When you save a record, Bestim keeps its approximate place (about 100 m). Only used to show where records are made; deleted with your account.",
-      "denied": "Location is not allowed. You can allow it in the phone settings."
-    }
+    "refund": "Refund policy"
   },
   "notifPrefs": {
     "title": "Notification settings",
@@ -1355,7 +1350,12 @@
       "l2": "Expenses and receipts",
       "l3": "The car passport and shared links",
       "confirmLabel": "Type “delete” to confirm",
-      "word": "delete"
+      "word": "delete",
+      "familyTitle": "{{car}} is shared with your family",
+      "familyKeep": "Leave it to them",
+      "familyDrop": "Delete it too",
+      "familyKeepHint": "The car and all its records stay with the driver who joined first.",
+      "familyDropHint": "The car and every record on it, theirs included, are deleted."
     }
   },
   "toast": {
@@ -1377,7 +1377,8 @@
     "farReading": "That's far above the car's reading ({{value}}). Check the number.",
     "needsReason": "This record is over a day old. Add a reason for the change.",
     "vehicleLocked": "This car is locked until you subscribe again. Its data is kept.",
-    "suspended": "Your account is suspended. Contact us at info@bestim-eg.com."
+    "suspended": "Your account is suspended. Contact us at info@bestim-eg.com.",
+    "correctionClosed": "A reading can only be fixed within 24 hours."
   },
   "errorScreen": {
     "title": "Something went wrong",
@@ -1426,7 +1427,7 @@
     "failedTitle": "We couldn’t write up this recording",
     "failed": {
       "ai": "Something went wrong while reading it. Try again, or delete it and add the record by hand.",
-      "limit": "You reached today’s voice limit. Try again tomorrow."
+      "limit": "You've used this month's voice records. Voice is back on the 1st."
     },
     "waitingBody": "It will be sent as soon as the phone is online.",
     "manageTitle": "Saved recording",
@@ -1513,8 +1514,8 @@
     "u3": "Try again",
     "u4": "Type it in",
     "done": "Done",
-    "left_one": "{{count}} voice record left today",
-    "left_other": "{{count}} voice records left today"
+    "left_one": "{{count}} voice record left this month",
+    "left_other": "{{count}} voice records left this month"
   },
   "restore": {
     "title": "Welcome back",
@@ -1528,7 +1529,8 @@
     "deletedEmpty": "Nothing deleted",
     "failed": "We couldn't restore it. Try again.",
     "restored": "Restored",
-    "daysLeft": "{{n}} days left",
+    "daysLeft_one": "1 day left",
+    "daysLeft_other": "{{count}} days left",
     "restoreItem": "Restore",
     "kindVehicle": "Car",
     "kindVisit": "Visit",
@@ -1729,7 +1731,9 @@
     "sent": "Received. We will switch Pro on after we confirm your transfer.",
     "referenceNeeded": "Type the transfer reference.",
     "tooMany": "You already have transfers waiting for approval.",
-    "done": "Done"
+    "done": "Done",
+    "notFinished": "Payment not finished. You can try again.",
+    "priceChanged": "The price has changed. Check it and tap Pay again."
   },
   "family": {
     "title": "Family car",
@@ -1758,7 +1762,10 @@
     "removeTitle": "Remove this person?",
     "removeBody": "They will no longer see the car. The records they added stay with you.",
     "shared": "Shared with you",
-    "haveCode": "I have a family car code"
+    "haveCode": "I have a family car code",
+    "ownerNotInPlan": "The owner's Pro has ended, so this car can't be joined right now.",
+    "pausedMine": "{{car}} is paused: a family car needs Pro. Subscribe to use it again.",
+    "pausedOwner": "{{car}} is paused until its owner renews Pro. Your records stay with the car."
   },
   "proWelcome": {
     "title": "Welcome to {{plan}}! 🎉",

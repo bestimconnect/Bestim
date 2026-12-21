@@ -11,10 +11,19 @@ export function dailyAverage(readings: { reading: number; created_at: string }[]
   return days < 3 || gained <= 0 ? null : Math.round(gained / days);
 }
 
-/** Distance left to the nearest due part, shifted by how far the reading has moved since the parts were measured (0 = due now). null with no part measured in distance. */
-export function nextServiceIn(parts: { status: { remainingKm: number | null } }[], moved = 0): number | null {
-  const left = parts.flatMap((p) => (p.status.remainingKm == null ? [] : [p.status.remainingKm]));
-  return left.length ? Math.max(0, Math.min(...left) - moved) : null;
+type Due = { intervalKm: number | null; status: { remainingKm: number | null; remainingDays: number | null; urgency: number } };
+
+/**
+ * What comes first (L-23): the most urgent part, in the measure that is closer to due, km or days. null with nothing measured.
+ * `moved`: how far the reading has gone since the parts were measured (km only; 0 = due now).
+ */
+export function nextService(parts: Due[], moved = 0): { km: number } | { days: number } | null {
+  const [first] = [...parts].sort((a, b) => a.status.urgency - b.status.urgency);
+  if (!first) return null;
+  const { remainingKm: km, remainingDays: days, urgency } = first.status;
+  // Same division as partStatus, so equal when km is the closer one.
+  if (km != null && (days == null || (first.intervalKm && km / first.intervalKm <= urgency))) return { km: km - moved };
+  return days == null ? null : { days };
 }
 
 type Car = { current_odometer: number; odometer_updated_at: string | null; odometer_unit: string };

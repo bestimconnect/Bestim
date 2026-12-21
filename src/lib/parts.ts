@@ -129,8 +129,8 @@ export function buildParts(vehicle: { current_odometer: number; odometer_unit: s
   for (const r of rows) {
     const named = r.job_types ?? r.catalog_items;
     if (!named) continue;
-    const intervalKm = r.interval_km ?? r.job_types?.default_interval_km ?? null;
-    const intervalMonths = r.interval_months ?? r.job_types?.default_interval_months ?? null;
+    const intervalKm = (r.interval_km ?? r.job_types?.default_interval_km) || null; // 0 = this car is not reminded by km
+    const intervalMonths = (r.interval_months ?? r.job_types?.default_interval_months) || null;
     const status = partStatus({
       odometer: vehicle.current_odometer,
       unit: vehicle.odometer_unit as Unit,

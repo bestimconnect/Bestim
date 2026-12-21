@@ -1675,3 +1675,15 @@ The user speaks freely; an AI returns a list of records (maintenance, expenses, 
 ### QA round 4 (2026-12-19)
 - Family car keeps showing first names only (B-10, privacy by design).
 - Android returns from Paymob through the website `pay-done` page with a "Back to Bestim" button, because Chrome blocks an automatic jump into the app (B-02).
+
+### QA logic round (2026-12-21): Ahmed's rules and the choices made while fixing
+- **Owner deletes the account** (L-07): asked per family car "delete it too, or leave it to the family". A left car moves at the final purge (day 30) to the driver who joined first (a Pro driver first).
+- **Family car needs Pro for everyone** (L-08): owner and every driver; otherwise sharing is paused until they upgrade.
+- **Family members may read each other's receipts:** accepted as is (no L-02).
+- **Record location is always on** (L-21): no switch in the app; the phone's permission is the only choice. Points kept 12 months, cleared nightly. Replaces Q199's switch.
+- **Reminders by km, time, or both** (L-24): default per job in the dashboard (Parts > Reminder rules), per car in the app (0 = switched off).
+- **Voice with no km said** (L-22): takes the car's current reading, shown and editable.
+- **Payments** (L-10, L-12): pending payments count toward a coupon or first-payment sale for 30 minutes; closing Paymob cancels the pending payment.
+- **Wrong phone clock** (L-19): a future date is saved as today (Cairo).
+- **Limits are per calendar month** (DB-01): Basic 5, Pro 50, Max no limit for voice; scans no plan limit. Hidden daily safety caps stay.
+- **Location map** (DB-04): single ~100 m points for owner and admin, never who. Replaces Q199's "10 km areas only" rule on the dashboard.

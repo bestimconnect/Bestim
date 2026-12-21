@@ -32,7 +32,7 @@ export function Button({ title, variant = 'primary', size = 'md', loading, icon,
       accessibilityRole="button"
       disabled={disabled || loading}
       hitSlop={size === 'sm' ? 7 : undefined} // sm is 35 dp tall; 48 dp touch area
-      className={`flex-row items-center justify-center gap-2 overflow-hidden ${sizes[size]} ${off ? 'bg-line' : s.box} ${disabled && !off ? 'opacity-50' : ''} ${className}`}
+      className={`flex-row items-center justify-center gap-2 ${sizes[size]} ${off ? 'bg-line' : s.box} ${disabled && !off ? 'opacity-50' : ''} ${className}`}
       {...rest}
       onPressIn={(e) => { setDown(true); onPressIn?.(e); }}
       onPressOut={(e) => { setDown(false); onPressOut?.(e); }}
@@ -41,7 +41,7 @@ export function Button({ title, variant = 'primary', size = 'md', loading, icon,
         onPress?.(e);
       }}
       style={{ boxShadow: off ? undefined : s.shadow }}>
-      {down && variant !== 'ghost' && variant !== 'link' ? <View pointerEvents="none" className="absolute inset-0 bg-[#0000000F]" /> : null}
+      {down && variant !== 'ghost' && variant !== 'link' ? <View pointerEvents="none" className="absolute inset-0 rounded-full bg-[#0000000F]" /> : null}
       {loading ? (
         <ActivityIndicator color={c[s.spin]} />
       ) : (

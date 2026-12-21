@@ -42,7 +42,7 @@ export function VoiceQueueCard({ vehicleId }: { vehicleId: string }) {
         ? [{ text: t('voiceQueue.retry'), onPress: () => (useVoiceQueue.getState().update(item.id, { status: 'waiting' }), processVoiceQueue()) }]
         : []),
       // R4-B-21: the same Pro offer the live recorder shows at the limit.
-      ...(item.reason === 'limit' && item.status === 'failed' ? [{ text: t('voiceQueue.morePro'), onPress: () => showUpgrade('limit', null, null, 'voice_per_day') }] : []),
+      ...(item.reason === 'limit' && item.status === 'failed' ? [{ text: t('voiceQueue.morePro'), onPress: () => showUpgrade('limit', null, null, 'voice_per_month') }] : []),
       { text: t('voiceQueue.delete'), style: 'destructive' as const, onPress: () => dropVoice(item.id) },
       { text: t('back'), style: 'cancel' as const },
     ]);

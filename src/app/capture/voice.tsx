@@ -187,7 +187,7 @@ export default function Voice() {
       if (!onlineManager.isOnline()) return keep();
       const res = await sendVoice({ audio: fits ? await file!.base64() : null, mime, text, vehicleId: d.vehicleId, lang: i18n.language });
       if (gone.current) return; // closed while it was being written up
-      if (!res.ok) return res.reason === 'offline' ? keep() : (res.reason === 'limit' && showUpgrade('limit', null, null, 'voice_per_day'), toManual(res.reason === 'limit' ? 'dailyLimit' : 'aiFailed')); // Q64, Q65
+      if (!res.ok) return res.reason === 'offline' ? keep() : (res.reason === 'limit' && showUpgrade('limit', null, null, 'voice_per_month'), toManual(res.reason === 'limit' ? 'dailyLimit' : 'aiFailed')); // Q64, Q65
       if (__DEV__) console.log(`voice: ${Date.now() - doneAt.current} ms from Done to result`, res.ms);
       const heard = res.transcript || (fits ? '' : text); // with a recording, an empty answer means the server heard nothing real
       if (!heard) {

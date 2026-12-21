@@ -22,5 +22,6 @@ export function errorText(e: unknown, fallback = 'errors.generic'): string {
   if (/lower_reading/.test(message ?? '')) return i18n.t('errors.lowerReading'); // the database's own refusals arrive in the message
   if (/needs_reason/.test(message ?? '')) return i18n.t('errors.needsReason');
   if (/vehicle_locked/.test(message ?? '')) return i18n.t('errors.vehicleLocked'); // Q184
+  if (/correction_closed/.test(message ?? '')) return i18n.t('errors.correctionClosed'); // L-19
   return i18n.t(KEYS[code ?? ''] ?? fallback);
 }

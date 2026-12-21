@@ -13,7 +13,7 @@ export { can, limit, planRaising, planWith, plansAbove, priceNow, trialPlan } fr
 
 // Subscription plans (migration 20261030090000_plans.sql). The database enforces every limit; this file only lets the app
 // explain it first. No data (offline, still loading, no plan rows) = never block the user.
-export const LIMITS = ['max_cars', 'max_logs', 'voice_per_day', 'scans_per_day'] as const;
+export const LIMITS = ['max_cars', 'max_logs', 'voice_per_month', 'scans_per_month'] as const;
 export const FEATURES = ['receipt_photos', 'share_history', 'export', 'widgets'] as const;
 export type Limit = (typeof LIMITS)[number];
 export type Feature = (typeof FEATURES)[number];
@@ -175,8 +175,8 @@ export function blockLimit(ent: Entitlements | null | undefined, k: Limit, count
 }
 
 /** The database's "limit reached" (sqlstate 54000) from a failed insert -> the sheet. Returns whether it was one. */
-export function upgradeOnLimitError(e: unknown) {
+export function upgradeOnLimitError(e: unknown, key?: Limit) {
   if ((e as { code?: string } | null)?.code !== '54000') return false;
-  showUpgrade('limit');
+  showUpgrade('limit', null, null, key);
   return true;
 }
