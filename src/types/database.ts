@@ -2957,6 +2957,7 @@ export type Database = {
         Returns: undefined
       }
       save_visit: { Args: { p: Json }; Returns: string }
+      scan_usage_month: { Args: Record<PropertyKey, never>; Returns: number }
       search_catalog: {
         Args: { max_rows?: number; p_vehicle_id?: string; q: string }
         Returns: {
@@ -3091,6 +3092,7 @@ export type Database = {
         }[]
       }
       visit_snapshot: { Args: { p_visit_id: string }; Returns: Json }
+      voice_usage_month: { Args: Record<PropertyKey, never>; Returns: number }
       voice_usage_today: { Args: Record<PropertyKey, never>; Returns: number }
       widget_action: {
         Args: {

@@ -5,7 +5,7 @@
 // The understanding itself (the instructions and the two AI services) lives in understand.ts.
 // Secrets (supabase secrets set …): VOICE_PROVIDER picks the service, `gemini` (default) or `openai`;
 // GEMINI_API_KEY / OPENAI_API_KEY; optionally GEMINI_MODEL / OPENAI_MODEL to switch models, and
-// VOICE_DAILY_LIMIT to change the daily limit.
+// VOICE_DAILY_LIMIT to change the daily safety cap.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { AUDIO_MIME, gemini, grounded, instructions, nearEmpty, openai, OPENAI_FILE, type Said, type Usage } from './understand.ts';
@@ -61,13 +61,15 @@ Deno.serve(async (req) => {
 
   // NEW-01: check the limit now, charge only for a result with records (below): silence, empty and failed calls are free.
   // ponytail: free failures mean retries can call the AI past the limit; the app's quiet gate (BUG-008) stops most. Add a per-minute cap if the AI bill shows abuse.
-  const [used, plan] = await Promise.all([
+  const [used, month, plan] = await Promise.all([
     supabase.rpc('voice_usage_today'),
-    supabase.rpc('my_limit', { p_key: 'voice_per_day' }), // the plan's own limit, never above the built-in one
+    supabase.rpc('voice_usage_month'),
+    supabase.rpc('my_limit', { p_key: 'voice_per_month' }), // the plan's own limit, per calendar month
   ]);
-  if (used.error) return json({ error: 'server' }, 500);
-  const limit = plan.data == null ? DAILY_LIMIT : Math.min(DAILY_LIMIT, plan.data);
-  if (used.data >= limit) return json({ error: 'limit' }, 429);
+  if (used.error || month.error) return json({ error: 'server' }, 500);
+  // The hidden per-day safety net is not the plan's limit, so it must not show the "month used up" message.
+  if (used.data >= DAILY_LIMIT) return json({ error: 'daily_cap' }, 503);
+  if (plan.data != null && month.data >= plan.data) return json({ error: 'limit' }, 429);
 
   // The phone's own text is the fallback when there is no recording (simulator, older Android).
   const said: Said = audio ? { audio, mime: body.mime } : { text: typed };

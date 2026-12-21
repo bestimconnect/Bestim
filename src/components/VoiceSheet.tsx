@@ -26,12 +26,12 @@ export function SheetBody({ children, gap = 16 }: { children: ReactNode; gap?: n
   );
 }
 
-/** R4-B-19: recordings left today. Offline it uses the last count the phone saw, less what is waiting to be sent. */
+/** R4-B-19: recordings left this month. Offline it uses the last count the phone saw, less what is waiting to be sent. */
 function VoiceLeft() {
   const { t } = useTranslation();
-  const limit = useEntitlements().data?.entitlements?.voice_per_day;
+  const limit = useEntitlements().data?.entitlements?.voice_per_month;
   const waiting = useVoiceQueue((q) => q.items.filter((i) => i.status === 'waiting' || i.status === 'sending').length);
-  const used = useQuery({ queryKey: ['voice_usage_today'], staleTime: 0, queryFn: async () => (await supabase.rpc('voice_usage_today')).data ?? 0 }).data;
+  const used = useQuery({ queryKey: ['voice_usage_month'], staleTime: 0, queryFn: async () => (await supabase.rpc('voice_usage_month')).data ?? 0 }).data;
   if (typeof limit !== 'number' || used == null) return null;
   return <Text variant="caption" className="text-center text-muted">{t('logv2.left', { count: Math.max(0, limit - used - waiting) })}</Text>;
 }
