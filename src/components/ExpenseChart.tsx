@@ -149,7 +149,8 @@ export function ExpenseChart({
             ) : null}
           </View>
           {bars ? (<>
-          <View className="overflow-hidden rounded-[24px] bg-white" style={{ direction: 'ltr', height: H, boxShadow: shadows.ring }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+          <View className="rounded-[24px] bg-white" style={{ direction: 'ltr', height: H, boxShadow: shadows.ring }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+            <View className="overflow-hidden rounded-[24px]">{/* clip apart from the shadow: see Card */}
             {w > 0 ? (
               <Svg width={w} height={H}>
                 <Defs>
@@ -178,6 +179,7 @@ export function ExpenseChart({
                 <Text variant="caption" className="text-paper" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{`${fmt(sel.total)} ${t('expenses.currency')}`}</Text>
               </View>
             ) : null}
+            </View>
           </View>
           <Text variant="caption" className="text-center text-muted" numberOfLines={1}>{sel ? pointName(sel.n) : ''}</Text>
           </>) : null}
